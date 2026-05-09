@@ -1,0 +1,642 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../domain/entities/ball_event.dart';
+import '../../domain/entities/match_entity.dart';
+import '../../domain/entities/team.dart';
+import '../../infra/providers/match_providers.dart';
+
+class MatchDetailPage extends ConsumerWidget {
+  const MatchDetailPage({super.key, required this.matchId});
+  final String matchId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final matchAsync = ref.watch(matchDetailProvider(matchId));
+    final eventsAsync = ref.watch(matchEventsStreamProvider(matchId));
+    return matchAsync.when(
+      data: (match) {
+        if (match == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Match detail')),
+            body: const Center(child: Text('Match not found')),
+          );
+        }
+        return eventsAsync.when(
+          data: (events) => _DetailBody(match: match, events: events),
+          loading: () => Scaffold(
+            appBar: AppBar(title: const Text('Match detail')),
+            body: const Center(child: CircularProgressIndicator()),
+          ),
+          error: (e, _) =>
+              Scaffold(body: Center(child: Text('Error: $e'))),
+        );
+      },
+      loading: () => const Scaffold(
+          body: Center(child: CircularProgressIndicator())),
+      error: (e, _) =>
+          Scaffold(body: Center(child: Text('Error: $e'))),
+    );
+  }
+}
+
+class _DetailBody extends StatefulWidget {
+  const _DetailBody({required this.match, required this.events});
+  final MatchEntity match;
+  final List<BallEvent> events;
+
+  @override
+  State<_DetailBody> createState() => _DetailBodyState();
+}
+
+class _DetailBodyState extends State<_DetailBody>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _winnerCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _winnerCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+    _winnerCtrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _winnerCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.match;
+    final winnerName = m.winnerTeamId == null
+        ? null
+        : (m.winnerTeamId == 'teamA' ? m.teamA.name : m.teamB.name);
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            // ── Header ─────────────────────────────────────────────
+            Container(
+              width: double.infinity,
+              decoration:
+                  const BoxDecoration(gradient: AppTheme.headerGradient),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => context.pop(),
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.arrow_back,
+                          color: Colors.white, size: 20),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Match Result',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '${m.teamA.name} vs ${m.teamB.name}',
+                          style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.72),
+                              fontSize: 13),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // ── Scrollable ─────────────────────────────────────────
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  // Winner banner
+                  if (winnerName != null)
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.6, end: 1.0),
+                      duration: const Duration(milliseconds: 700),
+                      curve: Curves.elasticOut,
+                      builder: (context, scale, child) =>
+                          Transform.scale(scale: scale, child: child),
+                      child: Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFFF59E0B),
+                              Color(0xFFFFCA28)
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFF59E0B)
+                                  .withValues(alpha: 0.4),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text('🏆',
+                                style: TextStyle(fontSize: 32)),
+                            const SizedBox(width: 12),
+                            Column(
+                              crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Winner!',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  winnerName,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                  const SizedBox(height: 16),
+
+                  // Score comparison
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _FinalScoreCard(
+                          team: m.teamA,
+                          score: m.teamAScore,
+                          isWinner: m.winnerTeamId == 'teamA',
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _FinalScoreCard(
+                          team: m.teamB,
+                          score: m.teamBScore,
+                          isWinner: m.winnerTeamId == 'teamB',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Players
+                  _SectionHeader(label: 'Teams'),
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _TeamRoster(
+                          team: m.teamA,
+                          playerPoints: _playerPoints(m, widget.events, 'teamA'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _TeamRoster(
+                          team: m.teamB,
+                          playerPoints: _playerPoints(m, widget.events, 'teamB'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Ball-by-ball
+                  _SectionHeader(
+                    label: 'Ball-by-ball (${widget.events.length} balls)',
+                  ),
+                  const SizedBox(height: 10),
+                  if (widget.events.isEmpty)
+                    const Text('No events recorded',
+                        style: TextStyle(
+                            color: Color(0xFF9EAD9E), fontSize: 13))
+                  else
+                    ...widget.events.map((e) => _BallRow(event: e, match: m)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Helpers ─────────────────────────────────────────────────────────────
+
+/// Returns true if Team A was batting during [inningsNum], working backwards
+/// from the final match state.
+bool _teamAWasBatting(MatchEntity match, int inningsNum) {
+  final diff = match.innings - inningsNum;
+  final teamABattingNow = match.battingTeamId == 'teamA';
+  return diff.isEven ? teamABattingNow : !teamABattingNow;
+}
+
+/// Points scored by each player index of [teamId], derived from events.
+Map<int, int> _playerPoints(
+    MatchEntity match, List<BallEvent> events, String teamId) {
+  final result = <int, int>{};
+  for (final e in events) {
+    if (!e.teamPointAwarded) continue;
+    final innings = e.innings ?? 1;
+    final teamABatting = _teamAWasBatting(match, innings);
+    if ((teamABatting ? 'teamA' : 'teamB') == teamId) {
+      result[e.strikerPlayerIndex] =
+          (result[e.strikerPlayerIndex] ?? 0) + 1;
+    }
+  }
+  return result;
+}
+
+/// Player name for a ball event.
+String _playerName(BallEvent event, MatchEntity match) {
+  final innings = event.innings ?? 1;
+  final team =
+      _teamAWasBatting(match, innings) ? match.teamA : match.teamB;
+  final idx = event.strikerPlayerIndex;
+  return idx < team.players.length ? team.players[idx].name : 'Player ${idx + 1}';
+}
+
+/// Team name for a ball event.
+String _teamNameForEvent(BallEvent event, MatchEntity match) {
+  final innings = event.innings ?? 1;
+  return _teamAWasBatting(match, innings) ? match.teamA.name : match.teamB.name;
+}
+
+// ── Widgets ──────────────────────────────────────────────────────────────
+
+class _FinalScoreCard extends StatelessWidget {
+  const _FinalScoreCard(
+      {required this.team,
+      required this.score,
+      required this.isWinner});
+  final Team team;
+  final int score;
+  final bool isWinner;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isWinner ? AppTheme.primary : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Text(
+            team.name,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: isWinner ? Colors.white : const Color(0xFF1A2E1A),
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '$score',
+            style: TextStyle(
+              fontSize: 40,
+              fontWeight: FontWeight.w900,
+              color: isWinner ? Colors.white : const Color(0xFF2D3D2D),
+              height: 1,
+            ),
+          ),
+          Text(
+            '/ ${AppConstants.pointsToWin}',
+            style: TextStyle(
+              fontSize: 13,
+              color: isWinner
+                  ? Colors.white.withValues(alpha: 0.65)
+                  : const Color(0xFF9EAD9E),
+            ),
+          ),
+          if (isWinner) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Text(
+                '🏆 Winner',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TeamRoster extends StatelessWidget {
+  const _TeamRoster({
+    required this.team,
+    required this.playerPoints,
+  });
+  final Team team;
+  final Map<int, int> playerPoints;
+
+  @override
+  Widget build(BuildContext context) {
+    final totalPts = playerPoints.values.fold(0, (a, b) => a + b);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.shield_outlined,
+                  size: 14, color: AppTheme.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  team.name,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.primary,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '$totalPts pts',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...team.players.asMap().entries.map((e) {
+            final pts = playerPoints[e.key] ?? 0;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 18,
+                    child: Text(
+                      '${e.key + 1}.',
+                      style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF9EAD9E),
+                          fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      e.value.name,
+                      style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF2D3D2D),
+                          fontWeight: FontWeight.w500),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (pts > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                            color: const Color(0xFFF59E0B)
+                                .withValues(alpha: 0.4)),
+                      ),
+                      child: Text(
+                        '★ $pts',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFF59E0B),
+                        ),
+                      ),
+                    )
+                  else
+                    const SizedBox(width: 28),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+class _BallRow extends StatelessWidget {
+  const _BallRow({required this.event, required this.match});
+  final BallEvent event;
+  final MatchEntity match;
+
+  @override
+  Widget build(BuildContext context) {
+    final nd = event.outcomeNotDefended;
+    final name = _playerName(event, match);
+    final team = _teamNameForEvent(event, match);
+    final inningsNum = event.innings;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: nd
+              ? const Color(0xFFDDE8DD)
+              : const Color(0xFFFFCDD2),
+        ),
+      ),
+      child: Row(
+        children: [
+          // Outcome icon
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: nd
+                  ? AppTheme.primary.withValues(alpha: 0.1)
+                  : const Color(0xFFEF5350).withValues(alpha: 0.1),
+            ),
+            child: Center(
+              child: Icon(
+                nd ? Icons.check_rounded : Icons.shield_rounded,
+                size: 17,
+                color: nd ? AppTheme.primary : const Color(0xFFEF5350),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+
+          // Player name + team + outcome
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1A2E1A),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  '$team  ·  ${nd ? 'Not defended' : 'Defended'}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: nd
+                        ? AppTheme.primaryMid
+                        : const Color(0xFFEF5350),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Badges
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (inningsNum != null)
+                _MiniTag(
+                  label: 'I$inningsNum',
+                  color: const Color(0xFF9EAD9E),
+                ),
+              if (event.teamPointAwarded) ...[
+                const SizedBox(width: 5),
+                const _MiniTag(label: '★ Point', color: Color(0xFFF59E0B)),
+              ],
+              if (event.out) ...[
+                const SizedBox(width: 5),
+                const _MiniTag(label: 'OUT', color: Color(0xFFEF5350)),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniTag extends StatelessWidget {
+  const _MiniTag({required this.label, required this.color});
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Text(label,
+          style: TextStyle(
+              color: color,
+              fontSize: 10,
+              fontWeight: FontWeight.w700)),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: Color(0xFF6B7B6B),
+        letterSpacing: 0.3,
+      ),
+    );
+  }
+}

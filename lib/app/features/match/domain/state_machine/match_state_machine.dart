@@ -1,0 +1,144 @@
+import '../../../../core/constants/app_constants.dart';
+import '../entities/ball_event.dart';
+import '../entities/ball_outcome.dart';
+import '../entities/match_entity.dart';
+import '../entities/match_status.dart';
+
+/// Result of applying one ball: new match state and the event to persist.
+class ApplyBallResult {
+  const ApplyBallResult({required this.match, required this.event});
+  final MatchEntity match;
+  final BallEvent event;
+}
+
+/// Pure state machine for one ball.
+///
+/// Scoring:
+///   - 3 consecutive not-defended by the same player = 1 team point (streak resets, cumulative keeps going)
+///   - 1 defended ball = player immediately out; next player becomes striker
+///   - All 7 players out → swap teams, reset player trackers, carry scores forward (innings++)
+///   - Game ends only when a team reaches [AppConstants.pointsToWin] points (no innings limit)
+///   - Status alternates innings1 ↔ innings2 each half so routing stays correct
+ApplyBallResult applyBall(MatchEntity current, BallOutcome outcome) {
+  final isNotDefended = outcome.type == BallOutcomeType.notDefended;
+  final battingId = current.battingTeamId!;
+  final defendingId = current.defendingTeamId!;
+  final strikerIdx = current.currentStrikerIndex;
+  var outsCount = current.outsCount;
+  var teamAScore = current.teamAScore;
+  var teamBScore = current.teamBScore;
+
+  // currentStreak — resets to 0 after every 3 (point awarded)
+  var consecutive = Map<int, int>.from(current.consecutiveNotDefendedByPlayerIndex);
+  // totalConsecutive — cumulative for the whole innings, never resets
+  var totalConsecutive = Map<int, int>.from(current.totalConsecutiveByPlayerIndex);
+
+  var nextStrikerIdx = strikerIdx;
+  var teamPointAwarded = false;
+  var out = false;
+
+  if (isNotDefended) {
+    consecutive[strikerIdx] = (consecutive[strikerIdx] ?? 0) + 1;
+    totalConsecutive[strikerIdx] = (totalConsecutive[strikerIdx] ?? 0) + 1;
+
+    if (consecutive[strikerIdx]! >= AppConstants.consecutiveForPoint) {
+      teamPointAwarded = true;
+      consecutive[strikerIdx] = 0; // reset streak only; totalConsecutive keeps going
+      if (battingId == 'teamA') {
+        teamAScore += 1;
+      } else {
+        teamBScore += 1;
+      }
+    }
+  } else {
+    // Defended → immediately out
+    consecutive[strikerIdx] = 0;
+    out = true;
+    outsCount += 1;
+    nextStrikerIdx = strikerIdx + 1;
+  }
+
+  // ── Check for winner ──────────────────────────────────────────────────
+  String? winnerTeamId = current.winnerTeamId;
+  if (teamAScore >= AppConstants.pointsToWin) winnerTeamId = 'teamA';
+  if (teamBScore >= AppConstants.pointsToWin) winnerTeamId = 'teamB';
+
+  if (winnerTeamId != null) {
+    // Team reached the target — game over.
+    return ApplyBallResult(
+      match: current.copyWith(
+        status: const MatchStatus(MatchStatusEnum.completed),
+        teamAScore: teamAScore,
+        teamBScore: teamBScore,
+        currentStrikerIndex: nextStrikerIdx,
+        outsCount: outsCount,
+        consecutiveNotDefendedByPlayerIndex: consecutive,
+        totalConsecutiveByPlayerIndex: totalConsecutive,
+        winnerTeamId: winnerTeamId,
+      ),
+      event: BallEvent(
+        strikerPlayerIndex: strikerIdx,
+        outcomeNotDefended: isNotDefended,
+        teamPointAwarded: teamPointAwarded,
+        out: out,
+        timestamp: DateTime.now(),
+        innings: current.innings,
+      ),
+    );
+  }
+
+  // ── All players out → next innings ───────────────────────────────────
+  // Scores carry forward. Player counters and outs reset. Teams swap.
+  // Status cycles innings1 ↔ innings2 so routing is stable.
+  if (out && outsCount >= AppConstants.playersPerTeam) {
+    final nextInnings = current.innings + 1;
+    final nextStatus = nextInnings.isOdd
+        ? const MatchStatus(MatchStatusEnum.innings1)
+        : const MatchStatus(MatchStatusEnum.innings2);
+    return ApplyBallResult(
+      match: current.copyWith(
+        status: nextStatus,
+        innings: nextInnings,
+        battingTeamId: defendingId,
+        defendingTeamId: battingId,
+        teamAScore: teamAScore,
+        teamBScore: teamBScore,
+        currentStrikerIndex: 0,
+        outsCount: 0,
+        consecutiveNotDefendedByPlayerIndex: {},
+        defendedCountByPlayerIndex: {},
+        totalConsecutiveByPlayerIndex: {},
+        winnerTeamId: null,
+      ),
+      event: BallEvent(
+        strikerPlayerIndex: strikerIdx,
+        outcomeNotDefended: false,
+        teamPointAwarded: false,
+        out: true,
+        timestamp: DateTime.now(),
+        innings: current.innings,
+      ),
+    );
+  }
+
+  // ── Normal ball ───────────────────────────────────────────────────────
+  return ApplyBallResult(
+    match: current.copyWith(
+      teamAScore: teamAScore,
+      teamBScore: teamBScore,
+      currentStrikerIndex: nextStrikerIdx,
+      outsCount: outsCount,
+      consecutiveNotDefendedByPlayerIndex: consecutive,
+      defendedCountByPlayerIndex: current.defendedCountByPlayerIndex,
+      totalConsecutiveByPlayerIndex: totalConsecutive,
+    ),
+    event: BallEvent(
+      strikerPlayerIndex: strikerIdx,
+      outcomeNotDefended: isNotDefended,
+      teamPointAwarded: teamPointAwarded,
+      out: out,
+      timestamp: DateTime.now(),
+      innings: current.innings,
+    ),
+  );
+}

@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "1023426769243",
+    "project_id": "onam-panthu",
+    "storage_bucket": "onam-panthu.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1023426769243:android:8d46bf2b16e53d6fbdea7e",
+        "android_client_info": {
+          "package_name": "com.oonapanthu.chl"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1023426769243-i2j6sms81lddm4aeiaq9ta2vdcqn91ll.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBbxgE4kxvrchcqp7QX6uqFmIBP0zp5hxo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1023426769243-i2j6sms81lddm4aeiaq9ta2vdcqn91ll.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1023426769243-dgklsvbobr2u3vqq4rvtsas8vcl91rfr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.oonapanthu.chl"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

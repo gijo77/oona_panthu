@@ -1,0 +1,75 @@
+import 'package:uuid/uuid.dart';
+
+import '../../domain/entities/ball_event.dart';
+import '../../domain/entities/match_entity.dart';
+import '../../domain/entities/team.dart';
+import '../../domain/repositories/match_repository.dart';
+import '../data_sources/match_remote_data_source.dart';
+import '../models/ball_event_model.dart';
+import '../models/match_model.dart';
+import '../models/team_model.dart';
+
+class MatchRepositoryImpl implements MatchRepository {
+  MatchRepositoryImpl(this._dataSource);
+
+  final MatchRemoteDataSource _dataSource;
+  final _uuid = const Uuid();
+
+  @override
+  Future<MatchEntity> createMatch({
+    required String createdBy,
+    required Team teamA,
+    required Team teamB,
+  }) async {
+    final id = _uuid.v4();
+    final model = MatchModel(
+      id: id,
+      createdBy: createdBy,
+      teamA: TeamModel.fromEntity(teamA),
+      teamB: TeamModel.fromEntity(teamB),
+      status: 'created',
+      createdAt: DateTime.now(),
+    );
+    await _dataSource.createMatch(model);
+    return model.toEntity();
+  }
+
+  @override
+  Future<void> setToss({
+    required String matchId,
+    required String tossWinnerTeamId,
+    required bool shootFirst,
+  }) =>
+      _dataSource.setToss(matchId, tossWinnerTeamId, shootFirst);
+
+  @override
+  Future<void> recordBall({
+    required String matchId,
+    required MatchEntity updatedMatch,
+    required BallEvent event,
+  }) async {
+    final model = MatchModel.fromEntity(updatedMatch);
+    await _dataSource.updateMatch(model);
+    await _dataSource.addEvent(matchId, BallEventModel.fromEntity(event));
+  }
+
+  @override
+  Stream<MatchEntity?> watchMatch(String matchId) =>
+      _dataSource.watchMatch(matchId).map((m) => m?.toEntity());
+
+  @override
+  Stream<List<BallEvent>> watchEvents(String matchId) =>
+      _dataSource.watchEvents(matchId).map((list) => list.map((e) => e.toEntity()).toList());
+
+  @override
+  Future<List<MatchEntity>> getCompletedMatches({int limit = 50}) async {
+    final list = await _dataSource.getCompletedMatches(limit: limit);
+    return list.map((m) => m.toEntity()).toList();
+  }
+
+  @override
+  Future<MatchEntity?> getMatch(String matchId) async {
+    final m = await _dataSource.getMatch(matchId);
+    return m?.toEntity();
+  }
+}

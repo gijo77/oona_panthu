@@ -1,0 +1,38 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/entities/ball_event.dart';
+import '../../domain/entities/match_entity.dart';
+import '../../data/data_sources/match_remote_data_source_impl.dart';
+import '../../data/repositories/match_repository_impl.dart';
+import '../../domain/repositories/match_repository.dart';
+
+final matchRemoteDataSourceProvider = Provider<MatchRemoteDataSourceImpl>((ref) {
+  return MatchRemoteDataSourceImpl(
+    FirebaseFirestore.instanceFor(
+      app: Firebase.app(),
+      databaseId: 'us-central1',
+    ),
+  );
+});
+
+final matchRepositoryProvider = Provider<MatchRepository>((ref) {
+  return MatchRepositoryImpl(ref.watch(matchRemoteDataSourceProvider));
+});
+
+final matchStreamProvider = StreamProvider.autoDispose.family<MatchEntity?, String>((ref, matchId) {
+  return ref.watch(matchRepositoryProvider).watchMatch(matchId);
+});
+
+final matchEventsStreamProvider = StreamProvider.autoDispose.family<List<BallEvent>, String>((ref, matchId) {
+  return ref.watch(matchRepositoryProvider).watchEvents(matchId);
+});
+
+final completedMatchesProvider = FutureProvider.autoDispose<List<MatchEntity>>((ref) async {
+  return ref.watch(matchRepositoryProvider).getCompletedMatches(limit: 50);
+});
+
+final matchDetailProvider = FutureProvider.autoDispose.family<MatchEntity?, String>((ref, matchId) async {
+  return ref.watch(matchRepositoryProvider).getMatch(matchId);
+});
