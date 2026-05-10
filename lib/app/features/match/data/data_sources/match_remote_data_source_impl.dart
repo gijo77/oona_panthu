@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/ball_event_model.dart';
@@ -19,9 +17,7 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
   Future<MatchModel> createMatch(MatchModel match) async {
     final doc = _matches.doc(match.id);
     final json = match.toJson();
-    log('Create match: writing to Firestore (id=${match.id})');
     await doc.set(json, SetOptions(merge: false));
-    log('Create match: write done');
     return match;
   }
 
@@ -56,8 +52,14 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
   }
 
   @override
-  Future<void> addEvent(String matchId, BallEventModel event) async {
-    await _matches.doc(matchId).collection('events').add(event.toJson());
+  Future<String> addEvent(String matchId, BallEventModel event) async {
+    final ref = await _matches.doc(matchId).collection('events').add(event.toJson());
+    return ref.id;
+  }
+
+  @override
+  Future<void> deleteEvent(String matchId, String eventId) async {
+    await _matches.doc(matchId).collection('events').doc(eventId).delete();
   }
 
   @override
@@ -95,5 +97,23 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
     final snap = await _matches.doc(matchId).get();
     if (!snap.exists || snap.data() == null) return null;
     return MatchModel.fromJson({...snap.data()!, 'id': snap.id});
+  }
+
+  @override
+  Stream<List<MatchModel>> watchLiveMatches() {
+    return _matches
+        .where('status', whereIn: ['innings1', 'innings2'])
+        .snapshots()
+        .map((snap) {
+          final list = snap.docs
+              .map((d) => MatchModel.fromJson({...d.data(), 'id': d.id}))
+              .toList();
+          list.sort((a, b) {
+            final ta = a.createdAt ?? DateTime(0);
+            final tb = b.createdAt ?? DateTime(0);
+            return tb.compareTo(ta);
+          });
+          return list;
+        });
   }
 }

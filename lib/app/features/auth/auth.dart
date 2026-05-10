@@ -7,3 +7,4 @@ export 'infra/providers/auth_providers.dart';
 export 'presentation/pages/auth_gate_page.dart';
 export 'presentation/pages/login_page.dart';
 export 'presentation/pages/register_page.dart';
+export 'presentation/pages/forgot_password_page.dart';

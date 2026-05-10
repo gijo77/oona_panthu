@@ -1,0 +1,219 @@
+{
+  "@@locale": "en",
+  "appName": "Oona Panthu",
+  "appTagline": "7-a-side ball game scorer",
+  "signIn": "Sign in",
+  "signInSubtitle": "Sign in to score and stream matches",
+  "signInButton": "Sign in",
+  "emailAddress": "Email address",
+  "password": "Password",
+  "forgotPassword": "Forgot password?",
+  "dontHaveAccount": "Don't have an account?",
+  "createOne": "Create one",
+  "enterEmail": "Enter your email",
+  "enterPassword": "Enter your password",
+  "register": "Create Account",
+  "registerSubtitle": "Join and start scoring matches",
+  "registerButton": "Create account",
+  "fullName": "Full name",
+  "confirmPassword": "Confirm password",
+  "alreadyHaveAccount": "Already have an account?",
+  "enterName": "Enter your name",
+  "passwordsDoNotMatch": "Passwords do not match",
+  "resetPassword": "Reset Password",
+  "resetPasswordSubtitle": "Enter your email and we'll send a reset link",
+  "sendResetLink": "Send Reset Link",
+  "rememberPassword": "Remember your password?",
+  "checkInbox": "Check your inbox",
+  "checkInboxSubtitle": "A password reset link has been sent to\n{email}",
+  "@checkInboxSubtitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "backToSignIn": "Back to Sign In",
+  "whatWouldYouLikeToDo": "What would you like to do?",
+  "newMatch": "New Match",
+  "newMatchSubtitle": "Set up teams, do the toss, and start scoring a live match",
+  "matchHistory": "Match History",
+  "matchHistorySubtitle": "Browse completed matches and view ball-by-ball scorecards",
+  "liveMatches": "Live Matches",
+  "noLiveMatches": "No live matches right now",
+  "watchLive": "Watch Live",
+  "score": "Score",
+  "completedMatches": "Completed matches",
+  "noMatchesYet": "No matches yet",
+  "createMatchToStart": "Create a match to get started",
+  "createMatch": "Create Match",
+  "setupTeamA": "Set up Team A",
+  "setupTeamB": "Set up Team B",
+  "teamName": "Team name",
+  "player": "Player {number}",
+  "@player": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "next": "Next — Team B",
+  "startMatch": "Start Match",
+  "enterTeamName": "Enter team name",
+  "enterPlayerName": "Please enter your name",
+  "toss": "Toss",
+  "tossSubtitle": "Decide who shoots first",
+  "tossWinner": "Who won the toss?",
+  "shootFirst": "Shoot first",
+  "defendFirst": "Defend first",
+  "startInnings": "Start Innings",
+  "innings": "Innings {number}",
+  "@innings": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "outsCount": "{count} / {total} out",
+  "@outsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shooting": "Shooting",
+  "nowShooting": "Now Shooting",
+  "striker": "⚡ Striker",
+  "pointProgress": "Point progress",
+  "recordThisBall": "Record this ball:",
+  "notDefended": "NOT DEFENDED",
+  "ballGotThrough": "Ball got through",
+  "defended": "DEFENDED",
+  "ballWasBlocked": "Ball was blocked",
+  "moreNotDefended": "🔥  {count} more not-defended = Point!",
+  "@moreNotDefended": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hintFirstBall": "{count} not-defended in a row = 1 point",
+  "@hintFirstBall": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allPlayers": "All Players — {team}",
+  "@allPlayers": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "liveView": "Live view",
+  "out": "OUT",
+  "matchResult": "Match Result",
+  "winner": "🏆 Winner",
+  "teams": "Teams",
+  "ballByBall": "Ball by Ball",
+  "defended_event": "Defended",
+  "notDefended_event": "Not Defended",
+  "point": "POINT",
+  "matchNotFound": "Match not found",
+  "error": "Error: {message}",
+  "@error": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "language": "Language",
+  "english": "English",
+  "tamil": "தமிழ்",
+  "malayalam": "മലയാളം",
+  "createTeam": "Create Team",
+  "createTeamSubtitle": "Build your squad of 7",
+  "myTeams": "My Teams",
+  "myTeamsSubtitle": "Your saved squads",
+  "noTeamsYet": "No teams yet",
+  "createFirstTeam": "Create your first team to get started",
+  "teamNameLabel": "Team Name",
+  "teamNameHint": "e.g. Thunder Hawks",
+  "selectCaptain": "Select Captain",
+  "captain": "Captain",
+  "playerSlot": "Player {number}",
+  "@playerSlot": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "searchPlayers": "Search registered players…",
+  "chooseFromList": "Choose from list",
+  "orTypeManually": "or type manually",
+  "registeredUsers": "Registered Players",
+  "noUsersFound": "No players found",
+  "teamCreated": "Team created!",
+  "fillAllPlayers": "Fill all 7 player names",
+  "enterTeamNameError": "Enter a team name",
+  "deleteTeam": "Delete Team",
+  "confirmDelete": "Delete this team?",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "profileSetupTitle": "Complete Your Profile",
+  "profileSetupSubtitle": "Tell us a bit about yourself",
+  "playerNameLabel": "Player Name",
+  "playerNameHint": "Enter your full name",
+  "mobileNumberLabel": "Mobile Number",
+  "mobileNumberHint": "Enter 10-digit number",
+  "locationLabel": "Location",
+  "locationHint": "City or district",
+  "completeSetup": "Let's Play!",
+  "profileSaved": "Profile saved!",
+  "enterValidMobile": "Enter a valid 10-digit number",
+  "enterLocation": "Please enter your location",
+  "somethingWentWrong": "Something went wrong. Please try again.",
+  "incorrectCredentials": "Incorrect email or password. Please try again.",
+  "emailAlreadyInUse": "This email is already registered.",
+  "weakPassword": "Password is too weak. Use at least 6 characters.",
+  "invalidEmail": "Please enter a valid email address.",
+  "tooManyRequests": "Too many attempts. Please try again later.",
+  "noInternet": "No internet connection. Please check your network.",
+  "accountDisabled": "This account has been disabled. Contact support.",
+  "editProfile": "Edit Profile",
+  "@editProfile": {
+    "description": "Edit profile page title"
+  },
+  "editProfileSubtitle": "Update your player details",
+  "@editProfileSubtitle": {
+    "description": "Edit profile page subtitle"
+  },
+  "saveChanges": "Save Changes",
+  "@saveChanges": {
+    "description": "Save changes button label"
+  },
+  "undoLastBall": "Undo",
+  "@undoLastBall": {
+    "description": "Undo last ball button label"
+  },
+  "undoLastBallSublabel": "Last ball",
+  "@undoLastBallSublabel": {
+    "description": "Undo last ball button sub-label"
+  },
+  "nothingToUndo": "Nothing to undo",
+  "@nothingToUndo": {
+    "description": "Shown when undo is tapped with empty history"
+  }
+}

@@ -3,6 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth.dart';
 import '../../features/match/match.dart';
+import '../../features/user_profile/presentation/pages/profile_setup_page.dart';
+import '../../features/user_profile/presentation/pages/profile_edit_page.dart';
+import '../../features/team/presentation/pages/create_team_page.dart';
+import '../../features/team/presentation/pages/my_teams_page.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -64,6 +68,27 @@ GoRouter createAppRouter() {
       GoRoute(
         path: '/register',
         pageBuilder: (c, s) => _slidePage(s.pageKey, const RegisterPage()),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        pageBuilder: (c, s) =>
+            _slidePage(s.pageKey, const ForgotPasswordPage()),
+      ),
+      GoRoute(
+        path: '/profile-setup',
+        pageBuilder: (c, s) => _fadePage(s.pageKey, const ProfileSetupPage()),
+      ),
+      GoRoute(
+        path: '/profile-edit',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const ProfileEditPage()),
+      ),
+      GoRoute(
+        path: '/create-team',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const CreateTeamPage()),
+      ),
+      GoRoute(
+        path: '/my-teams',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const MyTeamsPage()),
       ),
       GoRoute(
         path: '/home',

@@ -1,5 +1,11 @@
 {
-  "firestore": {
-    "rules": "firestore.rules"
+  "firestore": [
+    {
+      "database": "us-central1",
+      "rules": "firestore.rules"
+    }
+  ],
+  "storage": {
+    "rules": "storage.rules"
   }
 }

@@ -6,8 +6,11 @@ abstract interface class MatchRemoteDataSource {
   Future<void> updateMatch(MatchModel match);
   Future<void> setToss(String matchId, String tossWinnerTeamId, bool shootFirst);
   Stream<MatchModel?> watchMatch(String matchId);
-  Future<void> addEvent(String matchId, BallEventModel event);
+  /// Adds an event document and returns its Firestore document ID.
+  Future<String> addEvent(String matchId, BallEventModel event);
+  Future<void> deleteEvent(String matchId, String eventId);
   Stream<List<BallEventModel>> watchEvents(String matchId);
   Future<List<MatchModel>> getCompletedMatches({int limit = 50});
   Future<MatchModel?> getMatch(String matchId);
+  Stream<List<MatchModel>> watchLiveMatches();
 }

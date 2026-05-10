@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/shimmer.dart';
 import '../../domain/entities/ball_event.dart';
 import '../../domain/entities/match_entity.dart';
 import '../../domain/entities/team.dart';
@@ -27,16 +28,14 @@ class MatchDetailPage extends ConsumerWidget {
         }
         return eventsAsync.when(
           data: (events) => _DetailBody(match: match, events: events),
-          loading: () => Scaffold(
-            appBar: AppBar(title: const Text('Match detail')),
-            body: const Center(child: CircularProgressIndicator()),
-          ),
+          loading: () =>
+              const Scaffold(body: _MatchDetailSkeleton()),
           error: (e, _) =>
               Scaffold(body: Center(child: Text('Error: $e'))),
         );
       },
-      loading: () => const Scaffold(
-          body: Center(child: CircularProgressIndicator())),
+      loading: () =>
+          const Scaffold(body: _MatchDetailSkeleton()),
       error: (e, _) =>
           Scaffold(body: Center(child: Text('Error: $e'))),
     );
@@ -636,6 +635,105 @@ class _SectionHeader extends StatelessWidget {
         fontWeight: FontWeight.w700,
         color: Color(0xFF6B7B6B),
         letterSpacing: 0.3,
+      ),
+    );
+  }
+}
+
+// ── Match detail skeleton ─────────────────────────────────────────────────
+
+class _MatchDetailSkeleton extends StatelessWidget {
+  const _MatchDetailSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppShimmer(
+      child: SafeArea(
+        child: Column(
+          children: [
+            // Header
+            Container(
+              height: 130,
+              color: AppTheme.primary.withValues(alpha: 0.15),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  // Winner banner placeholder
+                  ShimmerBox(
+                      width: double.infinity, height: 56, radius: 14),
+                  const SizedBox(height: 20),
+                  // Section header
+                  ShimmerLine(width: 80, height: 13),
+                  const SizedBox(height: 12),
+                  // Team card
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: List.generate(
+                        4,
+                        (i) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Row(
+                            children: [
+                              ShimmerBox(
+                                  width: 26, height: 26, radius: 13),
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                  child: ShimmerLine(height: 14)),
+                              const SizedBox(width: 10),
+                              ShimmerBox(
+                                  width: 28, height: 22, radius: 20),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  ShimmerLine(width: 100, height: 13),
+                  const SizedBox(height: 12),
+                  // Ball rows
+                  ...List.generate(
+                    6,
+                    (_) => Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          ShimmerBox(width: 32, height: 32, radius: 8),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                              children: const [
+                                ShimmerLine(height: 13),
+                                SizedBox(height: 6),
+                                ShimmerLine(width: 140, height: 11),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ShimmerBox(width: 40, height: 20, radius: 20),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

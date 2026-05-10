@@ -43,14 +43,25 @@ class MatchRepositoryImpl implements MatchRepository {
       _dataSource.setToss(matchId, tossWinnerTeamId, shootFirst);
 
   @override
-  Future<void> recordBall({
+  Future<String> recordBall({
     required String matchId,
     required MatchEntity updatedMatch,
     required BallEvent event,
   }) async {
     final model = MatchModel.fromEntity(updatedMatch);
     await _dataSource.updateMatch(model);
-    await _dataSource.addEvent(matchId, BallEventModel.fromEntity(event));
+    final eventId = await _dataSource.addEvent(matchId, BallEventModel.fromEntity(event));
+    return eventId;
+  }
+
+  @override
+  Future<void> undoBall({
+    required String matchId,
+    required MatchEntity previousMatch,
+    required String eventId,
+  }) async {
+    await _dataSource.updateMatch(MatchModel.fromEntity(previousMatch));
+    await _dataSource.deleteEvent(matchId, eventId);
   }
 
   @override
@@ -72,4 +83,8 @@ class MatchRepositoryImpl implements MatchRepository {
     final m = await _dataSource.getMatch(matchId);
     return m?.toEntity();
   }
+
+  @override
+  Stream<List<MatchEntity>> watchLiveMatches() =>
+      _dataSource.watchLiveMatches().map((list) => list.map((m) => m.toEntity()).toList());
 }

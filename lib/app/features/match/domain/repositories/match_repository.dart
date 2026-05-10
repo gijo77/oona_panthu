@@ -13,13 +13,23 @@ abstract interface class MatchRepository {
     required String tossWinnerTeamId,
     required bool shootFirst,
   });
-  Future<void> recordBall({
+  /// Writes the updated match state and the new ball event.
+  /// Returns the Firestore document ID of the created event (used for undo).
+  Future<String> recordBall({
     required String matchId,
     required MatchEntity updatedMatch,
     required BallEvent event,
+  });
+
+  /// Reverts the match to [previousMatch] and deletes the event with [eventId].
+  Future<void> undoBall({
+    required String matchId,
+    required MatchEntity previousMatch,
+    required String eventId,
   });
   Stream<MatchEntity?> watchMatch(String matchId);
   Stream<List<BallEvent>> watchEvents(String matchId);
   Future<List<MatchEntity>> getCompletedMatches({int limit = 50});
   Future<MatchEntity?> getMatch(String matchId);
+  Stream<List<MatchEntity>> watchLiveMatches();
 }

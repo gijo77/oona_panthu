@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/press_scale.dart';
 import '../../domain/entities/auth_user.dart';
 import '../../infra/providers/auth_providers.dart';
+import '../../../../../l10n/app_localizations.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -54,7 +55,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
     if (!mounted) return;
     setState(() => _loading = false);
     if (result is Success<AuthUser>) {
-      context.go('/home');
+      context.go('/');
     } else {
       setState(() => _error = (result as Failure<AuthUser>).message);
     }
@@ -63,6 +64,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
     return Scaffold(
       body: FadeTransition(
         opacity: CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut),
@@ -89,9 +91,9 @@ class _LoginPageState extends ConsumerState<LoginPage>
                             size: 36, color: Colors.white),
                       ),
                       const SizedBox(height: 20),
-                      const Text(
-                        'Oona Panthu',
-                        style: TextStyle(
+                      Text(
+                        l.appName,
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
@@ -100,7 +102,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Sign in to score and stream matches',
+                        l.signInSubtitle,
                         style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.82),
                             fontSize: 14),
@@ -134,23 +136,23 @@ class _LoginPageState extends ConsumerState<LoginPage>
 
                         TextFormField(
                           controller: _emailCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Email address',
-                            prefixIcon: Icon(Icons.email_outlined),
+                          decoration: InputDecoration(
+                            labelText: l.emailAddress,
+                            prefixIcon: const Icon(Icons.email_outlined),
                           ),
                           keyboardType: TextInputType.emailAddress,
                           autocorrect: false,
                           textInputAction: TextInputAction.next,
                           validator: (v) =>
                               (v == null || v.trim().isEmpty)
-                                  ? 'Enter your email'
+                                  ? l.enterEmail
                                   : null,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _passwordCtrl,
                           decoration: InputDecoration(
-                            labelText: 'Password',
+                            labelText: l.password,
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
                               icon: Icon(_obscure
@@ -165,10 +167,24 @@ class _LoginPageState extends ConsumerState<LoginPage>
                           onFieldSubmitted: (_) => _submit(),
                           validator: (v) =>
                               (v == null || v.isEmpty)
-                                  ? 'Enter your password'
+                                  ? l.enterPassword
                                   : null,
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: GestureDetector(
+                            onTap: () => context.go('/forgot-password'),
+                            child: Text(
+                              l.forgotPassword,
+                              style: TextStyle(
+                                  color: cs.primary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
 
                         PressScale(
                           enabled: !_loading,
@@ -182,20 +198,20 @@ class _LoginPageState extends ConsumerState<LoginPage>
                                         strokeWidth: 2.5,
                                         color: Colors.white),
                                   )
-                                : const Text('Sign in'),
+                                : Text(l.signInButton),
                           ),
                         ),
                         const SizedBox(height: 20),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text("Don't have an account?  ",
-                                style: TextStyle(
+                            Text('${l.dontHaveAccount}  ',
+                                style: const TextStyle(
                                     color: Color(0xFF6B7B6B), fontSize: 14)),
                             GestureDetector(
                               onTap: () => context.go('/register'),
                               child: Text(
-                                'Create one',
+                                l.createOne,
                                 style: TextStyle(
                                     color: cs.primary,
                                     fontWeight: FontWeight.w700,

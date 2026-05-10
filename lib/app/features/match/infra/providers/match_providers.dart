@@ -33,6 +33,10 @@ final completedMatchesProvider = FutureProvider.autoDispose<List<MatchEntity>>((
   return ref.watch(matchRepositoryProvider).getCompletedMatches(limit: 50);
 });
 
+final liveMatchesProvider = StreamProvider.autoDispose<List<MatchEntity>>((ref) {
+  return ref.watch(matchRepositoryProvider).watchLiveMatches();
+});
+
 final matchDetailProvider = FutureProvider.autoDispose.family<MatchEntity?, String>((ref, matchId) async {
   return ref.watch(matchRepositoryProvider).getMatch(matchId);
 });

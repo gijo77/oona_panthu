@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/shimmer.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../../domain/entities/ball_outcome.dart';
 import '../../domain/entities/match_entity.dart';
 import '../../domain/entities/match_status.dart';
@@ -33,8 +35,7 @@ class LiveScoringPage extends ConsumerWidget {
         }
         return _ScorerBody(match: match, matchId: matchId, notifier: notifier);
       },
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => const Scaffold(body: _LiveScoringLoadingSkeleton()),
       error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
     );
   }
@@ -56,8 +57,7 @@ class _ScorerBody extends ConsumerWidget {
     final ctrl =
         ref.read(liveScoringNotifierProvider(matchId).notifier);
     final canScore = match.battingTeamId != null &&
-        match.status.value != MatchStatusEnum.completed &&
-        !notifier.isLoading;
+        match.status.value != MatchStatusEnum.completed;
     final battingTeam = match.battingTeamId != null
         ? match.teamAOrB(match.battingTeamId!)
         : null;
@@ -123,9 +123,131 @@ class _ScorerBody extends ConsumerWidget {
             ),
 
             // ── Scoring buttons ─────────────────────────────────────
-            if (canScore) _ScoringButtons(ctrl: ctrl, notifier: notifier),
+            if (canScore)
+              _ScoringButtons(
+                ctrl: ctrl,
+                notifier: notifier,
+                canUndo: ctrl.canUndo,
+              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ── Loading skeleton ─────────────────────────────────────────────────────
+
+class _LiveScoringLoadingSkeleton extends StatelessWidget {
+  const _LiveScoringLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppShimmer(
+      child: Column(
+        children: [
+          // Header placeholder
+          Container(
+            height: 180,
+            color: AppTheme.primary.withValues(alpha: 0.15),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Striker card skeleton
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            ShimmerBox(width: 44, height: 44, radius: 12),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ShimmerLine(height: 16),
+                                  SizedBox(height: 6),
+                                  ShimmerLine(width: 120, height: 12),
+                                ],
+                              ),
+                            ),
+                            ShimmerBox(width: 64, height: 26, radius: 20),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            ShimmerLine(width: 90, height: 12),
+                            const SizedBox(width: 12),
+                            ...List.generate(
+                              3,
+                              (_) => const Padding(
+                                padding: EdgeInsets.only(right: 7),
+                                child: ShimmerBox(
+                                    width: 24, height: 24, radius: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        ShimmerBox(width: double.infinity, height: 36, radius: 10),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  ShimmerLine(width: 140, height: 13),
+                  const SizedBox(height: 10),
+                  // Player rows
+                  ...List.generate(
+                    5,
+                    (_) => Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          ShimmerBox(width: 26, height: 26, radius: 13),
+                          const SizedBox(width: 10),
+                          const Expanded(child: ShimmerLine(height: 14)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Button bar placeholder
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            child: Row(
+              children: [
+                Expanded(
+                    child: ShimmerBox(
+                        width: double.infinity, height: 80, radius: 16)),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: ShimmerBox(
+                        width: double.infinity, height: 80, radius: 16)),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -170,15 +292,14 @@ class _ScoreboardHeader extends StatelessWidget {
                     color: Colors.white.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.visibility_outlined,
+                      const Icon(Icons.visibility_outlined,
                           color: Colors.white, size: 14),
-                      SizedBox(width: 4),
-                      Text('Live view',
-                          style:
-                              TextStyle(color: Colors.white, fontSize: 12)),
+                      const SizedBox(width: 4),
+                      Text(AppLocalizations.of(context)!.liveView,
+                          style: const TextStyle(color: Colors.white, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -204,7 +325,7 @@ class _ScoreboardHeader extends StatelessWidget {
                           fontSize: 32,
                           fontWeight: FontWeight.w300)),
                   Text(
-                    'Innings ${match.innings}',
+                    AppLocalizations.of(context)!.innings(match.innings),
                     style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 11),
@@ -235,7 +356,7 @@ class _ScoreboardHeader extends StatelessWidget {
                     color: Colors.white, size: 14),
                 const SizedBox(width: 6),
                 Text(
-                  '${match.outsCount} / ${AppConstants.playersPerTeam} out',
+                  AppLocalizations.of(context)!.outsCount(match.outsCount, AppConstants.playersPerTeam),
                   style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,
@@ -304,9 +425,9 @@ class _ScoreBlock extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.25),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Text(
-              'Shooting',
-              style: TextStyle(
+            child: Text(
+              AppLocalizations.of(context)!.shooting,
+              style: const TextStyle(
                   color: Colors.white,
                   fontSize: 10,
                   fontWeight: FontWeight.w700),
@@ -477,8 +598,8 @@ class _StrikerCardState extends State<_StrikerCard>
                   color: AppTheme.primary,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
-                  '⚡ Striker',
+                child: Text(
+                  AppLocalizations.of(context)!.striker,
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 11,
@@ -492,8 +613,8 @@ class _StrikerCardState extends State<_StrikerCard>
           // ── Point progress dots ─────────────────────────────────
           Row(
             children: [
-              const Text(
-                'Point progress',
+              Text(
+                AppLocalizations.of(context)!.pointProgress,
                 style: TextStyle(
                     fontSize: 11,
                     color: Color(0xFF9EAD9E),
@@ -702,22 +823,27 @@ class _SectionHeader extends StatelessWidget {
 // ── Scoring buttons ─────────────────────────────────────────────────────
 
 class _ScoringButtons extends StatelessWidget {
-  const _ScoringButtons(
-      {required this.ctrl, required this.notifier});
+  const _ScoringButtons({
+    required this.ctrl,
+    required this.notifier,
+    required this.canUndo,
+  });
   final LiveScoringNotifier ctrl;
   final AsyncValue<void> notifier;
+  final bool canUndo;
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Record this ball:',
-            style: TextStyle(
+          Text(
+            l.recordThisBall,
+            style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: Color(0xFF9EAD9E),
@@ -728,8 +854,8 @@ class _ScoringButtons extends StatelessWidget {
             children: [
               Expanded(
                 child: _BigButton(
-                  label: 'NOT DEFENDED',
-                  sublabel: 'Ball got through',
+                  label: l.notDefended,
+                  sublabel: l.ballGotThrough,
                   icon: Icons.check_circle_outline_rounded,
                   color: AppTheme.primary,
                   loading: notifier.isLoading,
@@ -743,8 +869,8 @@ class _ScoringButtons extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _BigButton(
-                  label: 'DEFENDED',
-                  sublabel: 'Ball was blocked',
+                  label: l.defended,
+                  sublabel: l.ballWasBlocked,
                   icon: Icons.shield_outlined,
                   color: const Color(0xFFEF5350),
                   loading: notifier.isLoading,
@@ -757,11 +883,124 @@ class _ScoringButtons extends StatelessWidget {
               ),
             ],
           ),
+
+          // ── Undo last ball ──────────────────────────────────────
+          AnimatedSize(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+            child: canUndo
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: _UndoButton(
+                      loading: notifier.isLoading,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        ctrl.undoBall();
+                      },
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ],
       ),
     );
   }
 }
+
+// ── Undo button ─────────────────────────────────────────────────────────
+
+class _UndoButton extends StatefulWidget {
+  const _UndoButton({required this.loading, required this.onTap});
+  final bool loading;
+  final VoidCallback onTap;
+
+  @override
+  State<_UndoButton> createState() => _UndoButtonState();
+}
+
+class _UndoButtonState extends State<_UndoButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pressCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _pressCtrl = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 120));
+  }
+
+  @override
+  void dispose() {
+    _pressCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final disabled = widget.loading;
+    return Listener(
+      onPointerDown: disabled ? null : (_) => _pressCtrl.forward(),
+      onPointerUp: disabled
+          ? null
+          : (_) {
+              _pressCtrl.reverse();
+              widget.onTap();
+            },
+      onPointerCancel: (_) => _pressCtrl.reverse(),
+      child: AnimatedBuilder(
+        animation: _pressCtrl,
+        builder: (context, child) => Transform.scale(
+          scale: 1.0 - (_pressCtrl.value * 0.03),
+          child: child,
+        ),
+        child: AnimatedOpacity(
+          opacity: disabled ? 0.5 : 1.0,
+          duration: const Duration(milliseconds: 200),
+          child: Container(
+            height: 44,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F5F5),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: const Color(0xFFE0E0E0),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.undo_rounded,
+                  size: 18,
+                  color: Color(0xFF757575),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  l.undoLastBall,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF757575),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '· ${l.undoLastBallSublabel}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF9E9E9E),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Big scoring button ───────────────────────────────────────────────────
 
 class _BigButton extends StatefulWidget {
   const _BigButton({
@@ -785,13 +1024,157 @@ class _BigButton extends StatefulWidget {
 
 class _BigButtonState extends State<_BigButton>
     with SingleTickerProviderStateMixin {
+  late final AnimationController _pressCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _pressCtrl = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 120));
+  }
+
+  @override
+  void dispose() {
+    _pressCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loading = widget.loading;
+    return Listener(
+      onPointerDown: loading ? null : (_) => _pressCtrl.forward(),
+      onPointerUp: loading
+          ? null
+          : (_) {
+              _pressCtrl.reverse();
+              widget.onTap();
+            },
+      onPointerCancel: (_) => _pressCtrl.reverse(),
+      child: AnimatedBuilder(
+        animation: _pressCtrl,
+        builder: (context, child) => Transform.scale(
+          scale: 1.0 - (_pressCtrl.value * 0.04),
+          child: child,
+        ),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          height: 80,
+          decoration: BoxDecoration(
+            color: loading
+                ? widget.color.withValues(alpha: 0.75)
+                : widget.color,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: widget.color.withValues(alpha: loading ? 0.2 : 0.35),
+                blurRadius: loading ? 6 : 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Stack(
+              children: [
+                // ── Button content ──────────────────────────────
+                Center(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    switchInCurve: Curves.easeOut,
+                    switchOutCurve: Curves.easeIn,
+                    transitionBuilder: (child, anim) => ScaleTransition(
+                      scale: anim,
+                      child: FadeTransition(opacity: anim, child: child),
+                    ),
+                    child: loading
+                        ? const _LoadingDots(key: ValueKey('loading'))
+                        : _ButtonContent(
+                            key: const ValueKey('content'),
+                            icon: widget.icon,
+                            label: widget.label,
+                            sublabel: widget.sublabel,
+                          ),
+                  ),
+                ),
+
+                // ── Bottom progress bar ─────────────────────────
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: AnimatedOpacity(
+                    opacity: loading ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: const _SweepProgressBar(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ButtonContent extends StatelessWidget {
+  const _ButtonContent({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.sublabel,
+  });
+  final IconData icon;
+  final String label;
+  final String sublabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, color: Colors.white, size: 24),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.5,
+          ),
+        ),
+        Text(
+          sublabel,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.75),
+            fontSize: 10,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Three dots that scale up one by one — clean modern loading indicator.
+class _LoadingDots extends StatefulWidget {
+  const _LoadingDots({super.key});
+
+  @override
+  State<_LoadingDots> createState() => _LoadingDotsState();
+}
+
+class _LoadingDotsState extends State<_LoadingDots>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
 
   @override
   void initState() {
     super.initState();
     _ctrl = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 100));
+        vsync: this, duration: const Duration(milliseconds: 900))
+      ..repeat();
   }
 
   @override
@@ -802,73 +1185,97 @@ class _BigButtonState extends State<_BigButton>
 
   @override
   Widget build(BuildContext context) {
-    final disabled = widget.loading;
-    return Listener(
-      onPointerDown: disabled ? null : (_) => _ctrl.forward(),
-      onPointerUp: disabled
-          ? null
-          : (_) {
-              _ctrl.reverse();
-              widget.onTap();
-            },
-      onPointerCancel: (_) => _ctrl.reverse(),
-      child: AnimatedBuilder(
-        animation: _ctrl,
-        builder: (context, child) => Transform.scale(
-          scale: 1.0 - (_ctrl.value * 0.04),
-          child: child,
-        ),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          height: 80,
-          decoration: BoxDecoration(
-            color: disabled
-                ? Colors.grey.shade200
-                : widget.color,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: disabled
-                ? []
-                : [
-                    BoxShadow(
-                      color: widget.color.withValues(alpha: 0.35),
-                      blurRadius: 12,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-          ),
-          child: disabled
-              ? const Center(
-                  child: SizedBox(
-                    height: 24,
-                    width: 24,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2.5, color: Colors.white),
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (i) {
+            // Each dot peaks at a different phase
+            final phase = ((_ctrl.value * 3) - i).clamp(0.0, 1.0);
+            final scale = 0.6 + (0.8 * (phase < 0.5 ? phase * 2 : (1 - phase) * 2));
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Transform.scale(
+                scale: scale,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.4 + 0.6 * scale - 0.6),
+                    shape: BoxShape.circle,
                   ),
-                )
-              : Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(widget.icon, color: Colors.white, size: 24),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.label,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    Text(
-                      widget.sublabel,
-                      style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.75),
-                          fontSize: 10),
-                    ),
-                  ],
                 ),
-        ),
-      ),
+              ),
+            );
+          }),
+        );
+      },
+    );
+  }
+}
+
+/// A thin bar at the bottom of the button that sweeps left → right.
+class _SweepProgressBar extends StatefulWidget {
+  const _SweepProgressBar();
+
+  @override
+  State<_SweepProgressBar> createState() => _SweepProgressBarState();
+}
+
+class _SweepProgressBarState extends State<_SweepProgressBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 900))
+      ..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        return LayoutBuilder(builder: (context, constraints) {
+          final barWidth = constraints.maxWidth;
+          final segW = barWidth * 0.45;
+          final pos = _ctrl.value * (barWidth + segW) - segW;
+          return SizedBox(
+            height: 3,
+            child: Stack(
+              children: [
+                Positioned(
+                  left: pos - segW / 2,
+                  child: Container(
+                    width: segW,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.transparent,
+                          Colors.white.withValues(alpha: 0.7),
+                          Colors.transparent,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        });
+      },
     );
   }
 }

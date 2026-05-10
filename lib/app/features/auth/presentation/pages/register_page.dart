@@ -55,7 +55,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
     if (!mounted) return;
     setState(() => _loading = false);
     if (result is Success<AuthUser>) {
-      context.go('/home');
+      context.go('/profile-setup');
     } else {
       setState(() => _error = (result as Failure<AuthUser>).message);
     }

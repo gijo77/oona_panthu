@@ -1,0 +1,930 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_ml.dart';
+import 'app_localizations_ta.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations? of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations);
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('ml'),
+    Locale('ta'),
+  ];
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'Oona Panthu'**
+  String get appName;
+
+  /// No description provided for @appTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'7-a-side ball game scorer'**
+  String get appTagline;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @signInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to score and stream matches'**
+  String get signInSubtitle;
+
+  /// No description provided for @signInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInButton;
+
+  /// No description provided for @emailAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get emailAddress;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// No description provided for @dontHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account?'**
+  String get dontHaveAccount;
+
+  /// No description provided for @createOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Create one'**
+  String get createOne;
+
+  /// No description provided for @enterEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email'**
+  String get enterEmail;
+
+  /// No description provided for @enterPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get enterPassword;
+
+  /// No description provided for @register.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Account'**
+  String get register;
+
+  /// No description provided for @registerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join and start scoring matches'**
+  String get registerSubtitle;
+
+  /// No description provided for @registerButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get registerButton;
+
+  /// No description provided for @fullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get fullName;
+
+  /// No description provided for @confirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get confirmPassword;
+
+  /// No description provided for @alreadyHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get alreadyHaveAccount;
+
+  /// No description provided for @enterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name'**
+  String get enterName;
+
+  /// No description provided for @passwordsDoNotMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match'**
+  String get passwordsDoNotMatch;
+
+  /// No description provided for @resetPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Password'**
+  String get resetPassword;
+
+  /// No description provided for @resetPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email and we\'ll send a reset link'**
+  String get resetPasswordSubtitle;
+
+  /// No description provided for @sendResetLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Reset Link'**
+  String get sendResetLink;
+
+  /// No description provided for @rememberPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember your password?'**
+  String get rememberPassword;
+
+  /// No description provided for @checkInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your inbox'**
+  String get checkInbox;
+
+  /// No description provided for @checkInboxSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A password reset link has been sent to\n{email}'**
+  String checkInboxSubtitle(String email);
+
+  /// No description provided for @backToSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Sign In'**
+  String get backToSignIn;
+
+  /// No description provided for @whatWouldYouLikeToDo.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you like to do?'**
+  String get whatWouldYouLikeToDo;
+
+  /// No description provided for @newMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'New Match'**
+  String get newMatch;
+
+  /// No description provided for @newMatchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up teams, do the toss, and start scoring a live match'**
+  String get newMatchSubtitle;
+
+  /// No description provided for @matchHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Match History'**
+  String get matchHistory;
+
+  /// No description provided for @matchHistorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse completed matches and view ball-by-ball scorecards'**
+  String get matchHistorySubtitle;
+
+  /// No description provided for @liveMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Matches'**
+  String get liveMatches;
+
+  /// No description provided for @noLiveMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No live matches right now'**
+  String get noLiveMatches;
+
+  /// No description provided for @watchLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch Live'**
+  String get watchLive;
+
+  /// No description provided for @score.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get score;
+
+  /// No description provided for @completedMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed matches'**
+  String get completedMatches;
+
+  /// No description provided for @noMatchesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches yet'**
+  String get noMatchesYet;
+
+  /// No description provided for @createMatchToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a match to get started'**
+  String get createMatchToStart;
+
+  /// No description provided for @createMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Match'**
+  String get createMatch;
+
+  /// No description provided for @setupTeamA.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Team A'**
+  String get setupTeamA;
+
+  /// No description provided for @setupTeamB.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Team B'**
+  String get setupTeamB;
+
+  /// No description provided for @teamName.
+  ///
+  /// In en, this message translates to:
+  /// **'Team name'**
+  String get teamName;
+
+  /// No description provided for @player.
+  ///
+  /// In en, this message translates to:
+  /// **'Player {number}'**
+  String player(int number);
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next — Team B'**
+  String get next;
+
+  /// No description provided for @startMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Match'**
+  String get startMatch;
+
+  /// No description provided for @enterTeamName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter team name'**
+  String get enterTeamName;
+
+  /// No description provided for @enterPlayerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your name'**
+  String get enterPlayerName;
+
+  /// No description provided for @toss.
+  ///
+  /// In en, this message translates to:
+  /// **'Toss'**
+  String get toss;
+
+  /// No description provided for @tossSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decide who shoots first'**
+  String get tossSubtitle;
+
+  /// No description provided for @tossWinner.
+  ///
+  /// In en, this message translates to:
+  /// **'Who won the toss?'**
+  String get tossWinner;
+
+  /// No description provided for @shootFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoot first'**
+  String get shootFirst;
+
+  /// No description provided for @defendFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Defend first'**
+  String get defendFirst;
+
+  /// No description provided for @startInnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Innings'**
+  String get startInnings;
+
+  /// No description provided for @innings.
+  ///
+  /// In en, this message translates to:
+  /// **'Innings {number}'**
+  String innings(int number);
+
+  /// No description provided for @outsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} / {total} out'**
+  String outsCount(int count, int total);
+
+  /// No description provided for @shooting.
+  ///
+  /// In en, this message translates to:
+  /// **'Shooting'**
+  String get shooting;
+
+  /// No description provided for @nowShooting.
+  ///
+  /// In en, this message translates to:
+  /// **'Now Shooting'**
+  String get nowShooting;
+
+  /// No description provided for @striker.
+  ///
+  /// In en, this message translates to:
+  /// **'⚡ Striker'**
+  String get striker;
+
+  /// No description provided for @pointProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Point progress'**
+  String get pointProgress;
+
+  /// No description provided for @recordThisBall.
+  ///
+  /// In en, this message translates to:
+  /// **'Record this ball:'**
+  String get recordThisBall;
+
+  /// No description provided for @notDefended.
+  ///
+  /// In en, this message translates to:
+  /// **'NOT DEFENDED'**
+  String get notDefended;
+
+  /// No description provided for @ballGotThrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Ball got through'**
+  String get ballGotThrough;
+
+  /// No description provided for @defended.
+  ///
+  /// In en, this message translates to:
+  /// **'DEFENDED'**
+  String get defended;
+
+  /// No description provided for @ballWasBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Ball was blocked'**
+  String get ballWasBlocked;
+
+  /// No description provided for @moreNotDefended.
+  ///
+  /// In en, this message translates to:
+  /// **'🔥  {count} more not-defended = Point!'**
+  String moreNotDefended(int count);
+
+  /// No description provided for @hintFirstBall.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} not-defended in a row = 1 point'**
+  String hintFirstBall(int count);
+
+  /// No description provided for @allPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'All Players — {team}'**
+  String allPlayers(String team);
+
+  /// No description provided for @liveView.
+  ///
+  /// In en, this message translates to:
+  /// **'Live view'**
+  String get liveView;
+
+  /// No description provided for @out.
+  ///
+  /// In en, this message translates to:
+  /// **'OUT'**
+  String get out;
+
+  /// No description provided for @matchResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Match Result'**
+  String get matchResult;
+
+  /// No description provided for @winner.
+  ///
+  /// In en, this message translates to:
+  /// **'🏆 Winner'**
+  String get winner;
+
+  /// No description provided for @teams.
+  ///
+  /// In en, this message translates to:
+  /// **'Teams'**
+  String get teams;
+
+  /// No description provided for @ballByBall.
+  ///
+  /// In en, this message translates to:
+  /// **'Ball by Ball'**
+  String get ballByBall;
+
+  /// No description provided for @defended_event.
+  ///
+  /// In en, this message translates to:
+  /// **'Defended'**
+  String get defended_event;
+
+  /// No description provided for @notDefended_event.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Defended'**
+  String get notDefended_event;
+
+  /// No description provided for @point.
+  ///
+  /// In en, this message translates to:
+  /// **'POINT'**
+  String get point;
+
+  /// No description provided for @matchNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Match not found'**
+  String get matchNotFound;
+
+  /// No description provided for @error.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {message}'**
+  String error(String message);
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @english.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get english;
+
+  /// No description provided for @tamil.
+  ///
+  /// In en, this message translates to:
+  /// **'தமிழ்'**
+  String get tamil;
+
+  /// No description provided for @malayalam.
+  ///
+  /// In en, this message translates to:
+  /// **'മലയാളം'**
+  String get malayalam;
+
+  /// No description provided for @createTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Team'**
+  String get createTeam;
+
+  /// No description provided for @createTeamSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build your squad of 7'**
+  String get createTeamSubtitle;
+
+  /// No description provided for @myTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'My Teams'**
+  String get myTeams;
+
+  /// No description provided for @myTeamsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved squads'**
+  String get myTeamsSubtitle;
+
+  /// No description provided for @noTeamsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No teams yet'**
+  String get noTeamsYet;
+
+  /// No description provided for @createFirstTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your first team to get started'**
+  String get createFirstTeam;
+
+  /// No description provided for @teamNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Team Name'**
+  String get teamNameLabel;
+
+  /// No description provided for @teamNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Thunder Hawks'**
+  String get teamNameHint;
+
+  /// No description provided for @selectCaptain.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Captain'**
+  String get selectCaptain;
+
+  /// No description provided for @captain.
+  ///
+  /// In en, this message translates to:
+  /// **'Captain'**
+  String get captain;
+
+  /// No description provided for @playerSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Player {number}'**
+  String playerSlot(int number);
+
+  /// No description provided for @searchPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Search registered players…'**
+  String get searchPlayers;
+
+  /// No description provided for @chooseFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from list'**
+  String get chooseFromList;
+
+  /// No description provided for @orTypeManually.
+  ///
+  /// In en, this message translates to:
+  /// **'or type manually'**
+  String get orTypeManually;
+
+  /// No description provided for @registeredUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Registered Players'**
+  String get registeredUsers;
+
+  /// No description provided for @noUsersFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No players found'**
+  String get noUsersFound;
+
+  /// No description provided for @teamCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Team created!'**
+  String get teamCreated;
+
+  /// No description provided for @fillAllPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill all 7 player names'**
+  String get fillAllPlayers;
+
+  /// No description provided for @enterTeamNameError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a team name'**
+  String get enterTeamNameError;
+
+  /// No description provided for @deleteTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Team'**
+  String get deleteTeam;
+
+  /// No description provided for @confirmDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this team?'**
+  String get confirmDelete;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @profileSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Your Profile'**
+  String get profileSetupTitle;
+
+  /// No description provided for @profileSetupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us a bit about yourself'**
+  String get profileSetupSubtitle;
+
+  /// No description provided for @playerNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Player Name'**
+  String get playerNameLabel;
+
+  /// No description provided for @playerNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your full name'**
+  String get playerNameHint;
+
+  /// No description provided for @mobileNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile Number'**
+  String get mobileNumberLabel;
+
+  /// No description provided for @mobileNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 10-digit number'**
+  String get mobileNumberHint;
+
+  /// No description provided for @locationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get locationLabel;
+
+  /// No description provided for @locationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'City or district'**
+  String get locationHint;
+
+  /// No description provided for @completeSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s Play!'**
+  String get completeSetup;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved!'**
+  String get profileSaved;
+
+  /// No description provided for @enterValidMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 10-digit number'**
+  String get enterValidMobile;
+
+  /// No description provided for @enterLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your location'**
+  String get enterLocation;
+
+  /// No description provided for @somethingWentWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get somethingWentWrong;
+
+  /// No description provided for @incorrectCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect email or password. Please try again.'**
+  String get incorrectCredentials;
+
+  /// No description provided for @emailAlreadyInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already registered.'**
+  String get emailAlreadyInUse;
+
+  /// No description provided for @weakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password is too weak. Use at least 6 characters.'**
+  String get weakPassword;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email address.'**
+  String get invalidEmail;
+
+  /// No description provided for @tooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please try again later.'**
+  String get tooManyRequests;
+
+  /// No description provided for @noInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Please check your network.'**
+  String get noInternet;
+
+  /// No description provided for @accountDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has been disabled. Contact support.'**
+  String get accountDisabled;
+
+  /// Edit profile page title
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Profile'**
+  String get editProfile;
+
+  /// Edit profile page subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Update your player details'**
+  String get editProfileSubtitle;
+
+  /// Save changes button label
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get saveChanges;
+
+  /// Undo last ball button label
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoLastBall;
+
+  /// Undo last ball button sub-label
+  ///
+  /// In en, this message translates to:
+  /// **'Last ball'**
+  String get undoLastBallSublabel;
+
+  /// Shown when undo is tapped with empty history
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to undo'**
+  String get nothingToUndo;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'ml', 'ta'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'ml':
+      return AppLocalizationsMl();
+    case 'ta':
+      return AppLocalizationsTa();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

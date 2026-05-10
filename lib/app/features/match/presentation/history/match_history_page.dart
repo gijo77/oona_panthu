@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/shimmer.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../../domain/entities/match_entity.dart';
 import '../../infra/providers/match_providers.dart';
 
@@ -12,6 +14,7 @@ class MatchHistoryPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final matchesAsync = ref.watch(completedMatchesProvider);
+    final l = AppLocalizations.of(context)!;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -41,8 +44,8 @@ class MatchHistoryPage extends ConsumerWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Match History',
+                      Text(
+                        l.matchHistory,
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 20,
@@ -50,7 +53,7 @@ class MatchHistoryPage extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        'Completed matches',
+                        l.completedMatches,
                         style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.72),
                             fontSize: 13),
@@ -74,8 +77,8 @@ class MatchHistoryPage extends ConsumerWidget {
                               size: 56,
                               color: Colors.grey.shade300),
                           const SizedBox(height: 12),
-                          const Text(
-                            'No matches yet',
+                          Text(
+                            l.noMatchesYet,
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
@@ -83,8 +86,8 @@ class MatchHistoryPage extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Create a match to get started',
+                          Text(
+                            l.createMatchToStart,
                             style: TextStyle(
                                 fontSize: 13,
                                 color: Color(0xFFB0C0B0)),
@@ -102,8 +105,13 @@ class MatchHistoryPage extends ConsumerWidget {
                     ),
                   );
                 },
-                loading: () =>
-                    const Center(child: CircularProgressIndicator()),
+                loading: () => AppShimmer(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: 5,
+                    itemBuilder: (_, __) => const _MatchCardSkeleton(),
+                  ),
+                ),
                 error: (e, _) =>
                     Center(child: Text('Error: $e')),
               ),
@@ -315,6 +323,62 @@ class _MatchCardContentState extends State<_MatchCardContent>
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MatchCardSkeleton extends StatelessWidget {
+  const _MatchCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ShimmerLine(height: 16),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    ShimmerBox(width: 36, height: 26, radius: 20),
+                    const SizedBox(width: 12),
+                    ShimmerBox(width: 16, height: 14, radius: 4),
+                    const SizedBox(width: 12),
+                    ShimmerBox(width: 36, height: 26, radius: 20),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ShimmerLine(width: 80, height: 11),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              ShimmerBox(width: 80, height: 26, radius: 20),
+              const SizedBox(height: 10),
+              ShimmerBox(width: 14, height: 14, radius: 4),
+            ],
+          ),
+        ],
       ),
     );
   }

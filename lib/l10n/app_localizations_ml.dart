@@ -1,0 +1,433 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Malayalam (`ml`).
+class AppLocalizationsMl extends AppLocalizations {
+  AppLocalizationsMl([String locale = 'ml']) : super(locale);
+
+  @override
+  String get appName => 'ഊന പന്ത്';
+
+  @override
+  String get appTagline => '7 പേർ കളിക്കുന്ന ഗെയിം സ്കോറർ';
+
+  @override
+  String get signIn => 'സൈൻ ഇൻ';
+
+  @override
+  String get signInSubtitle =>
+      'മൽസരങ്ങൾ സ്കോർ ചെയ്യാനും കാണാനും സൈൻ ഇൻ ചെയ്യുക';
+
+  @override
+  String get signInButton => 'സൈൻ ഇൻ';
+
+  @override
+  String get emailAddress => 'ഇമെയിൽ വിലാസം';
+
+  @override
+  String get password => 'പാസ്‌വേഡ്';
+
+  @override
+  String get forgotPassword => 'പാസ്‌വേഡ് മറന്നോ?';
+
+  @override
+  String get dontHaveAccount => 'അക്കൗണ്ട് ഇല്ലേ?';
+
+  @override
+  String get createOne => 'ഉണ്ടാക്കൂ';
+
+  @override
+  String get enterEmail => 'ഇമെയിൽ നൽകുക';
+
+  @override
+  String get enterPassword => 'പാസ്‌വേഡ് നൽകുക';
+
+  @override
+  String get register => 'അക്കൗണ്ട് ഉണ്ടാക്കൂ';
+
+  @override
+  String get registerSubtitle => 'ചേർന്ന് മൽസരങ്ങൾ സ്കോർ ചെയ്യൂ';
+
+  @override
+  String get registerButton => 'അക്കൗണ്ട് ഉണ്ടാക്കൂ';
+
+  @override
+  String get fullName => 'പൂർണ്ണ പേര്';
+
+  @override
+  String get confirmPassword => 'പാസ്‌വേഡ് സ്ഥിരീകരിക്കുക';
+
+  @override
+  String get alreadyHaveAccount => 'ഇതിനകം അക്കൗണ്ട് ഉണ്ടോ?';
+
+  @override
+  String get enterName => 'പേര് നൽകുക';
+
+  @override
+  String get passwordsDoNotMatch => 'പാസ്‌വേഡുകൾ പൊരുത്തപ്പെടുന്നില്ല';
+
+  @override
+  String get resetPassword => 'പാസ്‌വേഡ് പുനഃസജ്ജമാക്കുക';
+
+  @override
+  String get resetPasswordSubtitle => 'ഇമെയിൽ നൽകൂ, ഞങ്ങൾ ഒരു ലിങ്ക് അയക്കും';
+
+  @override
+  String get sendResetLink => 'റീസെറ്റ് ലിങ്ക് അയക്കൂ';
+
+  @override
+  String get rememberPassword => 'പാസ്‌വേഡ് ഓർമ്മയുണ്ടോ?';
+
+  @override
+  String get checkInbox => 'ഇൻബോക്സ് നോക്കൂ';
+
+  @override
+  String checkInboxSubtitle(String email) {
+    return 'പാസ്‌വേഡ് റീസെറ്റ് ലിങ്ക് അയച്ചിട്ടുണ്ട്\n$email';
+  }
+
+  @override
+  String get backToSignIn => 'സൈൻ ഇൻ ലേക്ക് മടങ്ങുക';
+
+  @override
+  String get whatWouldYouLikeToDo => 'നിങ്ങൾ എന്ത് ചെയ്യാൻ ആഗ്രഹിക്കുന്നു?';
+
+  @override
+  String get newMatch => 'പുതിയ മൽസരം';
+
+  @override
+  String get newMatchSubtitle =>
+      'ടീമുകളെ ക്രമീകരിക്കൂ, ടോസ്സ് ചെയ്യൂ, ലൈവ് സ്കോർ തുടങ്ങൂ';
+
+  @override
+  String get matchHistory => 'മൽസര ചരിത്രം';
+
+  @override
+  String get matchHistorySubtitle =>
+      'കഴിഞ്ഞ മൽസരങ്ങൾ കാണൂ, പന്ത്-പന്ത് സ്കോർകാർഡ് നോക്കൂ';
+
+  @override
+  String get liveMatches => 'തത്സമയ മൽസരങ്ങൾ';
+
+  @override
+  String get noLiveMatches => 'ഇപ്പോൾ തത്സമയ മൽസരങ്ങൾ ഇല്ല';
+
+  @override
+  String get watchLive => 'തത്സമയം കാണുക';
+
+  @override
+  String get score => 'സ്കോർ';
+
+  @override
+  String get completedMatches => 'കഴിഞ്ഞ മൽസരങ്ങൾ';
+
+  @override
+  String get noMatchesYet => 'മൽസരങ്ങൾ ഇല്ല';
+
+  @override
+  String get createMatchToStart => 'തുടങ്ങാൻ ഒരു മൽസരം ഉണ്ടാക്കൂ';
+
+  @override
+  String get createMatch => 'മൽസരം ഉണ്ടാക്കൂ';
+
+  @override
+  String get setupTeamA => 'ടീം A ക്രമീകരിക്കൂ';
+
+  @override
+  String get setupTeamB => 'ടീം B ക്രമീകരിക്കൂ';
+
+  @override
+  String get teamName => 'ടീം പേര്';
+
+  @override
+  String player(int number) {
+    return 'കളിക്കാരൻ $number';
+  }
+
+  @override
+  String get next => 'അടുത്തത് — ടീം B';
+
+  @override
+  String get startMatch => 'മൽസരം തുടങ്ങൂ';
+
+  @override
+  String get enterTeamName => 'ടീം പേര് നൽകൂ';
+
+  @override
+  String get enterPlayerName => 'നിങ്ങളുടെ പേര് നൽകൂ';
+
+  @override
+  String get toss => 'ടോസ്സ്';
+
+  @override
+  String get tossSubtitle => 'ആരാണ് ആദ്യം എറിയുക എന്ന് തീരുമാനിക്കൂ';
+
+  @override
+  String get tossWinner => 'ടോസ്സ് ആര് ജയിച്ചു?';
+
+  @override
+  String get shootFirst => 'ആദ്യം എറിയൂ';
+
+  @override
+  String get defendFirst => 'ആദ്യം തടയൂ';
+
+  @override
+  String get startInnings => 'ഇന്നിംഗ്സ് തുടങ്ങൂ';
+
+  @override
+  String innings(int number) {
+    return 'ഇന്നിംഗ്സ് $number';
+  }
+
+  @override
+  String outsCount(int count, int total) {
+    return '$count / $total ഔട്ട്';
+  }
+
+  @override
+  String get shooting => 'എറിയുന്നു';
+
+  @override
+  String get nowShooting => 'ഇപ്പോൾ എറിയുന്നു';
+
+  @override
+  String get striker => '⚡ സ്ട്രൈക്കർ';
+
+  @override
+  String get pointProgress => 'പോയിന്റ് പുരോഗതി';
+
+  @override
+  String get recordThisBall => 'ഈ പന്ത് രേഖപ്പെടുത്തൂ:';
+
+  @override
+  String get notDefended => 'തടഞ്ഞില്ല';
+
+  @override
+  String get ballGotThrough => 'പന്ത് കടന്നു';
+
+  @override
+  String get defended => 'തടഞ്ഞു';
+
+  @override
+  String get ballWasBlocked => 'പന്ത് തടഞ്ഞു';
+
+  @override
+  String moreNotDefended(int count) {
+    return '🔥  $count കൂടി തടയാതിരുന്നാൽ = പോയിന്റ്!';
+  }
+
+  @override
+  String hintFirstBall(int count) {
+    return 'തുടർച്ചയായ $count പന്ത് തടയാതിരുന്നാൽ = 1 പോയിന്റ്';
+  }
+
+  @override
+  String allPlayers(String team) {
+    return 'എല്ലാ കളിക്കാരും — $team';
+  }
+
+  @override
+  String get liveView => 'തത്സമയ കാഴ്ച';
+
+  @override
+  String get out => 'ഔട്ട്';
+
+  @override
+  String get matchResult => 'മൽസര ഫലം';
+
+  @override
+  String get winner => '🏆 ജേതാവ്';
+
+  @override
+  String get teams => 'ടീമുകൾ';
+
+  @override
+  String get ballByBall => 'പന്ത്-പന്ത്';
+
+  @override
+  String get defended_event => 'തടഞ്ഞു';
+
+  @override
+  String get notDefended_event => 'തടഞ്ഞില്ല';
+
+  @override
+  String get point => 'പോയിന്റ്';
+
+  @override
+  String get matchNotFound => 'മൽസരം കണ്ടെത്തിയില്ല';
+
+  @override
+  String error(String message) {
+    return 'പിശക്: $message';
+  }
+
+  @override
+  String get language => 'ഭാഷ';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get tamil => 'தமிழ்';
+
+  @override
+  String get malayalam => 'മലയാളം';
+
+  @override
+  String get createTeam => 'ടീം ഉണ്ടാക്കൂ';
+
+  @override
+  String get createTeamSubtitle => '7 കളിക്കാരുടെ ടീം നിർമ്മിക്കൂ';
+
+  @override
+  String get myTeams => 'എന്റെ ടീമുകൾ';
+
+  @override
+  String get myTeamsSubtitle => 'നിങ്ങളുടെ സംഘങ്ങൾ';
+
+  @override
+  String get noTeamsYet => 'ഇതുവരെ ടീം ഇല്ല';
+
+  @override
+  String get createFirstTeam => 'ആദ്യ ടീം ഉണ്ടാക്കൂ';
+
+  @override
+  String get teamNameLabel => 'ടീം പേര്';
+
+  @override
+  String get teamNameHint => 'ഉദാ. ഇടിമിന്നൽ കഴുകൻ';
+
+  @override
+  String get selectCaptain => 'ക്യാപ്റ്റനെ തിരഞ്ഞെടുക്കൂ';
+
+  @override
+  String get captain => 'ക്യാപ്റ്റൻ';
+
+  @override
+  String playerSlot(int number) {
+    return 'കളിക്കാരൻ $number';
+  }
+
+  @override
+  String get searchPlayers => 'രജിസ്റ്റർ ചെയ്ത കളിക്കാരെ തിരയൂ…';
+
+  @override
+  String get chooseFromList => 'പട്ടികയിൽ നിന്ന് തിരഞ്ഞെടുക്കൂ';
+
+  @override
+  String get orTypeManually => 'അല്ലെങ്കിൽ സ്വന്തം ടൈപ്പ് ചെയ്യൂ';
+
+  @override
+  String get registeredUsers => 'രജിസ്റ്റർ ചെയ്ത കളിക്കാർ';
+
+  @override
+  String get noUsersFound => 'കളിക്കാർ കണ്ടെത്തിയില്ല';
+
+  @override
+  String get teamCreated => 'ടീം ഉണ്ടായി!';
+
+  @override
+  String get fillAllPlayers => '7 കളിക്കാരുടെ പേര് നൽകൂ';
+
+  @override
+  String get enterTeamNameError => 'ടീം പേര് നൽകൂ';
+
+  @override
+  String get deleteTeam => 'ടീം ഇല്ലാക്കൂ';
+
+  @override
+  String get confirmDelete => 'ഈ ടീം ഇല്ലാക്കണോ?';
+
+  @override
+  String get cancel => 'റദ്ദാക്കൂ';
+
+  @override
+  String get delete => 'ഇല്ലാക്കൂ';
+
+  @override
+  String get profileSetupTitle => 'നിങ്ങളുടെ പ്രൊഫൈൽ പൂർത്തിയാക്കൂ';
+
+  @override
+  String get profileSetupSubtitle => 'നിങ്ങളെക്കുറിച്ച് പറയൂ';
+
+  @override
+  String get playerNameLabel => 'കളിക്കാരന്റെ പേര്';
+
+  @override
+  String get playerNameHint => 'പൂർണ്ണ നാമം നൽകൂ';
+
+  @override
+  String get mobileNumberLabel => 'മൊബൈൽ നമ്പർ';
+
+  @override
+  String get mobileNumberHint => '10 അക്ക നമ്പർ നൽകൂ';
+
+  @override
+  String get locationLabel => 'സ്ഥലം';
+
+  @override
+  String get locationHint => 'നഗരം അല്ലെങ്കിൽ ജില്ല';
+
+  @override
+  String get completeSetup => 'കളിക്കാം!';
+
+  @override
+  String get profileSaved => 'പ്രൊഫൈൽ സേവ് ചെയ്തു!';
+
+  @override
+  String get enterValidMobile => 'ശരിയായ 10 അക്ക നമ്പർ നൽകൂ';
+
+  @override
+  String get enterLocation => 'നിങ്ങളുടെ സ്ഥലം നൽകൂ';
+
+  @override
+  String get somethingWentWrong => 'എന്തോ തെറ്റ് സംഭവിച്ചു. വീണ്ടും ശ്രമിക്കൂ.';
+
+  @override
+  String get incorrectCredentials =>
+      'തെറ്റായ ഇമെയിൽ അല്ലെങ്കിൽ പാസ്‌വേഡ്. വീണ്ടും ശ്രമിക്കൂ.';
+
+  @override
+  String get emailAlreadyInUse => 'ഈ ഇമെയിൽ ഇതിനകം രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്.';
+
+  @override
+  String get weakPassword =>
+      'പാസ്‌വേഡ് ദുർബ്ബലമാണ്. കുറഞ്ഞത് 6 അക്ഷരങ്ങൾ ഉപയോഗിക്കൂ.';
+
+  @override
+  String get invalidEmail => 'ശരിയായ ഇമെയിൽ വിലാസം നൽകൂ.';
+
+  @override
+  String get tooManyRequests =>
+      'ഒരുപാട് ശ്രമങ്ങൾ. കുറച്ച് സമയം കഴിഞ്ഞ് ശ്രമിക്കൂ.';
+
+  @override
+  String get noInternet =>
+      'ഇന്റർനെറ്റ് കണക്ഷൻ ഇല്ല. നെറ്റ്‌വർക്ക് പരിശോധിക്കൂ.';
+
+  @override
+  String get accountDisabled =>
+      'ഈ അക്കൗണ്ട് നിർജ്ജീവമാക്കിയിട്ടുണ്ട്. സപ്പോർട്ടിനെ ബന്ധപ്പെടൂ.';
+
+  @override
+  String get editProfile => 'പ്രൊഫൈൽ എഡിറ്റ് ചെയ്യുക';
+
+  @override
+  String get editProfileSubtitle =>
+      'നിങ്ങളുടെ കളിക്കാരന്റെ വിശദാംശങ്ങൾ അപ്‌ഡേറ്റ് ചെയ്യുക';
+
+  @override
+  String get saveChanges => 'മാറ്റങ്ങൾ സംരക്ഷിക്കുക';
+
+  @override
+  String get undoLastBall => 'പഴയപടിയാക്കുക';
+
+  @override
+  String get undoLastBallSublabel => 'കഴിഞ്ഞ പന്ത്';
+
+  @override
+  String get nothingToUndo => 'പഴയപടിയാക്കാൻ ഒന്നുമില്ല';
+}

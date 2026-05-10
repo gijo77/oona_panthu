@@ -2,9 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/l10n/language_picker.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/press_scale.dart';
+import '../../../../core/widgets/shimmer.dart';
 import '../../../auth/auth.dart';
+import '../../../auth/infra/providers/auth_providers.dart';
+import '../../../user_profile/domain/entities/user_profile_entity.dart';
+import '../../../user_profile/infra/providers/user_profile_providers.dart';
+import '../../domain/entities/match_entity.dart';
+import '../../infra/providers/match_providers.dart';
+import '../../../../../l10n/app_localizations.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -33,6 +41,9 @@ class _HomePageState extends ConsumerState<HomePage>
 
   @override
   Widget build(BuildContext context) {
+    final liveAsync = ref.watch(liveMatchesProvider);
+    final l = AppLocalizations.of(context)!;
+
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -49,9 +60,9 @@ class _HomePageState extends ConsumerState<HomePage>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Oona Panthu',
-                          style: TextStyle(
+                        Text(
+                          l.appName,
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
@@ -60,7 +71,7 @@ class _HomePageState extends ConsumerState<HomePage>
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '7-a-side ball game scorer',
+                          l.appTagline,
                           style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.78),
                               fontSize: 13),
@@ -68,6 +79,25 @@ class _HomePageState extends ConsumerState<HomePage>
                       ],
                     ),
                   ),
+                  // Profile avatar button
+                  _ProfileAvatarButton(),
+                  const SizedBox(width: 8),
+                  // Language button
+                  PressScale(
+                    child: GestureDetector(
+                      onTap: () => showLanguagePicker(context),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.language_rounded,
+                            color: Colors.white, size: 20),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   PressScale(
                     child: GestureDetector(
                       onTap: () async {
@@ -89,56 +119,127 @@ class _HomePageState extends ConsumerState<HomePage>
               ),
             ),
 
-            // ── Cards ──────────────────────────────────────────────
+            // ── Content ────────────────────────────────────────────
             Expanded(
               child: FadeTransition(
                 opacity: CurvedAnimation(
                     parent: _fadeCtrl, curve: Curves.easeOut),
-                child: Padding(
+                child: ListView(
                   padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 8),
-                      const Text(
-                        'What would you like to do?',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF2D3D2D),
+                  children: [
+                    const SizedBox(height: 4),
+                    Text(
+                      l.whatWouldYouLikeToDo,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF2D3D2D),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // ── Action cards ───────────────────────────────
+                    _ActionCard(
+                      icon: Icons.add_circle_outline_rounded,
+                      title: l.newMatch,
+                      subtitle: l.newMatchSubtitle,
+                      gradient: const LinearGradient(
+                        colors: [AppTheme.primary, AppTheme.primaryMid],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      onTap: () => context.push('/create-match'),
+                    ),
+                    const SizedBox(height: 16),
+                    _ActionCard(
+                      icon: Icons.groups_rounded,
+                      title: l.myTeams,
+                      subtitle: l.myTeamsSubtitle,
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF1565C0), Color(0xFF1976D2)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      onTap: () => context.push('/my-teams'),
+                    ),
+                    const SizedBox(height: 16),
+                    _ActionCard(
+                      icon: Icons.history_rounded,
+                      title: l.matchHistory,
+                      subtitle: l.matchHistorySubtitle,
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF37474F), Color(0xFF546E7A)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      onTap: () => context.push('/history'),
+                    ),
+
+                    // ── Live matches ───────────────────────────────
+                    const SizedBox(height: 28),
+                    Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFFEF5350),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          l.liveMatches,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF2D3D2D),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    liveAsync.when(
+                      loading: () => AppShimmer(
+                        child: Column(
+                          children: List.generate(
+                              2, (_) => const _LiveMatchCardSkeleton()),
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      _ActionCard(
-                        icon: Icons.add_circle_outline_rounded,
-                        title: 'New Match',
-                        subtitle:
-                            'Set up teams, do the toss, and start scoring a live match',
-                        gradient: const LinearGradient(
-                          colors: [AppTheme.primary, AppTheme.primaryMid],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        onTap: () => context.push('/create-match'),
-                        delay: 0,
-                        fadeCtrl: _fadeCtrl,
-                      ),
-                      const SizedBox(height: 16),
-                      _ActionCard(
-                        icon: Icons.history_rounded,
-                        title: 'Match History',
-                        subtitle:
-                            'Browse completed matches and view ball-by-ball scorecards',
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF37474F), Color(0xFF546E7A)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        onTap: () => context.push('/history'),
-                        delay: 80,
-                        fadeCtrl: _fadeCtrl,
-                      ),
-                    ],
-                  ),
+                      error: (e, _) => const SizedBox.shrink(),
+                      data: (matches) {
+                        if (matches.isEmpty) {
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 20, horizontal: 16),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF5F7F5),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.sports_cricket,
+                                    color: Color(0xFFB0BDB0), size: 20),
+                                const SizedBox(width: 10),
+                                Text(
+                                  l.noLiveMatches,
+                                  style: TextStyle(
+                                      color: Color(0xFF9EAD9E), fontSize: 14),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+                        return Column(
+                          children: matches
+                              .map((m) => _LiveMatchCard(match: m))
+                              .toList(),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -149,6 +250,312 @@ class _HomePageState extends ConsumerState<HomePage>
   }
 }
 
+// ── Live match card skeleton ────────────────────────────────────────────
+
+class _LiveMatchCardSkeleton extends StatelessWidget {
+  const _LiveMatchCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEEF3EE)),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+            child: Row(
+              children: [
+                ShimmerBox(width: 44, height: 20, radius: 20),
+                const SizedBox(width: 10),
+                const Expanded(child: ShimmerLine(height: 16)),
+                const SizedBox(width: 10),
+                ShimmerBox(width: 56, height: 12, radius: 6),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            child: Row(
+              children: [
+                ShimmerBox(width: 70, height: 28, radius: 8),
+                const SizedBox(width: 12),
+                ShimmerBox(width: 16, height: 14, radius: 4),
+                const SizedBox(width: 12),
+                ShimmerBox(width: 70, height: 28, radius: 8),
+                const Spacer(),
+                ShimmerBox(width: 52, height: 12, radius: 6),
+              ],
+            ),
+          ),
+          Container(
+            height: 44,
+            decoration: const BoxDecoration(
+              color: Color(0xFFF5F7F5),
+              borderRadius:
+                  BorderRadius.vertical(bottom: Radius.circular(16)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: ShimmerLine(width: 80, height: 13),
+                  ),
+                ),
+                Container(
+                    width: 1, height: 28, color: const Color(0xFFEEF3EE)),
+                Expanded(
+                  child: Center(
+                    child: ShimmerLine(width: 60, height: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Live match card ─────────────────────────────────────────────────────
+
+class _LiveMatchCard extends StatelessWidget {
+  const _LiveMatchCard({required this.match});
+  final MatchEntity match;
+
+  @override
+  Widget build(BuildContext context) {
+    final battingTeam = match.battingTeamId != null
+        ? match.teamAOrB(match.battingTeamId!)
+        : null;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEEF3EE)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Match info row
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+            child: Row(
+              children: [
+                // Live pill
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEF5350).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                        color: const Color(0xFFEF5350).withValues(alpha: 0.4)),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.circle, size: 6, color: Color(0xFFEF5350)),
+                      SizedBox(width: 4),
+                      Text('LIVE',
+                          style: TextStyle(
+                              color: Color(0xFFEF5350),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '${match.teamA.name}  vs  ${match.teamB.name}',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1A2E1A),
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Text(
+                  'Innings ${match.innings}',
+                  style: const TextStyle(
+                      fontSize: 11, color: Color(0xFF9EAD9E)),
+                ),
+              ],
+            ),
+          ),
+
+          // Score row
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: Row(
+              children: [
+                _ScoreChip(
+                  teamName: match.teamA.name,
+                  score: match.teamAScore,
+                  isBatting: match.battingTeamId == 'teamA',
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Text('—',
+                      style:
+                          TextStyle(color: Color(0xFFB0BDB0), fontSize: 18)),
+                ),
+                _ScoreChip(
+                  teamName: match.teamB.name,
+                  score: match.teamBScore,
+                  isBatting: match.battingTeamId == 'teamB',
+                ),
+                const Spacer(),
+                if (battingTeam != null)
+                  Text(
+                    '${match.outsCount}/7 out',
+                    style: const TextStyle(
+                        fontSize: 12, color: Color(0xFF9EAD9E)),
+                  ),
+              ],
+            ),
+          ),
+
+          // Action buttons
+          Container(
+            decoration: const BoxDecoration(
+              color: Color(0xFFF5F7F5),
+              borderRadius:
+                  BorderRadius.vertical(bottom: Radius.circular(16)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _CardButton(
+                    icon: Icons.visibility_outlined,
+                    label: AppLocalizations.of(context)!.watchLive,
+                    onTap: () =>
+                        context.push('/match/${match.id}/view'),
+                    isLeft: true,
+                  ),
+                ),
+                Container(width: 1, height: 40, color: const Color(0xFFEEF3EE)),
+                Expanded(
+                  child: _CardButton(
+                    icon: Icons.edit_outlined,
+                    label: AppLocalizations.of(context)!.score,
+                    onTap: () =>
+                        context.push('/match/${match.id}/live'),
+                    isLeft: false,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScoreChip extends StatelessWidget {
+  const _ScoreChip(
+      {required this.teamName,
+      required this.score,
+      required this.isBatting});
+  final String teamName;
+  final int score;
+  final bool isBatting;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          teamName,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: isBatting ? FontWeight.w700 : FontWeight.w500,
+            color: isBatting
+                ? const Color(0xFF1A2E1A)
+                : const Color(0xFF9EAD9E),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          '$score',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w900,
+            color: isBatting ? AppTheme.primary : const Color(0xFFB0BDB0),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CardButton extends StatelessWidget {
+  const _CardButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.isLeft,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool isLeft;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.only(
+              bottomLeft:
+                  isLeft ? const Radius.circular(16) : Radius.zero,
+              bottomRight:
+                  isLeft ? Radius.zero : const Radius.circular(16),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: AppTheme.primary),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Action card ─────────────────────────────────────────────────────────
+
 class _ActionCard extends StatefulWidget {
   const _ActionCard({
     required this.icon,
@@ -156,8 +563,6 @@ class _ActionCard extends StatefulWidget {
     required this.subtitle,
     required this.gradient,
     required this.onTap,
-    required this.delay,
-    required this.fadeCtrl,
   });
 
   final IconData icon;
@@ -165,8 +570,6 @@ class _ActionCard extends StatefulWidget {
   final String subtitle;
   final Gradient gradient;
   final VoidCallback onTap;
-  final int delay;
-  final AnimationController fadeCtrl;
 
   @override
   State<_ActionCard> createState() => _ActionCardState();
@@ -255,6 +658,103 @@ class _ActionCardState extends State<_ActionCard>
               Icon(Icons.arrow_forward_ios_rounded,
                   color: Colors.white.withValues(alpha: 0.7), size: 18),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Profile avatar button in home header — taps into /profile-edit
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _ProfileAvatarButton extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+    if (user == null) return const SizedBox.shrink();
+
+    final profileAsync = ref.watch(userProfileProvider(user.uid));
+
+    final initials = profileAsync.maybeWhen(
+      data: (UserProfileEntity? p) {
+        if (p == null || p.playerName.trim().isEmpty) return '?';
+        final parts = p.playerName.trim().split(RegExp(r'\s+'));
+        if (parts.length >= 2) {
+          return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+        }
+        return p.playerName
+            .substring(0, p.playerName.length >= 2 ? 2 : 1)
+            .toUpperCase();
+      },
+      orElse: () => '?',
+    );
+
+    final avatarUrl = profileAsync.maybeWhen(
+      data: (UserProfileEntity? p) => p?.avatarUrl,
+      orElse: () => null,
+    );
+
+    return PressScale(
+      child: GestureDetector(
+        onTap: () => context.push('/profile-edit'),
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [Colors.white24, Colors.white10],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.45),
+              width: 2,
+            ),
+          ),
+          child: ClipOval(
+            child: profileAsync.isLoading
+                ? Center(
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  )
+                : avatarUrl != null
+                    ? Image.network(
+                        avatarUrl,
+                        width: 40,
+                        height: 40,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Center(
+                          child: Text(
+                            initials,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                      )
+                    : Center(
+                        child: Text(
+                          initials,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
           ),
         ),
       ),
