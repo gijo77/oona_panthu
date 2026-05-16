@@ -24,6 +24,8 @@ class MatchEntity extends Equatable {
     this.totalConsecutiveByPlayerIndex = const {},
     this.winnerTeamId,
     this.createdAt,
+    this.teamAId,
+    this.teamBId,
   });
 
   final String id;
@@ -45,6 +47,8 @@ class MatchEntity extends Equatable {
   final Map<int, int> totalConsecutiveByPlayerIndex;
   final String? winnerTeamId;
   final DateTime? createdAt;
+  final String? teamAId;
+  final String? teamBId;
 
   int get pointsToWin => 7;
 
@@ -76,6 +80,8 @@ class MatchEntity extends Equatable {
     Map<int, int>? totalConsecutiveByPlayerIndex,
     String? winnerTeamId,
     DateTime? createdAt,
+    String? teamAId,
+    String? teamBId,
   }) {
     return MatchEntity(
       id: id ?? this.id,
@@ -100,6 +106,8 @@ class MatchEntity extends Equatable {
           totalConsecutiveByPlayerIndex ?? this.totalConsecutiveByPlayerIndex,
       winnerTeamId: winnerTeamId ?? this.winnerTeamId,
       createdAt: createdAt ?? this.createdAt,
+      teamAId: teamAId ?? this.teamAId,
+      teamBId: teamBId ?? this.teamBId,
     );
   }
 
@@ -124,5 +132,7 @@ class MatchEntity extends Equatable {
         totalConsecutiveByPlayerIndex,
         winnerTeamId,
         createdAt,
+        teamAId,
+        teamBId,
       ];
 }

@@ -472,4 +472,107 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get editMode => 'എഡിറ്റ് മോഡ്';
+
+  @override
+  String get pauseMatch => 'മത്സരം നിർത്തുക';
+
+  @override
+  String get resumeMatch => 'മത്സരം തുടരുക';
+
+  @override
+  String get matchPaused => 'മത്സരം നിർത്തിവെച്ചിരിക്കുന്നു';
+
+  @override
+  String targetBanner(int count) {
+    return 'ജയിക്കാൻ $count കൂടി വേണം';
+  }
+
+  @override
+  String chasingTeam(String team) {
+    return 'ചേസ് ചെയ്യുന്നത്: $team';
+  }
+
+  @override
+  String watchCount(int count) {
+    return '$count പേർ കാണുന്നു';
+  }
+
+  @override
+  String get leaderboard => 'ലീഡർബോർഡ്';
+
+  @override
+  String get leaderboardSubtitle => 'മികച്ച കളിക്കാർ';
+
+  @override
+  String get mostWins => 'കൂടുതൽ ജയം';
+
+  @override
+  String get mostPlayed => 'കൂടുതൽ കളിച്ചത്';
+
+  @override
+  String get noLeaderboardData => 'ഡേറ്റ ഇല്ല';
+
+  @override
+  String get shareScorecard => 'സ്കോർകാർഡ് പങ്കിടുക';
+
+  @override
+  String get sharingScorecard => 'പങ്കിടുന്നു...';
+
+  @override
+  String get headToHead => 'നേർക്കുനേർ';
+
+  @override
+  String headToHeadVs(String a, String b) {
+    return '$a vs $b';
+  }
+
+  @override
+  String get noH2HData => 'നേർക്കുനേർ ഡേറ്റ ഇല്ല';
+
+  @override
+  String get tournaments => 'ടൂർണമെന്റുകൾ';
+
+  @override
+  String get tournamentSubtitle => 'മത്സരങ്ങൾ സംഘടിപ്പിക്കുക';
+
+  @override
+  String get openTournaments => 'തുറന്ന';
+
+  @override
+  String get activeTournaments => 'സജീവം';
+
+  @override
+  String get completedTournaments => 'പൂർത്തിയായ';
+
+  @override
+  String get createTournament => 'ടൂർണമെന്റ് ഉണ്ടാക്കുക';
+
+  @override
+  String get joinTournament => 'ടൂർണമെന്റ് ചേരുക';
+
+  @override
+  String get tournamentFormat => 'ഫോർമാറ്റ്';
+
+  @override
+  String get knockout => 'നോക്കൗട്ട്';
+
+  @override
+  String get roundRobin => 'റൗണ്ട് റോബിൻ';
+
+  @override
+  String get startTournament => 'ടൂർണമെന്റ് ആരംഭിക്കുക';
+
+  @override
+  String teamsCount(int count) {
+    return '$count ടീമുകൾ';
+  }
+
+  @override
+  String get standings => 'സ്റ്റാൻഡിംഗ്സ്';
+
+  @override
+  String get played => 'കളി';
+
+  @override
+  String get points => 'പോയിന്റ്';
 }

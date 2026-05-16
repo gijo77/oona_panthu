@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum MatchStatusEnum { created, toss, innings1, innings2, completed }
+enum MatchStatusEnum { created, toss, innings1, innings2, completed, paused }
 
 class MatchStatus extends Equatable {
   const MatchStatus(this.value);

@@ -174,6 +174,30 @@ class _HomePageState extends ConsumerState<HomePage>
                       ),
                       onTap: () => context.push('/history'),
                     ),
+                    const SizedBox(height: 16),
+                    _ActionCard(
+                      icon: Icons.emoji_events_rounded,
+                      title: l.leaderboard,
+                      subtitle: l.leaderboardSubtitle,
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFE65100), Color(0xFFF57C00)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      onTap: () => context.push('/leaderboard'),
+                    ),
+                    const SizedBox(height: 16),
+                    _ActionCard(
+                      icon: Icons.sports_score_rounded,
+                      title: l.tournaments,
+                      subtitle: l.tournamentSubtitle,
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF6A1B9A), Color(0xFF8E24AA)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      onTap: () => context.push('/tournaments'),
+                    ),
 
                     // ── Live matches ───────────────────────────────
                     const SizedBox(height: 28),

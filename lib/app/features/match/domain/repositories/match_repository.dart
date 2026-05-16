@@ -7,6 +7,8 @@ abstract interface class MatchRepository {
     required String createdBy,
     required Team teamA,
     required Team teamB,
+    String? teamAId,
+    String? teamBId,
   });
   Future<void> setToss({
     required String matchId,
@@ -32,4 +34,6 @@ abstract interface class MatchRepository {
   Future<List<MatchEntity>> getCompletedMatches({int limit = 50});
   Future<MatchEntity?> getMatch(String matchId);
   Stream<List<MatchEntity>> watchLiveMatches();
+  Future<void> pauseMatch(String matchId);
+  Future<void> resumeMatch(String matchId);
 }

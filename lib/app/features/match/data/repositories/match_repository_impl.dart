@@ -20,6 +20,8 @@ class MatchRepositoryImpl implements MatchRepository {
     required String createdBy,
     required Team teamA,
     required Team teamB,
+    String? teamAId,
+    String? teamBId,
   }) async {
     final id = _uuid.v4();
     final model = MatchModel(
@@ -29,6 +31,8 @@ class MatchRepositoryImpl implements MatchRepository {
       teamB: TeamModel.fromEntity(teamB),
       status: 'created',
       createdAt: DateTime.now(),
+      teamAId: teamAId,
+      teamBId: teamBId,
     );
     await _dataSource.createMatch(model);
     return model.toEntity();
@@ -87,4 +91,10 @@ class MatchRepositoryImpl implements MatchRepository {
   @override
   Stream<List<MatchEntity>> watchLiveMatches() =>
       _dataSource.watchLiveMatches().map((list) => list.map((m) => m.toEntity()).toList());
+
+  @override
+  Future<void> pauseMatch(String matchId) => _dataSource.pauseMatch(matchId);
+
+  @override
+  Future<void> resumeMatch(String matchId) => _dataSource.resumeMatch(matchId);
 }

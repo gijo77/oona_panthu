@@ -9,6 +9,11 @@ import '../../features/user_profile/presentation/pages/player_profile_page.dart'
 import '../../features/team/presentation/pages/create_team_page.dart';
 import '../../features/team/presentation/pages/edit_team_page.dart';
 import '../../features/team/presentation/pages/my_teams_page.dart';
+import '../../features/user_profile/presentation/pages/leaderboard_page.dart';
+import '../../features/team/presentation/pages/team_h2h_page.dart';
+import '../../features/tournament/presentation/pages/create_tournament_page.dart';
+import '../../features/tournament/presentation/pages/tournaments_page.dart';
+import '../../features/tournament/presentation/pages/tournament_detail_page.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -146,6 +151,34 @@ GoRouter createAppRouter() {
         pageBuilder: (c, s) {
           final teamId = s.pathParameters['teamId']!;
           return _slidePage(s.pageKey, EditTeamPage(teamId: teamId));
+        },
+      ),
+      GoRoute(
+        path: '/leaderboard',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const LeaderboardPage()),
+      ),
+      GoRoute(
+        path: '/team-h2h',
+        pageBuilder: (c, s) {
+          final a = s.uri.queryParameters['a'] ?? '';
+          final b = s.uri.queryParameters['b'] ?? '';
+          return _slidePage(s.pageKey, TeamH2HPage(teamAName: a, teamBName: b));
+        },
+      ),
+      GoRoute(
+        path: '/tournaments',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const TournamentsPage()),
+      ),
+      GoRoute(
+        path: '/create-tournament',
+        pageBuilder: (c, s) =>
+            _slidePage(s.pageKey, const CreateTournamentPage()),
+      ),
+      GoRoute(
+        path: '/tournament/:id',
+        pageBuilder: (c, s) {
+          final id = s.pathParameters['id']!;
+          return _slidePage(s.pageKey, TournamentDetailPage(tournamentId: id));
         },
       ),
     ],

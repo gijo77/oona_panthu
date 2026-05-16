@@ -62,12 +62,14 @@ class _ScorerBody extends ConsumerWidget {
         ? match.teamAOrB(match.battingTeamId!)
         : null;
 
+    final isPaused = match.status.value == MatchStatusEnum.paused;
+
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             // ── Scoreboard header ───────────────────────────────────
-            _ScoreboardHeader(match: match, matchId: matchId),
+            _ScoreboardHeader(match: match, matchId: matchId, ctrl: ctrl),
 
             // ── Scrollable content ──────────────────────────────────
             Expanded(
@@ -122,8 +124,31 @@ class _ScorerBody extends ConsumerWidget {
               ),
             ),
 
+            // ── Paused banner ───────────────────────────────────────
+            if (isPaused)
+              Container(
+                width: double.infinity,
+                color: Colors.amber.shade700,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.pause_circle_filled, color: Colors.white, size: 18),
+                    const SizedBox(width: 8),
+                    Text(
+                      AppLocalizations.of(context)!.matchPaused,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
             // ── Scoring buttons ─────────────────────────────────────
-            if (canScore)
+            if (canScore && !isPaused)
               _ScoringButtons(
                 ctrl: ctrl,
                 notifier: notifier,
@@ -257,9 +282,44 @@ class _LiveScoringLoadingSkeleton extends StatelessWidget {
 
 class _ScoreboardHeader extends StatelessWidget {
   const _ScoreboardHeader(
-      {required this.match, required this.matchId});
+      {required this.match, required this.matchId, required this.ctrl});
   final MatchEntity match;
   final String matchId;
+  final LiveScoringNotifier ctrl;
+
+  Widget _buildPauseMenu(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final isPaused = match.status.value == MatchStatusEnum.paused;
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert, color: Colors.white, size: 20),
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      onSelected: (val) {
+        if (val == 'pause') ctrl.pauseMatch();
+        if (val == 'resume') ctrl.resumeMatch();
+      },
+      itemBuilder: (_) => [
+        if (!isPaused)
+          PopupMenuItem(
+            value: 'pause',
+            child: Row(children: [
+              const Icon(Icons.pause_rounded, size: 18, color: Color(0xFF2D3D2D)),
+              const SizedBox(width: 8),
+              Text(l.pauseMatch),
+            ]),
+          ),
+        if (isPaused)
+          PopupMenuItem(
+            value: 'resume',
+            child: Row(children: [
+              const Icon(Icons.play_arrow_rounded, size: 18, color: Color(0xFF2D3D2D)),
+              const SizedBox(width: 8),
+              Text(l.resumeMatch),
+            ]),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +328,7 @@ class _ScoreboardHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
       child: Column(
         children: [
-          // Top row: title + view button
+          // Top row: title + view button + pause menu
           Row(
             children: [
               Expanded(
@@ -304,6 +364,8 @@ class _ScoreboardHeader extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
+              _buildPauseMenu(context),
             ],
           ),
           const SizedBox(height: 16),

@@ -1,6 +1,14 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../../../l10n/app_localizations.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -117,6 +125,8 @@ class LiveViewPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mAsync = ref.watch(matchStreamProvider(matchId));
     final eAsync = ref.watch(matchEventsStreamProvider(matchId));
+    // Register presence
+    ref.watch(spectatorPresenceProvider(matchId));
     return mAsync.when(
       data: (match) {
         if (match == null) {
@@ -124,7 +134,7 @@ class LiveViewPage extends ConsumerWidget {
               body: Center(child: Text('Match not found')));
         }
         return eAsync.when(
-          data: (events) => _Body(match: match, events: events),
+          data: (events) => _Body(match: match, events: events, matchId: matchId),
           loading: () => const _Loader(),
           error: (e, _) =>
               Scaffold(body: Center(child: Text('Error: $e'))),
@@ -140,17 +150,20 @@ class LiveViewPage extends ConsumerWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 // Main body – owns TabController
 // ─────────────────────────────────────────────────────────────────────────────
-class _Body extends StatefulWidget {
-  const _Body({required this.match, required this.events});
+class _Body extends ConsumerStatefulWidget {
+  const _Body({required this.match, required this.events, required this.matchId});
   final MatchEntity match;
   final List<BallEvent> events;
+  final String matchId;
 
   @override
-  State<_Body> createState() => _BodyState();
+  ConsumerState<_Body> createState() => _BodyState();
 }
 
-class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
+class _BodyState extends ConsumerState<_Body> with SingleTickerProviderStateMixin {
   late final TabController _tab;
+  final _scorecardKey = GlobalKey();
+  bool _isSharing = false;
 
   @override
   void initState() {
@@ -164,13 +177,36 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  Future<void> _shareScorecard() async {
+    if (_isSharing) return;
+    setState(() => _isSharing = true);
+    try {
+      final boundary = _scorecardKey.currentContext
+          ?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return;
+      final bytes = byteData.buffer.asUint8List();
+      final temp = await getTemporaryDirectory();
+      final file = File('${temp.path}/scorecard.png');
+      await file.writeAsBytes(bytes);
+      await Share.shareXFiles([XFile(file.path)], text: 'Match scorecard');
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = widget.match;
     final events = widget.events;
+    final isPaused = m.status.value == MatchStatusEnum.paused;
     final isLive = m.status.value == MatchStatusEnum.innings1 ||
-        m.status.value == MatchStatusEnum.innings2;
+        m.status.value == MatchStatusEnum.innings2 ||
+        isPaused;
     final isFinished = m.status.value == MatchStatusEnum.completed;
+    final spectatorCount = ref.watch(spectatorCountProvider(widget.matchId)).valueOrNull ?? 0;
 
     return Scaffold(
       backgroundColor: _kBodyBg,
@@ -182,6 +218,10 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
               events: events,
               isLive: isLive,
               isFinished: isFinished,
+              isPaused: isPaused,
+              spectatorCount: spectatorCount,
+              onShare: _shareScorecard,
+              isSharing: _isSharing,
               tab: _tab,
             ),
             Expanded(
@@ -189,7 +229,10 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
                 controller: _tab,
                 children: [
                   _LiveTab(match: m, events: events),
-                  _ScorecardTab(match: m, events: events),
+                  RepaintBoundary(
+                    key: _scorecardKey,
+                    child: _ScorecardTab(match: m, events: events),
+                  ),
                 ],
               ),
             ),
@@ -209,12 +252,20 @@ class _Header extends StatelessWidget {
     required this.events,
     required this.isLive,
     required this.isFinished,
+    required this.isPaused,
+    required this.spectatorCount,
+    required this.onShare,
+    required this.isSharing,
     required this.tab,
   });
   final MatchEntity match;
   final List<BallEvent> events;
   final bool isLive;
   final bool isFinished;
+  final bool isPaused;
+  final int spectatorCount;
+  final VoidCallback onShare;
+  final bool isSharing;
   final TabController tab;
 
   @override
@@ -280,13 +331,92 @@ class _Header extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (isLive)
+                // Share button
+                GestureDetector(
+                  onTap: isSharing ? null : onShare,
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: isSharing
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.share_rounded,
+                            color: Colors.white, size: 18),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                if (spectatorCount > 0)
+                  Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.remove_red_eye_rounded,
+                            color: Colors.white70, size: 12),
+                        const SizedBox(width: 4),
+                        Text(
+                          AppLocalizations.of(context)!.watchCount(spectatorCount),
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (isPaused)
+                  _Pill(label: 'PAUSED', color: Colors.amber)
+                else if (isLive)
                   const _PulsingLiveBadge()
                 else if (isFinished)
                   _Pill(label: 'FINAL', color: _kGold),
               ],
             ),
           ),
+
+          // ── Paused banner ────────────────────────────────────────
+          if (isPaused)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.amber.shade700,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.pause_circle_outline_rounded, color: Colors.white, size: 16),
+                  SizedBox(width: 6),
+                  Text(
+                    'PAUSED',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+          // ── Innings 2 target banner ──────────────────────────────
+          if (m.innings >= 2 && m.battingTeamId != null)
+            _TargetBanner(match: m),
 
           const SizedBox(height: 18),
 
@@ -2240,6 +2370,123 @@ class _EmptyFeed extends StatelessWidget {
           'No balls recorded yet\nWaiting for first ball…',
           textAlign: TextAlign.center,
           style: TextStyle(color: _kSlate, fontSize: 13, height: 1.6),
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Target banner (innings 2)
+// ─────────────────────────────────────────────────────────────────────────────
+class _TargetBanner extends StatefulWidget {
+  const _TargetBanner({required this.match});
+  final MatchEntity match;
+
+  @override
+  State<_TargetBanner> createState() => _TargetBannerState();
+}
+
+class _TargetBannerState extends State<_TargetBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final Animation<Offset> _slide;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 500));
+    _slide = Tween<Offset>(
+      begin: const Offset(0, -1),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.match;
+    final l = AppLocalizations.of(context)!;
+    final battingScore = m.battingScore;
+    final needed = AppConstants.pointsToWin - battingScore;
+    final chasingTeamName = m.battingTeamId != null
+        ? m.teamAOrB(m.battingTeamId!).name
+        : '';
+
+    return SlideTransition(
+      position: _slide,
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF1565C0), Color(0xFF1976D2)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF1565C0).withValues(alpha: 0.3),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.flag_rounded, color: Colors.white, size: 18),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l.chasingTeam(chasingTeamName),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    needed <= 0
+                        ? 'Target reached!'
+                        : l.targetBanner(needed),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                'INN 2',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -23,6 +23,8 @@ class MatchModel {
     this.totalConsecutiveByPlayerIndex = const {},
     this.winnerTeamId,
     this.createdAt,
+    this.teamAId,
+    this.teamBId,
   });
   final String id;
   final String createdBy;
@@ -43,6 +45,8 @@ class MatchModel {
   final Map<String, int> totalConsecutiveByPlayerIndex;
   final String? winnerTeamId;
   final DateTime? createdAt;
+  final String? teamAId;
+  final String? teamBId;
 
   static MatchStatusEnum _statusFromString(String s) {
     switch (s) {
@@ -56,6 +60,8 @@ class MatchModel {
         return MatchStatusEnum.innings2;
       case 'completed':
         return MatchStatusEnum.completed;
+      case 'paused':
+        return MatchStatusEnum.paused;
       default:
         return MatchStatusEnum.created;
     }
@@ -73,6 +79,8 @@ class MatchModel {
         return 'innings2';
       case MatchStatusEnum.completed:
         return 'completed';
+      case MatchStatusEnum.paused:
+        return 'paused';
     }
   }
 
@@ -101,6 +109,8 @@ class MatchModel {
       totalConsecutiveByPlayerIndex: tot.map((k, v) => MapEntry(k, (v is int) ? v : (v as num).toInt())),
       winnerTeamId: json['winnerTeamId'] as String?,
       createdAt: createdAt != null ? DateTime.tryParse(createdAt as String) : null,
+      teamAId: json['teamAId'] as String?,
+      teamBId: json['teamBId'] as String?,
     );
   }
 
@@ -125,6 +135,8 @@ class MatchModel {
       'totalConsecutiveByPlayerIndex': totalConsecutiveByPlayerIndex.map((k, v) => MapEntry(k.toString(), v)),
       if (winnerTeamId != null) 'winnerTeamId': winnerTeamId,
       if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
+      if (teamAId != null) 'teamAId': teamAId,
+      if (teamBId != null) 'teamBId': teamBId,
     };
   }
 
@@ -152,6 +164,8 @@ class MatchModel {
       totalConsecutiveByPlayerIndex: totMap,
       winnerTeamId: winnerTeamId,
       createdAt: createdAt,
+      teamAId: teamAId,
+      teamBId: teamBId,
     );
   }
 
@@ -179,6 +193,8 @@ class MatchModel {
       totalConsecutiveByPlayerIndex: tot,
       winnerTeamId: e.winnerTeamId,
       createdAt: e.createdAt,
+      teamAId: e.teamAId,
+      teamBId: e.teamBId,
     );
   }
 }

@@ -474,4 +474,107 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get editMode => 'திருத்தும் முறை';
+
+  @override
+  String get pauseMatch => 'போட்டியை இடைநிறுத்து';
+
+  @override
+  String get resumeMatch => 'போட்டியை தொடர்';
+
+  @override
+  String get matchPaused => 'போட்டி இடைநிறுத்தப்பட்டது';
+
+  @override
+  String targetBanner(int count) {
+    return 'வெற்றிக்கு $count மேலும் தேவை';
+  }
+
+  @override
+  String chasingTeam(String team) {
+    return 'துரத்துகிறது: $team';
+  }
+
+  @override
+  String watchCount(int count) {
+    return '$count பேர் பார்க்கிறார்கள்';
+  }
+
+  @override
+  String get leaderboard => 'லீடர்போர்டு';
+
+  @override
+  String get leaderboardSubtitle => 'சிறந்த வீரர்கள்';
+
+  @override
+  String get mostWins => 'அதிக வெற்றிகள்';
+
+  @override
+  String get mostPlayed => 'அதிக போட்டிகள்';
+
+  @override
+  String get noLeaderboardData => 'தரவு இல்லை';
+
+  @override
+  String get shareScorecard => 'ஸ்கோர்கார்டை பகிர்';
+
+  @override
+  String get sharingScorecard => 'பகிர்கிறது...';
+
+  @override
+  String get headToHead => 'நேர் மோதல்';
+
+  @override
+  String headToHeadVs(String a, String b) {
+    return '$a vs $b';
+  }
+
+  @override
+  String get noH2HData => 'நேர் மோதல் தரவு இல்லை';
+
+  @override
+  String get tournaments => 'போட்டிகள்';
+
+  @override
+  String get tournamentSubtitle => 'போட்டிகளை ஒழுங்கமை';
+
+  @override
+  String get openTournaments => 'திறந்த';
+
+  @override
+  String get activeTournaments => 'செயலில்';
+
+  @override
+  String get completedTournaments => 'முடிந்தவை';
+
+  @override
+  String get createTournament => 'போட்டி உருவாக்கு';
+
+  @override
+  String get joinTournament => 'போட்டியில் சேர்';
+
+  @override
+  String get tournamentFormat => 'வடிவம்';
+
+  @override
+  String get knockout => 'நாக்அவுட்';
+
+  @override
+  String get roundRobin => 'ரவுண்ட் ராபின்';
+
+  @override
+  String get startTournament => 'போட்டி தொடங்கு';
+
+  @override
+  String teamsCount(int count) {
+    return '$count அணிகள்';
+  }
+
+  @override
+  String get standings => 'நிலைகள்';
+
+  @override
+  String get played => 'ஆ';
+
+  @override
+  String get points => 'புள்';
 }

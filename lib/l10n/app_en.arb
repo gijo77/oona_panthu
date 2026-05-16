@@ -229,5 +229,70 @@
   "saveTeam": "Save Team",
   "playerProfile": "Player Profile",
   "tapToSetCaptain": "Tap to set captain",
-  "editMode": "Edit mode"
+  "editMode": "Edit mode",
+
+  "pauseMatch": "Pause Match",
+  "resumeMatch": "Resume Match",
+  "matchPaused": "Match is paused",
+
+  "targetBanner": "Need {count} more to win",
+  "@targetBanner": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "chasingTeam": "Chasing: {team}",
+  "@chasingTeam": {
+    "placeholders": {
+      "team": { "type": "String" }
+    }
+  },
+
+  "watchCount": "{count} watching",
+  "@watchCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "leaderboard": "Leaderboard",
+  "leaderboardSubtitle": "Top performers",
+  "mostWins": "Most Wins",
+  "mostPlayed": "Most Played",
+  "noLeaderboardData": "No data yet",
+
+  "shareScorecard": "Share Scorecard",
+  "sharingScorecard": "Sharing...",
+
+  "headToHead": "Head to Head",
+  "headToHeadVs": "{a} vs {b}",
+  "@headToHeadVs": {
+    "placeholders": {
+      "a": { "type": "String" },
+      "b": { "type": "String" }
+    }
+  },
+  "noH2HData": "No head-to-head data yet",
+
+  "tournaments": "Tournaments",
+  "tournamentSubtitle": "Organise competitions",
+  "openTournaments": "Open",
+  "activeTournaments": "Active",
+  "completedTournaments": "Completed",
+  "createTournament": "Create Tournament",
+  "joinTournament": "Join Tournament",
+  "tournamentFormat": "Format",
+  "knockout": "Knockout",
+  "roundRobin": "Round Robin",
+  "startTournament": "Start Tournament",
+  "teamsCount": "{count} teams",
+  "@teamsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "standings": "Standings",
+  "played": "P",
+  "points": "Pts"
 }

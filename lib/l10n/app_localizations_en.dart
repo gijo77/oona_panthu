@@ -468,4 +468,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editMode => 'Edit mode';
+
+  @override
+  String get pauseMatch => 'Pause Match';
+
+  @override
+  String get resumeMatch => 'Resume Match';
+
+  @override
+  String get matchPaused => 'Match is paused';
+
+  @override
+  String targetBanner(int count) {
+    return 'Need $count more to win';
+  }
+
+  @override
+  String chasingTeam(String team) {
+    return 'Chasing: $team';
+  }
+
+  @override
+  String watchCount(int count) {
+    return '$count watching';
+  }
+
+  @override
+  String get leaderboard => 'Leaderboard';
+
+  @override
+  String get leaderboardSubtitle => 'Top performers';
+
+  @override
+  String get mostWins => 'Most Wins';
+
+  @override
+  String get mostPlayed => 'Most Played';
+
+  @override
+  String get noLeaderboardData => 'No data yet';
+
+  @override
+  String get shareScorecard => 'Share Scorecard';
+
+  @override
+  String get sharingScorecard => 'Sharing...';
+
+  @override
+  String get headToHead => 'Head to Head';
+
+  @override
+  String headToHeadVs(String a, String b) {
+    return '$a vs $b';
+  }
+
+  @override
+  String get noH2HData => 'No head-to-head data yet';
+
+  @override
+  String get tournaments => 'Tournaments';
+
+  @override
+  String get tournamentSubtitle => 'Organise competitions';
+
+  @override
+  String get openTournaments => 'Open';
+
+  @override
+  String get activeTournaments => 'Active';
+
+  @override
+  String get completedTournaments => 'Completed';
+
+  @override
+  String get createTournament => 'Create Tournament';
+
+  @override
+  String get joinTournament => 'Join Tournament';
+
+  @override
+  String get tournamentFormat => 'Format';
+
+  @override
+  String get knockout => 'Knockout';
+
+  @override
+  String get roundRobin => 'Round Robin';
+
+  @override
+  String get startTournament => 'Start Tournament';
+
+  @override
+  String teamsCount(int count) {
+    return '$count teams';
+  }
+
+  @override
+  String get standings => 'Standings';
+
+  @override
+  String get played => 'P';
+
+  @override
+  String get points => 'Pts';
 }

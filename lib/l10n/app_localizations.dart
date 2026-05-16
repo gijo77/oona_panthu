@@ -975,6 +975,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit mode'**
   String get editMode;
+
+  /// No description provided for @pauseMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause Match'**
+  String get pauseMatch;
+
+  /// No description provided for @resumeMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume Match'**
+  String get resumeMatch;
+
+  /// No description provided for @matchPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Match is paused'**
+  String get matchPaused;
+
+  /// No description provided for @targetBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Need {count} more to win'**
+  String targetBanner(int count);
+
+  /// No description provided for @chasingTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Chasing: {team}'**
+  String chasingTeam(String team);
+
+  /// No description provided for @watchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} watching'**
+  String watchCount(int count);
+
+  /// No description provided for @leaderboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard'**
+  String get leaderboard;
+
+  /// No description provided for @leaderboardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Top performers'**
+  String get leaderboardSubtitle;
+
+  /// No description provided for @mostWins.
+  ///
+  /// In en, this message translates to:
+  /// **'Most Wins'**
+  String get mostWins;
+
+  /// No description provided for @mostPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Most Played'**
+  String get mostPlayed;
+
+  /// No description provided for @noLeaderboardData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data yet'**
+  String get noLeaderboardData;
+
+  /// No description provided for @shareScorecard.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Scorecard'**
+  String get shareScorecard;
+
+  /// No description provided for @sharingScorecard.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing...'**
+  String get sharingScorecard;
+
+  /// No description provided for @headToHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Head to Head'**
+  String get headToHead;
+
+  /// No description provided for @headToHeadVs.
+  ///
+  /// In en, this message translates to:
+  /// **'{a} vs {b}'**
+  String headToHeadVs(String a, String b);
+
+  /// No description provided for @noH2HData.
+  ///
+  /// In en, this message translates to:
+  /// **'No head-to-head data yet'**
+  String get noH2HData;
+
+  /// No description provided for @tournaments.
+  ///
+  /// In en, this message translates to:
+  /// **'Tournaments'**
+  String get tournaments;
+
+  /// No description provided for @tournamentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Organise competitions'**
+  String get tournamentSubtitle;
+
+  /// No description provided for @openTournaments.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openTournaments;
+
+  /// No description provided for @activeTournaments.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get activeTournaments;
+
+  /// No description provided for @completedTournaments.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get completedTournaments;
+
+  /// No description provided for @createTournament.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Tournament'**
+  String get createTournament;
+
+  /// No description provided for @joinTournament.
+  ///
+  /// In en, this message translates to:
+  /// **'Join Tournament'**
+  String get joinTournament;
+
+  /// No description provided for @tournamentFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get tournamentFormat;
+
+  /// No description provided for @knockout.
+  ///
+  /// In en, this message translates to:
+  /// **'Knockout'**
+  String get knockout;
+
+  /// No description provided for @roundRobin.
+  ///
+  /// In en, this message translates to:
+  /// **'Round Robin'**
+  String get roundRobin;
+
+  /// No description provided for @startTournament.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Tournament'**
+  String get startTournament;
+
+  /// No description provided for @teamsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} teams'**
+  String teamsCount(int count);
+
+  /// No description provided for @standings.
+  ///
+  /// In en, this message translates to:
+  /// **'Standings'**
+  String get standings;
+
+  /// No description provided for @played.
+  ///
+  /// In en, this message translates to:
+  /// **'P'**
+  String get played;
+
+  /// No description provided for @points.
+  ///
+  /// In en, this message translates to:
+  /// **'Pts'**
+  String get points;
 }
 
 class _AppLocalizationsDelegate

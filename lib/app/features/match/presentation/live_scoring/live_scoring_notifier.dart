@@ -1,7 +1,10 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/ball_outcome.dart';
 import '../../domain/entities/match_entity.dart';
+import '../../domain/entities/match_status.dart';
 import '../../domain/state_machine/match_state_machine.dart';
 import '../../infra/providers/match_providers.dart';
 
@@ -54,6 +57,77 @@ class LiveScoringNotifier extends StateNotifier<AsyncValue<void>> {
       // Push the pre-ball state + the new event ID onto the history stack.
       _historyStack.add((match: snapshotBefore, eventId: eventId));
 
+      // If match just completed, update career stats
+      if (result.match.status.value == MatchStatusEnum.completed) {
+        _updateCareerStats(result.match);
+      }
+
+      state = const AsyncValue.data(null);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  /// Updates career stats in Firestore for all registered players.
+  Future<void> _updateCareerStats(MatchEntity completedMatch) async {
+    try {
+      final firestore = FirebaseFirestore.instanceFor(
+        app: Firebase.app(),
+        databaseId: 'us-central1',
+      );
+
+      Future<void> updatePlayer(String uid, bool isTeamA) async {
+        final myScore =
+            isTeamA ? completedMatch.teamAScore : completedMatch.teamBScore;
+        final oppScore =
+            isTeamA ? completedMatch.teamBScore : completedMatch.teamAScore;
+        final myTeamId = isTeamA ? 'teamA' : 'teamB';
+        final won = completedMatch.winnerTeamId == myTeamId;
+        final docRef = firestore
+            .collection('users')
+            .doc(uid)
+            .collection('stats')
+            .doc('career');
+        await docRef.set(
+          {
+            'matchesPlayed': FieldValue.increment(1),
+            'matchesWon': FieldValue.increment(won ? 1 : 0),
+            'totalPointsFor': FieldValue.increment(myScore),
+            'totalPointsAgainst': FieldValue.increment(oppScore),
+          },
+          SetOptions(merge: true),
+        );
+      }
+
+      for (final player in completedMatch.teamA.players) {
+        if (player.id != null && player.id!.isNotEmpty) {
+          await updatePlayer(player.id!, true);
+        }
+      }
+      for (final player in completedMatch.teamB.players) {
+        if (player.id != null && player.id!.isNotEmpty) {
+          await updatePlayer(player.id!, false);
+        }
+      }
+    } catch (_) {
+      // Career stats update is best-effort; don't surface errors
+    }
+  }
+
+  Future<void> pauseMatch() async {
+    state = const AsyncValue.loading();
+    try {
+      await _ref.read(matchRepositoryProvider).pauseMatch(_matchId);
+      state = const AsyncValue.data(null);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<void> resumeMatch() async {
+    state = const AsyncValue.loading();
+    try {
+      await _ref.read(matchRepositoryProvider).resumeMatch(_matchId);
       state = const AsyncValue.data(null);
     } catch (e, st) {
       state = AsyncValue.error(e, st);

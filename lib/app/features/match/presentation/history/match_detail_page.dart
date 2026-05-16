@@ -1,6 +1,12 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -54,6 +60,8 @@ class _DetailBody extends StatefulWidget {
 class _DetailBodyState extends State<_DetailBody>
     with SingleTickerProviderStateMixin {
   late final AnimationController _winnerCtrl;
+  final _scorecardKey = GlobalKey();
+  bool _isSharing = false;
 
   @override
   void initState() {
@@ -69,6 +77,26 @@ class _DetailBodyState extends State<_DetailBody>
   void dispose() {
     _winnerCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _shareScorecard() async {
+    if (_isSharing) return;
+    setState(() => _isSharing = true);
+    try {
+      final boundary = _scorecardKey.currentContext
+          ?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return;
+      final bytes = byteData.buffer.asUint8List();
+      final temp = await getTemporaryDirectory();
+      final file = File('${temp.path}/scorecard.png');
+      await file.writeAsBytes(bytes);
+      await Share.shareXFiles([XFile(file.path)], text: 'Match scorecard');
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
+    }
   }
 
   @override
@@ -125,12 +153,32 @@ class _DetailBodyState extends State<_DetailBody>
                       ],
                     ),
                   ),
+                  GestureDetector(
+                    onTap: _isSharing ? null : _shareScorecard,
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: _isSharing
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white))
+                          : const Icon(Icons.share_rounded,
+                              color: Colors.white, size: 20),
+                    ),
+                  ),
                 ],
               ),
             ),
 
             // ── Scrollable ─────────────────────────────────────────
             Expanded(
+              child: RepaintBoundary(
+              key: _scorecardKey,
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
@@ -255,6 +303,7 @@ class _DetailBodyState extends State<_DetailBody>
                   else
                     ...widget.events.map((e) => _BallRow(event: e, match: m)),
                 ],
+              ),
               ),
             ),
           ],

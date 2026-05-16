@@ -74,6 +74,78 @@ class TeamStats {
   double get winRate => matchesPlayed == 0 ? 0 : matchesWon / matchesPlayed * 100;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Head-to-Head
+// ─────────────────────────────────────────────────────────────────────────────
+
+class TeamH2HStats {
+  const TeamH2HStats({
+    required this.teamAName,
+    required this.teamBName,
+    required this.matchesPlayed,
+    required this.aWins,
+    required this.bWins,
+    required this.avgScoreA,
+    required this.avgScoreB,
+    required this.last5,
+  });
+  final String teamAName;
+  final String teamBName;
+  final int matchesPlayed;
+  final int aWins;
+  final int bWins;
+  final double avgScoreA;
+  final double avgScoreB;
+  /// 'A' = team A won, 'B' = team B won
+  final List<String> last5;
+}
+
+typedef _H2HParams = ({String teamA, String teamB});
+
+final teamH2HProvider =
+    FutureProvider.autoDispose.family<TeamH2HStats, _H2HParams>((ref, params) async {
+  final matches =
+      await ref.read(matchRepositoryProvider).getCompletedMatches(limit: 200);
+
+  final relevant = matches.where((m) =>
+      (m.teamA.name == params.teamA && m.teamB.name == params.teamB) ||
+      (m.teamA.name == params.teamB && m.teamB.name == params.teamA));
+
+  int aWins = 0;
+  int bWins = 0;
+  int totalA = 0;
+  int totalB = 0;
+  final results = <String>[];
+
+  for (final m in relevant) {
+    final isATeamA = m.teamA.name == params.teamA;
+    final scoreA = isATeamA ? m.teamAScore : m.teamBScore;
+    final scoreB = isATeamA ? m.teamBScore : m.teamAScore;
+    final aTeamId = isATeamA ? 'teamA' : 'teamB';
+    totalA += scoreA;
+    totalB += scoreB;
+    if (m.winnerTeamId == aTeamId) {
+      aWins++;
+      results.add('A');
+    } else {
+      bWins++;
+      results.add('B');
+    }
+  }
+
+  final played = relevant.length;
+  return TeamH2HStats(
+    teamAName: params.teamA,
+    teamBName: params.teamB,
+    matchesPlayed: played,
+    aWins: aWins,
+    bWins: bWins,
+    avgScoreA: played == 0 ? 0 : totalA / played,
+    avgScoreB: played == 0 ? 0 : totalB / played,
+    last5: results.reversed.take(5).toList().reversed.toList(),
+  );
+});
+
 /// Aggregates completed-match stats for a team identified by [teamName].
 final teamStatsProvider =
     FutureProvider.autoDispose.family<TeamStats, String>((ref, teamName) async {

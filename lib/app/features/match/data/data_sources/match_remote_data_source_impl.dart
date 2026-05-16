@@ -102,7 +102,7 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
   @override
   Stream<List<MatchModel>> watchLiveMatches() {
     return _matches
-        .where('status', whereIn: ['innings1', 'innings2'])
+        .where('status', whereIn: ['innings1', 'innings2', 'paused'])
         .snapshots()
         .map((snap) {
           final list = snap.docs
@@ -115,5 +115,21 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
           });
           return list;
         });
+  }
+
+  @override
+  Future<void> pauseMatch(String matchId) async {
+    await _matches.doc(matchId).update({'status': 'paused'});
+  }
+
+  @override
+  Future<void> resumeMatch(String matchId) async {
+    // We need to know which innings we were in — fetch first
+    final snap = await _matches.doc(matchId).get();
+    if (!snap.exists) return;
+    final data = snap.data()!;
+    final innings = (data['innings'] as num?)?.toInt() ?? 1;
+    final resumedStatus = innings >= 2 ? 'innings2' : 'innings1';
+    await _matches.doc(matchId).update({'status': resumedStatus});
   }
 }

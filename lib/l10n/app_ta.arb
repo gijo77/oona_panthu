@@ -170,5 +170,70 @@
   "saveTeam": "அணியை சேமி",
   "playerProfile": "வீரர் சுயவிவரம்",
   "tapToSetCaptain": "கேப்டனை அமைக்க தட்டவும்",
-  "editMode": "திருத்தும் முறை"
+  "editMode": "திருத்தும் முறை",
+
+  "pauseMatch": "போட்டியை இடைநிறுத்து",
+  "resumeMatch": "போட்டியை தொடர்",
+  "matchPaused": "போட்டி இடைநிறுத்தப்பட்டது",
+
+  "targetBanner": "வெற்றிக்கு {count} மேலும் தேவை",
+  "@targetBanner": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "chasingTeam": "துரத்துகிறது: {team}",
+  "@chasingTeam": {
+    "placeholders": {
+      "team": { "type": "String" }
+    }
+  },
+
+  "watchCount": "{count} பேர் பார்க்கிறார்கள்",
+  "@watchCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "leaderboard": "லீடர்போர்டு",
+  "leaderboardSubtitle": "சிறந்த வீரர்கள்",
+  "mostWins": "அதிக வெற்றிகள்",
+  "mostPlayed": "அதிக போட்டிகள்",
+  "noLeaderboardData": "தரவு இல்லை",
+
+  "shareScorecard": "ஸ்கோர்கார்டை பகிர்",
+  "sharingScorecard": "பகிர்கிறது...",
+
+  "headToHead": "நேர் மோதல்",
+  "headToHeadVs": "{a} vs {b}",
+  "@headToHeadVs": {
+    "placeholders": {
+      "a": { "type": "String" },
+      "b": { "type": "String" }
+    }
+  },
+  "noH2HData": "நேர் மோதல் தரவு இல்லை",
+
+  "tournaments": "போட்டிகள்",
+  "tournamentSubtitle": "போட்டிகளை ஒழுங்கமை",
+  "openTournaments": "திறந்த",
+  "activeTournaments": "செயலில்",
+  "completedTournaments": "முடிந்தவை",
+  "createTournament": "போட்டி உருவாக்கு",
+  "joinTournament": "போட்டியில் சேர்",
+  "tournamentFormat": "வடிவம்",
+  "knockout": "நாக்அவுட்",
+  "roundRobin": "ரவுண்ட் ராபின்",
+  "startTournament": "போட்டி தொடங்கு",
+  "teamsCount": "{count} அணிகள்",
+  "@teamsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "standings": "நிலைகள்",
+  "played": "ஆ",
+  "points": "புள்"
 }

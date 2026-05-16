@@ -154,6 +154,8 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
               .map((c) => Player(name: c.text.trim()))
               .toList(),
         ),
+        teamAId: _teamASourceId,
+        teamBId: _teamBSourceId,
       );
       if (!mounted) return;
       context.go('/match/${match.id}/toss');

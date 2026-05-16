@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -39,4 +40,47 @@ final liveMatchesProvider = StreamProvider.autoDispose<List<MatchEntity>>((ref) 
 
 final matchDetailProvider = FutureProvider.autoDispose.family<MatchEntity?, String>((ref, matchId) async {
   return ref.watch(matchRepositoryProvider).getMatch(matchId);
+});
+
+// ── Spectator presence ───────────────────────────────────────────────────────
+
+/// Registers this user's presence in the match's presence subcollection.
+final spectatorPresenceProvider =
+    Provider.autoDispose.family<void, String>((ref, matchId) {
+  final firestore = FirebaseFirestore.instanceFor(
+    app: Firebase.app(),
+    databaseId: 'us-central1',
+  );
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) return;
+
+  final presenceRef = firestore
+      .collection('matches')
+      .doc(matchId)
+      .collection('presence')
+      .doc(user.uid);
+
+  presenceRef.set({
+    'uid': user.uid,
+    'joinedAt': DateTime.now().toIso8601String(),
+  });
+
+  ref.onDispose(() {
+    presenceRef.delete();
+  });
+});
+
+/// Streams the count of documents in the presence subcollection.
+final spectatorCountProvider =
+    StreamProvider.autoDispose.family<int, String>((ref, matchId) {
+  final firestore = FirebaseFirestore.instanceFor(
+    app: Firebase.app(),
+    databaseId: 'us-central1',
+  );
+  return firestore
+      .collection('matches')
+      .doc(matchId)
+      .collection('presence')
+      .snapshots()
+      .map((snap) => snap.docs.length);
 });

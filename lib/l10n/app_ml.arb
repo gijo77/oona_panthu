@@ -170,5 +170,70 @@
   "saveTeam": "ടീം സേവ് ചെയ്യുക",
   "playerProfile": "കളിക്കാർ പ്രൊഫൈൽ",
   "tapToSetCaptain": "ക്യാപ്റ്റനെ സജ്ജമാക്കാൻ ടാപ്പ് ചെയ്യുക",
-  "editMode": "എഡിറ്റ് മോഡ്"
+  "editMode": "എഡിറ്റ് മോഡ്",
+
+  "pauseMatch": "മത്സരം നിർത്തുക",
+  "resumeMatch": "മത്സരം തുടരുക",
+  "matchPaused": "മത്സരം നിർത്തിവെച്ചിരിക്കുന്നു",
+
+  "targetBanner": "ജയിക്കാൻ {count} കൂടി വേണം",
+  "@targetBanner": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "chasingTeam": "ചേസ് ചെയ്യുന്നത്: {team}",
+  "@chasingTeam": {
+    "placeholders": {
+      "team": { "type": "String" }
+    }
+  },
+
+  "watchCount": "{count} പേർ കാണുന്നു",
+  "@watchCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "leaderboard": "ലീഡർബോർഡ്",
+  "leaderboardSubtitle": "മികച്ച കളിക്കാർ",
+  "mostWins": "കൂടുതൽ ജയം",
+  "mostPlayed": "കൂടുതൽ കളിച്ചത്",
+  "noLeaderboardData": "ഡേറ്റ ഇല്ല",
+
+  "shareScorecard": "സ്കോർകാർഡ് പങ്കിടുക",
+  "sharingScorecard": "പങ്കിടുന്നു...",
+
+  "headToHead": "നേർക്കുനേർ",
+  "headToHeadVs": "{a} vs {b}",
+  "@headToHeadVs": {
+    "placeholders": {
+      "a": { "type": "String" },
+      "b": { "type": "String" }
+    }
+  },
+  "noH2HData": "നേർക്കുനേർ ഡേറ്റ ഇല്ല",
+
+  "tournaments": "ടൂർണമെന്റുകൾ",
+  "tournamentSubtitle": "മത്സരങ്ങൾ സംഘടിപ്പിക്കുക",
+  "openTournaments": "തുറന്ന",
+  "activeTournaments": "സജീവം",
+  "completedTournaments": "പൂർത്തിയായ",
+  "createTournament": "ടൂർണമെന്റ് ഉണ്ടാക്കുക",
+  "joinTournament": "ടൂർണമെന്റ് ചേരുക",
+  "tournamentFormat": "ഫോർമാറ്റ്",
+  "knockout": "നോക്കൗട്ട്",
+  "roundRobin": "റൗണ്ട് റോബിൻ",
+  "startTournament": "ടൂർണമെന്റ് ആരംഭിക്കുക",
+  "teamsCount": "{count} ടീമുകൾ",
+  "@teamsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "standings": "സ്റ്റാൻഡിംഗ്സ്",
+  "played": "കളി",
+  "points": "പോയിന്റ്"
 }

@@ -264,6 +264,56 @@ class _TeamCardState extends ConsumerState<_TeamCard>
     }
   }
 
+  Future<void> _showH2HPicker(BuildContext context, WidgetRef ref) async {
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+    final teams = ref.read(myTeamsProvider(user.uid)).valueOrNull ?? [];
+    final otherTeams = teams.where((t) => t.id != widget.team.id).toList();
+    if (otherTeams.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No other teams to compare with')),
+        );
+      }
+      return;
+    }
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Pick opponent',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            ...otherTeams.map((t) => ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
+                    child: Text(t.name[0].toUpperCase(),
+                        style: const TextStyle(
+                            color: AppTheme.primary,
+                            fontWeight: FontWeight.w800)),
+                  ),
+                  title: Text(t.name),
+                  onTap: () => Navigator.pop(context, t.name),
+                )),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && context.mounted) {
+      context.push('/team-h2h?a=${Uri.encodeComponent(widget.team.name)}&b=${Uri.encodeComponent(picked)}');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = widget.team;
@@ -526,6 +576,41 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                 )
               else
                 const SizedBox(height: 10),
+
+              // ── H2H button ───────────────────────────────
+              if (!_inlineEditing)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+                  child: GestureDetector(
+                    onTap: () => _showH2HPicker(context, ref),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0F7F0),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                            color: AppTheme.primary.withValues(alpha: 0.2)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.compare_arrows_rounded,
+                              size: 14, color: AppTheme.primary),
+                          const SizedBox(width: 6),
+                          Text(
+                            AppLocalizations.of(context)!.headToHead,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
 
               // ── P2-06: Team stats section ─────────────────
               const Divider(height: 1, color: Color(0xFFF5F7F5)),

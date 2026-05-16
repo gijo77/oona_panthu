@@ -8,6 +8,7 @@ import '../../data/data_sources/user_profile_remote_data_source_impl.dart';
 import '../../data/repositories/user_profile_repository_impl.dart';
 import '../../domain/entities/user_profile_entity.dart';
 import '../../domain/repositories/user_profile_repository.dart';
+import '../../../match/domain/entities/team.dart';
 import '../../../match/infra/providers/match_providers.dart';
 
 final _firestoreProvider = Provider<FirebaseFirestore>((ref) {
@@ -70,6 +71,106 @@ class PlayerStats {
   int get matchesLost => matchesPlayed - matchesWon;
   double get winRate => matchesPlayed == 0 ? 0 : matchesWon / matchesPlayed * 100;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Leaderboard
+// ─────────────────────────────────────────────────────────────────────────────
+
+class LeaderboardEntry {
+  const LeaderboardEntry({
+    required this.playerName,
+    required this.uid,
+    required this.matchesPlayed,
+    required this.wins,
+  });
+  final String playerName;
+  final String uid;
+  final int matchesPlayed;
+  final int wins;
+  double get winRate => matchesPlayed == 0 ? 0 : wins / matchesPlayed * 100;
+}
+
+final leaderboardProvider =
+    FutureProvider.autoDispose<List<LeaderboardEntry>>((ref) async {
+  final matches =
+      await ref.read(matchRepositoryProvider).getCompletedMatches(limit: 200);
+
+  // Accumulate per-uid stats
+  final Map<String, LeaderboardEntry> stats = {};
+
+  for (final m in matches) {
+    void processTeam(Team team, bool isTeamA) {
+      final myTeamId = isTeamA ? 'teamA' : 'teamB';
+      final won = m.winnerTeamId == myTeamId;
+      for (final player in team.players) {
+        final uid = player.id;
+        if (uid == null || uid.isEmpty) continue;
+        final existing = stats[uid];
+        if (existing == null) {
+          stats[uid] = LeaderboardEntry(
+            playerName: player.name,
+            uid: uid,
+            matchesPlayed: 1,
+            wins: won ? 1 : 0,
+          );
+        } else {
+          stats[uid] = LeaderboardEntry(
+            playerName: existing.playerName,
+            uid: uid,
+            matchesPlayed: existing.matchesPlayed + 1,
+            wins: existing.wins + (won ? 1 : 0),
+          );
+        }
+      }
+    }
+    processTeam(m.teamA, true);
+    processTeam(m.teamB, false);
+  }
+
+  return stats.values.toList();
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Career Stats (from Firestore users/{uid}/stats/career)
+// ─────────────────────────────────────────────────────────────────────────────
+
+class CareerStats {
+  const CareerStats({
+    required this.matchesPlayed,
+    required this.matchesWon,
+    required this.totalPointsFor,
+    required this.totalPointsAgainst,
+  });
+  final int matchesPlayed;
+  final int matchesWon;
+  final int totalPointsFor;
+  final int totalPointsAgainst;
+  int get matchesLost => matchesPlayed - matchesWon;
+  double get winRate =>
+      matchesPlayed == 0 ? 0 : matchesWon / matchesPlayed * 100;
+}
+
+final careerStatsProvider =
+    FutureProvider.autoDispose.family<CareerStats?, String>((ref, uid) async {
+  final firestore = FirebaseFirestore.instanceFor(
+    app: Firebase.app(),
+    databaseId: 'us-central1',
+  );
+  final snap = await firestore
+      .collection('users')
+      .doc(uid)
+      .collection('stats')
+      .doc('career')
+      .get();
+  if (!snap.exists || snap.data() == null) return null;
+  final d = snap.data()!;
+  return CareerStats(
+    matchesPlayed: (d['matchesPlayed'] as num?)?.toInt() ?? 0,
+    matchesWon: (d['matchesWon'] as num?)?.toInt() ?? 0,
+    totalPointsFor: (d['totalPointsFor'] as num?)?.toInt() ?? 0,
+    totalPointsAgainst: (d['totalPointsAgainst'] as num?)?.toInt() ?? 0,
+  );
+});
 
 /// Aggregates completed-match stats for the player identified by [uid].
 final playerStatsProvider =
