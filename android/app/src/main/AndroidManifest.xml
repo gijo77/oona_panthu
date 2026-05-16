@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <application
-        android:label="Oona Panthu"
+        android:label="VaraLive"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
         <activity

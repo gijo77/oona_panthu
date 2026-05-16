@@ -9,7 +9,7 @@ class AppLocalizationsMl extends AppLocalizations {
   AppLocalizationsMl([String locale = 'ml']) : super(locale);
 
   @override
-  String get appName => 'ഊന പന്ത്';
+  String get appName => 'VaraLive';
 
   @override
   String get appTagline => '7 പേർ കളിക്കുന്ന ഗെയിം സ്കോറർ';

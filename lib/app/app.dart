@@ -18,7 +18,7 @@ class OonaPanthuApp extends ConsumerWidget {
     final router = ref.watch(goRouterProvider);
     final locale = ref.watch(localeNotifierProvider);
     return MaterialApp.router(
-      title: 'Oona Panthu',
+      title: 'VaraLive',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       routerConfig: router,

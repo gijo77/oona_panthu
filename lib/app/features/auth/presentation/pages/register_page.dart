@@ -103,7 +103,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Join Oona Panthu and start scoring',
+                        'Join VaraLive and start scoring',
                         style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.82),
                             fontSize: 14),

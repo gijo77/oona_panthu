@@ -9,7 +9,7 @@ class AppLocalizationsTa extends AppLocalizations {
   AppLocalizationsTa([String locale = 'ta']) : super(locale);
 
   @override
-  String get appName => 'ஊன பந்து';
+  String get appName => 'VaraLive';
 
   @override
   String get appTagline => '7 பேர் கொண்ட பந்து விளையாட்டு மதிப்பெண் பலகை';

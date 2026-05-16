@@ -68,7 +68,7 @@ class _SplashScreen extends StatelessWidget {
               Icon(Icons.sports_cricket, size: 64, color: Colors.white),
               SizedBox(height: 16),
               Text(
-                'Oona Panthu',
+                'VaraLive',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 28,
