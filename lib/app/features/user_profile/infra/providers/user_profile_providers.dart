@@ -8,6 +8,7 @@ import '../../data/data_sources/user_profile_remote_data_source_impl.dart';
 import '../../data/repositories/user_profile_repository_impl.dart';
 import '../../domain/entities/user_profile_entity.dart';
 import '../../domain/repositories/user_profile_repository.dart';
+import '../../../match/infra/providers/match_providers.dart';
 
 final _firestoreProvider = Provider<FirebaseFirestore>((ref) {
   return FirebaseFirestore.instanceFor(
@@ -47,4 +48,59 @@ final userProfileProvider =
     Success(:final data) => data,
     Failure() => null,
   };
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Player Stats
+// ─────────────────────────────────────────────────────────────────────────────
+
+class PlayerStats {
+  const PlayerStats({
+    required this.matchesPlayed,
+    required this.matchesWon,
+    required this.totalPointsFor,
+    required this.totalPointsAgainst,
+  });
+
+  final int matchesPlayed;
+  final int matchesWon;
+  final int totalPointsFor;
+  final int totalPointsAgainst;
+
+  int get matchesLost => matchesPlayed - matchesWon;
+  double get winRate => matchesPlayed == 0 ? 0 : matchesWon / matchesPlayed * 100;
+}
+
+/// Aggregates completed-match stats for the player identified by [uid].
+final playerStatsProvider =
+    FutureProvider.autoDispose.family<PlayerStats, String>((ref, uid) async {
+  final matches =
+      await ref.read(matchRepositoryProvider).getCompletedMatches(limit: 100);
+
+  int played = 0;
+  int won = 0;
+  int ptsFor = 0;
+  int ptsAgainst = 0;
+
+  for (final m in matches) {
+    final inTeamA = m.teamA.players.any((p) => p.id == uid);
+    final inTeamB = m.teamB.players.any((p) => p.id == uid);
+    if (!inTeamA && !inTeamB) continue;
+
+    played++;
+    final isTeamA = inTeamA;
+    final myScore = isTeamA ? m.teamAScore : m.teamBScore;
+    final theirScore = isTeamA ? m.teamBScore : m.teamAScore;
+    ptsFor += myScore;
+    ptsAgainst += theirScore;
+    final myTeamId = isTeamA ? 'teamA' : 'teamB';
+    if (m.winnerTeamId == myTeamId) won++;
+  }
+
+  return PlayerStats(
+    matchesPlayed: played,
+    matchesWon: won,
+    totalPointsFor: ptsFor,
+    totalPointsAgainst: ptsAgainst,
+  );
 });

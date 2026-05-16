@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/result/result.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/shimmer.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../auth/infra/providers/auth_providers.dart';
 import '../../domain/entities/user_profile_entity.dart';
@@ -411,6 +412,10 @@ class _EditFormState extends ConsumerState<_EditForm>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // ── Stats card ────────────────────────────
+                        _StatsCard(uid: widget.uid),
+                        const SizedBox(height: 16),
+
                         // Error banner
                         AnimatedSwitcher(
                           duration: const Duration(milliseconds: 250),
@@ -1173,6 +1178,139 @@ class _LoadingScaffold extends StatelessWidget {
     return const Scaffold(
       backgroundColor: Color(0xFFF0F7F0),
       body: Center(child: CircularProgressIndicator(color: AppTheme.primary)),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Stats card (P2-03) — shown in profile edit page above form fields
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _StatsCard extends ConsumerWidget {
+  const _StatsCard({required this.uid});
+  final String uid;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
+    final statsAsync = ref.watch(playerStatsProvider(uid));
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.bar_chart_rounded,
+                  size: 16, color: AppTheme.primary),
+              const SizedBox(width: 6),
+              Text(
+                l.myStats,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          statsAsync.when(
+            loading: () => AppShimmer(
+              child: Row(
+                children: List.generate(
+                  4,
+                  (_) => Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: ShimmerBox(width: null, height: 52, radius: 12),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            error: (_, __) => const SizedBox.shrink(),
+            data: (stats) {
+              if (stats.matchesPlayed == 0) {
+                return Center(
+                  child: Text(
+                    l.noMatchesYet2,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF9EAD9E),
+                    ),
+                  ),
+                );
+              }
+              return Row(
+                children: [
+                  _StatBox(label: l.matchesPlayed, value: '${stats.matchesPlayed}'),
+                  _StatBox(label: l.won, value: '${stats.matchesWon}'),
+                  _StatBox(
+                    label: l.winRate,
+                    value: '${stats.winRate.toStringAsFixed(0)}%',
+                  ),
+                  _StatBox(label: l.pointsFor, value: '${stats.totalPointsFor}'),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatBox extends StatelessWidget {
+  const _StatBox({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 3),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: AppTheme.primary.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.primary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 10,
+                color: Color(0xFF6B7B6B),
+                fontWeight: FontWeight.w600,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

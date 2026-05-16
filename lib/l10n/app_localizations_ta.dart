@@ -432,4 +432,46 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get nothingToUndo => 'செயல்தவிர்க்க ஏதுமில்லை';
+
+  @override
+  String get myStats => 'என் புள்ளிவிவரம்';
+
+  @override
+  String get matchesPlayed => 'ஆடியவை';
+
+  @override
+  String get won => 'வென்றவை';
+
+  @override
+  String get lost => 'தோற்றவை';
+
+  @override
+  String get winRate => 'வெற்றி%';
+
+  @override
+  String get pointsFor => 'புள்ளிகள்';
+
+  @override
+  String get pointsAgainst => 'எதிர் புள்ளிகள்';
+
+  @override
+  String get noMatchesYet2 => 'இன்னும் போட்டிகள் இல்லை';
+
+  @override
+  String get teamStats => 'அணி புள்ளிவிவரம்';
+
+  @override
+  String get editTeam => 'அணியை திருத்து';
+
+  @override
+  String get saveTeam => 'அணியை சேமி';
+
+  @override
+  String get playerProfile => 'வீரர் சுயவிவரம்';
+
+  @override
+  String get tapToSetCaptain => 'கேப்டனை அமைக்க தட்டவும்';
+
+  @override
+  String get editMode => 'திருத்தும் முறை';
 }

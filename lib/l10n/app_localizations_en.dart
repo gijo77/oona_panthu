@@ -426,4 +426,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nothingToUndo => 'Nothing to undo';
+
+  @override
+  String get myStats => 'My Stats';
+
+  @override
+  String get matchesPlayed => 'Played';
+
+  @override
+  String get won => 'Won';
+
+  @override
+  String get lost => 'Lost';
+
+  @override
+  String get winRate => 'Win%';
+
+  @override
+  String get pointsFor => 'Pts For';
+
+  @override
+  String get pointsAgainst => 'Pts Against';
+
+  @override
+  String get noMatchesYet2 => 'No matches found yet';
+
+  @override
+  String get teamStats => 'Team Stats';
+
+  @override
+  String get editTeam => 'Edit Team';
+
+  @override
+  String get saveTeam => 'Save Team';
+
+  @override
+  String get playerProfile => 'Player Profile';
+
+  @override
+  String get tapToSetCaptain => 'Tap to set captain';
+
+  @override
+  String get editMode => 'Edit mode';
 }

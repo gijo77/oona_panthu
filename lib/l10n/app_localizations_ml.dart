@@ -430,4 +430,46 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get nothingToUndo => 'പഴയപടിയാക്കാൻ ഒന്നുമില്ല';
+
+  @override
+  String get myStats => 'എന്റെ സ്റ്റാറ്റ്സ്';
+
+  @override
+  String get matchesPlayed => 'കളിച്ചത്';
+
+  @override
+  String get won => 'ജയിച്ചത്';
+
+  @override
+  String get lost => 'തോറ്റത്';
+
+  @override
+  String get winRate => 'ജയ%';
+
+  @override
+  String get pointsFor => 'പോയിന്റ്';
+
+  @override
+  String get pointsAgainst => 'എതിർ പോയിന്റ്';
+
+  @override
+  String get noMatchesYet2 => 'ഇനിയും മത്സരങ്ങൾ ഇല്ല';
+
+  @override
+  String get teamStats => 'ടീം സ്റ്റാറ്റ്സ്';
+
+  @override
+  String get editTeam => 'ടീം തിരുത്തുക';
+
+  @override
+  String get saveTeam => 'ടീം സേവ് ചെയ്യുക';
+
+  @override
+  String get playerProfile => 'കളിക്കാർ പ്രൊഫൈൽ';
+
+  @override
+  String get tapToSetCaptain => 'ക്യാപ്റ്റനെ സജ്ജമാക്കാൻ ടാപ്പ് ചെയ്യുക';
+
+  @override
+  String get editMode => 'എഡിറ്റ് മോഡ്';
 }

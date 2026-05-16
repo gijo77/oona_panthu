@@ -891,6 +891,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing to undo'**
   String get nothingToUndo;
+
+  /// No description provided for @myStats.
+  ///
+  /// In en, this message translates to:
+  /// **'My Stats'**
+  String get myStats;
+
+  /// No description provided for @matchesPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Played'**
+  String get matchesPlayed;
+
+  /// No description provided for @won.
+  ///
+  /// In en, this message translates to:
+  /// **'Won'**
+  String get won;
+
+  /// No description provided for @lost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost'**
+  String get lost;
+
+  /// No description provided for @winRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Win%'**
+  String get winRate;
+
+  /// No description provided for @pointsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pts For'**
+  String get pointsFor;
+
+  /// No description provided for @pointsAgainst.
+  ///
+  /// In en, this message translates to:
+  /// **'Pts Against'**
+  String get pointsAgainst;
+
+  /// No description provided for @noMatchesYet2.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches found yet'**
+  String get noMatchesYet2;
+
+  /// No description provided for @teamStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Team Stats'**
+  String get teamStats;
+
+  /// No description provided for @editTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Team'**
+  String get editTeam;
+
+  /// No description provided for @saveTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Team'**
+  String get saveTeam;
+
+  /// No description provided for @playerProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Player Profile'**
+  String get playerProfile;
+
+  /// No description provided for @tapToSetCaptain.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to set captain'**
+  String get tapToSetCaptain;
+
+  /// No description provided for @editMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit mode'**
+  String get editMode;
 }
 
 class _AppLocalizationsDelegate

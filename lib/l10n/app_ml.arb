@@ -156,5 +156,19 @@
   "nothingToUndo": "പഴയപടിയാക്കാൻ ഒന്നുമില്ല",
   "@nothingToUndo": {
     "description": "Shown when undo is tapped with empty history"
-  }
+  },
+  "myStats": "എന്റെ സ്റ്റാറ്റ്സ്",
+  "matchesPlayed": "കളിച്ചത്",
+  "won": "ജയിച്ചത്",
+  "lost": "തോറ്റത്",
+  "winRate": "ജയ%",
+  "pointsFor": "പോയിന്റ്",
+  "pointsAgainst": "എതിർ പോയിന്റ്",
+  "noMatchesYet2": "ഇനിയും മത്സരങ്ങൾ ഇല്ല",
+  "teamStats": "ടീം സ്റ്റാറ്റ്സ്",
+  "editTeam": "ടീം തിരുത്തുക",
+  "saveTeam": "ടീം സേവ് ചെയ്യുക",
+  "playerProfile": "കളിക്കാർ പ്രൊഫൈൽ",
+  "tapToSetCaptain": "ക്യാപ്റ്റനെ സജ്ജമാക്കാൻ ടാപ്പ് ചെയ്യുക",
+  "editMode": "എഡിറ്റ് മോഡ്"
 }

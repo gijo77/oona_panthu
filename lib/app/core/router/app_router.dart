@@ -5,7 +5,9 @@ import '../../features/auth/auth.dart';
 import '../../features/match/match.dart';
 import '../../features/user_profile/presentation/pages/profile_setup_page.dart';
 import '../../features/user_profile/presentation/pages/profile_edit_page.dart';
+import '../../features/user_profile/presentation/pages/player_profile_page.dart';
 import '../../features/team/presentation/pages/create_team_page.dart';
+import '../../features/team/presentation/pages/edit_team_page.dart';
 import '../../features/team/presentation/pages/my_teams_page.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey =
@@ -131,6 +133,20 @@ GoRouter createAppRouter() {
         path: '/history',
         pageBuilder: (c, s) =>
             _slidePage(s.pageKey, const MatchHistoryPage()),
+      ),
+      GoRoute(
+        path: '/player/:uid',
+        pageBuilder: (c, s) {
+          final uid = s.pathParameters['uid']!;
+          return _slidePage(s.pageKey, PlayerProfilePage(uid: uid));
+        },
+      ),
+      GoRoute(
+        path: '/team/:teamId/edit',
+        pageBuilder: (c, s) {
+          final teamId = s.pathParameters['teamId']!;
+          return _slidePage(s.pageKey, EditTeamPage(teamId: teamId));
+        },
       ),
     ],
   );

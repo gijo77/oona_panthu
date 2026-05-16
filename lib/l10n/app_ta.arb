@@ -156,5 +156,19 @@
   "nothingToUndo": "செயல்தவிர்க்க ஏதுமில்லை",
   "@nothingToUndo": {
     "description": "Shown when undo is tapped with empty history"
-  }
+  },
+  "myStats": "என் புள்ளிவிவரம்",
+  "matchesPlayed": "ஆடியவை",
+  "won": "வென்றவை",
+  "lost": "தோற்றவை",
+  "winRate": "வெற்றி%",
+  "pointsFor": "புள்ளிகள்",
+  "pointsAgainst": "எதிர் புள்ளிகள்",
+  "noMatchesYet2": "இன்னும் போட்டிகள் இல்லை",
+  "teamStats": "அணி புள்ளிவிவரம்",
+  "editTeam": "அணியை திருத்து",
+  "saveTeam": "அணியை சேமி",
+  "playerProfile": "வீரர் சுயவிவரம்",
+  "tapToSetCaptain": "கேப்டனை அமைக்க தட்டவும்",
+  "editMode": "திருத்தும் முறை"
 }

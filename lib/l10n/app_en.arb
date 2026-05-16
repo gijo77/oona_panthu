@@ -215,5 +215,19 @@
   "nothingToUndo": "Nothing to undo",
   "@nothingToUndo": {
     "description": "Shown when undo is tapped with empty history"
-  }
+  },
+  "myStats": "My Stats",
+  "matchesPlayed": "Played",
+  "won": "Won",
+  "lost": "Lost",
+  "winRate": "Win%",
+  "pointsFor": "Pts For",
+  "pointsAgainst": "Pts Against",
+  "noMatchesYet2": "No matches found yet",
+  "teamStats": "Team Stats",
+  "editTeam": "Edit Team",
+  "saveTeam": "Save Team",
+  "playerProfile": "Player Profile",
+  "tapToSetCaptain": "Tap to set captain",
+  "editMode": "Edit mode"
 }

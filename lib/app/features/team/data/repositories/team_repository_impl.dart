@@ -37,6 +37,27 @@ class TeamRepositoryImpl implements TeamRepository {
     }
   }
 
+  @override
+  Future<Result<void>> updateTeam(TeamEntity team) async {
+    try {
+      final model = TeamModel.fromEntity(team);
+      await _dataSource.updateTeam(model);
+      return const Success(null);
+    } catch (e) {
+      return Failure(_msg(e));
+    }
+  }
+
+  @override
+  Future<Result<TeamEntity?>> getTeamById(String teamId) async {
+    try {
+      final model = await _dataSource.getTeamById(teamId);
+      return Success(model?.toEntity());
+    } catch (e) {
+      return Failure(_msg(e));
+    }
+  }
+
   static String _msg(Object e) {
     final s = e.toString();
     if (s.contains('permission-denied')) return 'Permission denied. Please sign in again.';

@@ -33,4 +33,16 @@ class TeamRemoteDataSourceImpl implements TeamRemoteDataSource {
   Future<void> deleteTeam(String teamId) async {
     await _teams.doc(teamId).delete();
   }
+
+  @override
+  Future<void> updateTeam(TeamModel team) async {
+    await _teams.doc(team.id).update(team.toJson());
+  }
+
+  @override
+  Future<TeamModel?> getTeamById(String teamId) async {
+    final doc = await _teams.doc(teamId).get();
+    if (!doc.exists) return null;
+    return TeamModel.fromDoc(doc);
+  }
 }

@@ -177,10 +177,10 @@ class MyTeamsPage extends ConsumerWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Team Card
+// Team Card (P2-06: stats, P2-07: inline rename/captain)
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _TeamCard extends StatefulWidget {
+class _TeamCard extends ConsumerStatefulWidget {
   const _TeamCard({
     required this.team,
     required this.index,
@@ -191,14 +191,20 @@ class _TeamCard extends StatefulWidget {
   final VoidCallback onDelete;
 
   @override
-  State<_TeamCard> createState() => _TeamCardState();
+  ConsumerState<_TeamCard> createState() => _TeamCardState();
 }
 
-class _TeamCardState extends State<_TeamCard>
+class _TeamCardState extends ConsumerState<_TeamCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
   late final Animation<double> _fade;
   late final Animation<Offset> _slide;
+
+  // P2-07: inline edit state
+  bool _inlineEditing = false;
+  late TextEditingController _renameCtrl;
+  late int _newCaptainIndex;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -210,20 +216,60 @@ class _TeamCardState extends State<_TeamCard>
       begin: const Offset(0, 0.12),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
-    Future.delayed(Duration(milliseconds: widget.index * 55),
-        () { if (mounted) _ctrl.forward(); });
+    Future.delayed(
+        Duration(milliseconds: widget.index * 55),
+        () {
+          if (mounted) _ctrl.forward();
+        });
+
+    _renameCtrl = TextEditingController(text: widget.team.name);
+    _newCaptainIndex = widget.team.captainIndex;
   }
 
   @override
   void dispose() {
     _ctrl.dispose();
+    _renameCtrl.dispose();
     super.dispose();
+  }
+
+  void _enterEdit() {
+    _renameCtrl.text = widget.team.name;
+    _newCaptainIndex = widget.team.captainIndex;
+    setState(() => _inlineEditing = true);
+  }
+
+  void _cancelEdit() => setState(() => _inlineEditing = false);
+
+  Future<void> _saveInline() async {
+    final name = _renameCtrl.text.trim();
+    if (name.isEmpty) return;
+    setState(() => _saving = true);
+    final updated = widget.team.copyWith(
+      name: name,
+      captainIndex: _newCaptainIndex,
+    );
+    final result = await ref.read(teamRepositoryProvider).updateTeam(updated);
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _inlineEditing = false;
+    });
+    if (result is Failure && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text((result).message),
+            backgroundColor: Colors.red),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final t = widget.team;
     final captain = t.captain;
+    final l = AppLocalizations.of(context)!;
+    final statsAsync = ref.watch(teamStatsProvider(t.name));
 
     return FadeTransition(
       opacity: _fade,
@@ -281,14 +327,50 @@ class _TeamCardState extends State<_TeamCard>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            t.name,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF1A2E1A),
-                            ),
-                          ),
+                          // P2-07: team name field or text
+                          _inlineEditing
+                              ? TextField(
+                                  controller: _renameCtrl,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF1A2E1A),
+                                  ),
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 6),
+                                    filled: true,
+                                    fillColor: const Color(0xFFF0F7F0),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                      borderSide: BorderSide.none,
+                                    ),
+                                  ),
+                                  autofocus: true,
+                                )
+                              : Row(
+                                  children: [
+                                    Text(
+                                      t.name,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF1A2E1A),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    // P2-07: small pencil icon to enter edit mode
+                                    GestureDetector(
+                                      onTap: _enterEdit,
+                                      child: const Icon(
+                                        Icons.edit_rounded,
+                                        size: 14,
+                                        color: Color(0xFF9EAD9E),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                           Row(
                             children: [
                               const Text('⭐ ',
@@ -307,19 +389,39 @@ class _TeamCardState extends State<_TeamCard>
                       ),
                     ),
 
-                    // Delete button
-                    GestureDetector(
-                      onTap: widget.onDelete,
-                      child: Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: Colors.red.shade50,
-                          borderRadius: BorderRadius.circular(8),
+                    // Edit (pencil) button + Delete button
+                    if (!_inlineEditing) ...[
+                      GestureDetector(
+                        onTap: () =>
+                            context.push('/team/${t.id}/edit'),
+                        child: Container(
+                          padding: const EdgeInsets.all(7),
+                          margin: const EdgeInsets.only(right: 6),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primary
+                                .withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            Icons.edit_rounded,
+                            size: 16,
+                            color: AppTheme.primary,
+                          ),
                         ),
-                        child: Icon(Icons.delete_outline_rounded,
-                            size: 18, color: Colors.red.shade300),
                       ),
-                    ),
+                      GestureDetector(
+                        onTap: widget.onDelete,
+                        child: Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(Icons.delete_outline_rounded,
+                              size: 18, color: Colors.red.shade300),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -328,22 +430,190 @@ class _TeamCardState extends State<_TeamCard>
 
               // ── Players grid ──────────────────────────────
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-                child: Wrap(
-                  spacing: 7,
-                  runSpacing: 7,
-                  children: t.players.asMap().entries.map((e) {
-                    final isCap = e.key == t.captainIndex;
-                    return _PlayerChip(
-                      name: e.value.name,
-                      isCaptain: isCap,
-                      fromRegistry: e.value.uid != null,
-                    );
-                  }).toList(),
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+                child: _inlineEditing
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.tapToSetCaptain,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF9EAD9E),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 7,
+                            runSpacing: 7,
+                            children: t.players.asMap().entries.map((e) {
+                              final isCap = e.key == _newCaptainIndex;
+                              return GestureDetector(
+                                onTap: () => setState(
+                                    () => _newCaptainIndex = e.key),
+                                child: _PlayerChip(
+                                  name: e.value.name,
+                                  isCaptain: isCap,
+                                  fromRegistry: e.value.uid != null,
+                                  highlighted: isCap,
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      )
+                    : Wrap(
+                        spacing: 7,
+                        runSpacing: 7,
+                        children: t.players.asMap().entries.map((e) {
+                          final isCap = e.key == t.captainIndex;
+                          final uid = e.value.uid;
+                          Widget chip = _PlayerChip(
+                            name: e.value.name,
+                            isCaptain: isCap,
+                            fromRegistry: uid != null,
+                          );
+                          if (uid != null) {
+                            chip = GestureDetector(
+                              onTap: () =>
+                                  context.push('/player/$uid'),
+                              child: chip,
+                            );
+                          }
+                          return chip;
+                        }).toList(),
+                      ),
+              ),
+
+              // P2-07: Inline save/cancel row
+              if (_inlineEditing)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: _saving ? null : _cancelEdit,
+                        child: Text(l.cancel,
+                            style: const TextStyle(
+                                color: Color(0xFF9EAD9E))),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppTheme.primary,
+                          minimumSize: Size.zero,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                          textStyle: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w700),
+                        ),
+                        onPressed: _saving ? null : _saveInline,
+                        child: _saving
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white),
+                              )
+                            : Text(l.saveTeam),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                const SizedBox(height: 10),
+
+              // ── P2-06: Team stats section ─────────────────
+              const Divider(height: 1, color: Color(0xFFF5F7F5)),
+              statsAsync.when(
+                loading: () => Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  child: AppShimmer(
+                    child: Row(
+                      children: List.generate(
+                        4,
+                        (_) => Expanded(
+                          child: Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 4),
+                            child: ShimmerBox(
+                                width: null, height: 38, radius: 8),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                error: (_, __) => const SizedBox(height: 12),
+                data: (stats) => Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  child: Row(
+                    children: [
+                      _MiniStatBox(
+                          label: 'M', value: '${stats.matchesPlayed}'),
+                      _MiniStatBox(
+                          label: 'W', value: '${stats.matchesWon}'),
+                      _MiniStatBox(
+                          label: 'L', value: '${stats.matchesLost}'),
+                      _MiniStatBox(
+                        label: 'Win%',
+                        value:
+                            '${stats.winRate.toStringAsFixed(0)}%',
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Mini stat box (P2-06)
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _MiniStatBox extends StatelessWidget {
+  const _MiniStatBox({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 3),
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(
+          color: AppTheme.primary.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.primary,
+              ),
+            ),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 9,
+                color: Color(0xFF6B7B6B),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -359,10 +629,12 @@ class _PlayerChip extends StatelessWidget {
     required this.name,
     required this.isCaptain,
     required this.fromRegistry,
+    this.highlighted = false,
   });
   final String name;
   final bool isCaptain;
   final bool fromRegistry;
+  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
@@ -376,11 +648,14 @@ class _PlayerChip extends StatelessWidget {
                 : const Color(0xFFF0F7F0),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isCaptain
-              ? const Color(0xFFF59E0B).withValues(alpha: 0.5)
-              : fromRegistry
-                  ? AppTheme.primary.withValues(alpha: 0.2)
-                  : const Color(0xFFDDE8DD),
+          color: highlighted
+              ? AppTheme.primary
+              : isCaptain
+                  ? const Color(0xFFF59E0B).withValues(alpha: 0.5)
+                  : fromRegistry
+                      ? AppTheme.primary.withValues(alpha: 0.2)
+                      : const Color(0xFFDDE8DD),
+          width: highlighted ? 2.0 : 1.0,
         ),
       ),
       child: Row(
