@@ -6,8 +6,14 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../auth/infra/providers/auth_providers.dart';
 import '../../../team/infra/providers/team_providers.dart';
+import '../../../team/presentation/widgets/quick_create_team_sheet.dart';
+import '../../domain/bracket/bracket_plan.dart';
 import '../../domain/entities/tournament_entity.dart';
 import '../../infra/providers/tournament_providers.dart';
+
+const _minTeamSelection = 8;
+const _maxTeamSelection = 32;
+const _maxPrizeCount = 4;
 
 class CreateTournamentPage extends ConsumerStatefulWidget {
   const CreateTournamentPage({super.key});
@@ -21,6 +27,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
   final _nameCtrl = TextEditingController();
   TournamentFormat _format = TournamentFormat.knockout;
   final Set<String> _selectedTeamIds = {};
+  int _prizeCount = 1;
   DateTime? _startDate;
   bool _creating = false;
 
@@ -40,18 +47,31 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
     if (picked != null) setState(() => _startDate = picked);
   }
 
-  Future<void> _create() async {
-    final name = _nameCtrl.text.trim();
-    if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a tournament name')),
-      );
-      return;
+  /// First validation error, or null if the form is OK.
+  String? _validationError() {
+    if (_nameCtrl.text.trim().isEmpty) {
+      return 'Enter a tournament name';
     }
-    if (_selectedTeamIds.length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select at least 2 teams')),
-      );
+    final teamCount = _selectedTeamIds.length;
+    if (teamCount < _minTeamSelection) {
+      return 'Select at least $_minTeamSelection teams '
+          '(${_minTeamSelection - teamCount} more needed)';
+    }
+    if (_prizeCount > teamCount) {
+      return 'Prize count cannot exceed team count';
+    }
+    if (_format == TournamentFormat.knockout &&
+        _prizeCount >= 3 &&
+        teamCount < 4) {
+      return '3+ prizes need at least 4 teams (so a 3rd-place playoff is possible)';
+    }
+    return null;
+  }
+
+  Future<void> _create() async {
+    final err = _validationError();
+    if (err != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
       return;
     }
     final user = ref.read(currentUserProvider);
@@ -64,11 +84,12 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
           .createTournament(
             TournamentEntity(
               id: '',
-              name: name,
+              name: _nameCtrl.text.trim(),
               createdBy: user.uid,
               format: _format,
               status: TournamentStatus.open,
               teamIds: _selectedTeamIds.toList(),
+              prizeCount: _prizeCount,
               startDate: _startDate,
             ),
           );
@@ -85,19 +106,60 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
     }
   }
 
+  /// Clamp prize count down when the user reduces the team selection past the
+  /// 3-prize threshold, so the form never silently holds an invalid value.
+  void _onTeamToggle(String id) {
+    setState(() {
+      if (_selectedTeamIds.contains(id)) {
+        _selectedTeamIds.remove(id);
+      } else if (_selectedTeamIds.length < _maxTeamSelection) {
+        _selectedTeamIds.add(id);
+      }
+      final teamCount = _selectedTeamIds.length;
+      if (_format == TournamentFormat.knockout &&
+          teamCount < 4 &&
+          _prizeCount >= 3) {
+        _prizeCount = 2;
+      }
+      if (_prizeCount > teamCount && teamCount >= 1) _prizeCount = teamCount;
+    });
+  }
+
+  void _onPrizeCountChanged(int count) {
+    setState(() => _prizeCount = count);
+  }
+
+  /// Open the inline team-creation sheet. If the user saves, the new team is
+  /// added to the current selection so they don't have to find it again in
+  /// the chip list once the stream catches up.
+  Future<void> _handleCreateTeam() async {
+    final created = await showQuickCreateTeamSheet(context);
+    if (created == null || !mounted) return;
+    setState(() {
+      if (_selectedTeamIds.length < _maxTeamSelection) {
+        _selectedTeamIds.add(created.id);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final user = ref.watch(currentUserProvider);
     final teamsAsync =
         user != null ? ref.watch(myTeamsProvider(user.uid)) : null;
+    final teamCount = _selectedTeamIds.length;
+
+    BracketPlan? plan;
+    if (_format == TournamentFormat.knockout && teamCount >= 2) {
+      plan = BracketPlan.compute(teamCount);
+    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFF0F7F0),
       body: SafeArea(
         child: Column(
           children: [
-            // ── Header ─────────────────────────────────────────────
             Container(
               decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -130,12 +192,10 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               ),
             ),
 
-            // ── Form ───────────────────────────────────────────────
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
-                  // Name field
                   _FormCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,6 +257,59 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                   ),
                   const SizedBox(height: 16),
 
+                  // Prize count picker
+                  _FormCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _FieldLabel('Prizes (Trophy count)'),
+                        const SizedBox(height: 6),
+                        const Text(
+                          '1 = Winner only • 2 = + Runner-up • 3 = + 3rd place • 4 = + 4th place',
+                          style: TextStyle(
+                              fontSize: 11, color: Color(0xFF6B7B6B)),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: List.generate(_maxPrizeCount, (i) {
+                            final count = i + 1;
+                            final disabled = (count > teamCount && teamCount > 0) ||
+                                (_format == TournamentFormat.knockout &&
+                                    count >= 3 &&
+                                    teamCount < 4);
+                            return Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                    right: i == _maxPrizeCount - 1 ? 0 : 8),
+                                child: _PrizeCountChip(
+                                  count: count,
+                                  selected: _prizeCount == count,
+                                  disabled: disabled,
+                                  onTap: disabled
+                                      ? null
+                                      : () => _onPrizeCountChanged(count),
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
+                        if (_prizeCount >= 3 &&
+                            _format == TournamentFormat.knockout)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 10),
+                            child: Text(
+                              'A 3rd-place playoff will be added between the semi-final losers.',
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  fontStyle: FontStyle.italic,
+                                  color: AppTheme.primary),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
                   // Start date
                   _FormCard(
                     child: Column(
@@ -246,18 +359,31 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                         Row(
                           children: [
                             const Expanded(
-                                child: _FieldLabel('Select Teams (max 8)')),
+                              child: _FieldLabel(
+                                  'Select Teams (min $_minTeamSelection, max $_maxTeamSelection)'),
+                            ),
                             Text(
-                              '${_selectedTeamIds.length} selected',
-                              style: const TextStyle(
+                              '$teamCount / $_minTeamSelection',
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: AppTheme.primary,
-                                fontWeight: FontWeight.w600,
+                                color: teamCount >= _minTeamSelection
+                                    ? AppTheme.primary
+                                    : const Color(0xFFB45309),
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 6),
+                        _SelectionProgressBar(
+                          selected: teamCount,
+                          required: _minTeamSelection,
+                        ),
+                        const SizedBox(height: 12),
+                        // "+ Create Team" CTA — always available so the user
+                        // can build their roster without leaving this page.
+                        _CreateTeamButton(onTap: _handleCreateTeam),
+                        const SizedBox(height: 12),
                         if (teamsAsync == null)
                           const Text('Sign in to see your teams')
                         else
@@ -269,7 +395,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                             data: (teams) {
                               if (teams.isEmpty) {
                                 return const Text(
-                                  'No teams saved. Create a team first.',
+                                  'No teams yet — tap "Create Team" above to add your first one.',
                                   style: TextStyle(
                                       color: Color(0xFF9EAD9E), fontSize: 13),
                                 );
@@ -280,15 +406,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                                 children: teams.map((t) {
                                   final selected = _selectedTeamIds.contains(t.id);
                                   return GestureDetector(
-                                    onTap: () {
-                                      setState(() {
-                                        if (selected) {
-                                          _selectedTeamIds.remove(t.id);
-                                        } else if (_selectedTeamIds.length < 8) {
-                                          _selectedTeamIds.add(t.id);
-                                        }
-                                      });
-                                    },
+                                    onTap: () => _onTeamToggle(t.id),
                                     child: AnimatedContainer(
                                       duration:
                                           const Duration(milliseconds: 200),
@@ -325,6 +443,12 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                       ],
                     ),
                   ),
+
+                  if (plan != null) ...[
+                    const SizedBox(height: 16),
+                    _FormCard(child: _BracketPreview(plan: plan, prizeCount: _prizeCount)),
+                  ],
+
                   const SizedBox(height: 32),
 
                   // Create button
@@ -370,6 +494,170 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Lightweight visualisation of the knockout structure for the currently-
+/// selected team count, so the organiser sees the bracket before creating.
+class _BracketPreview extends StatelessWidget {
+  const _BracketPreview({required this.plan, required this.prizeCount});
+  final BracketPlan plan;
+  final int prizeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = <Widget>[];
+    for (int i = 0; i < plan.matchCountByRound.length; i++) {
+      final round = i + 1;
+      final matches = plan.matchCountByRound[i];
+      lines.add(_PreviewLine(
+        label: plan.roundLabel(round),
+        detail: matches == 1 ? '1 match' : '$matches matches',
+      ));
+    }
+    if (prizeCount >= 3 && plan.supportsThirdPlace) {
+      lines.add(const _PreviewLine(
+        label: '3rd-place playoff',
+        detail: '1 match',
+        highlight: true,
+      ));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _FieldLabel('Bracket preview'),
+        const SizedBox(height: 8),
+        _PreviewLine(
+          label: '${plan.teamCount} teams',
+          detail: plan.byeCount > 0
+              ? '${plan.byeCount} bye${plan.byeCount == 1 ? '' : 's'} (bracket size ${plan.bracketSize})'
+              : 'no byes',
+        ),
+        const Divider(height: 16),
+        ...lines,
+      ],
+    );
+  }
+}
+
+class _PreviewLine extends StatelessWidget {
+  const _PreviewLine({
+    required this.label,
+    required this.detail,
+    this.highlight = false,
+  });
+  final String label;
+  final String detail;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            margin: const EdgeInsets.only(right: 10),
+            decoration: BoxDecoration(
+              color: highlight
+                  ? const Color(0xFFFFB300)
+                  : AppTheme.primary.withValues(alpha: 0.5),
+              shape: BoxShape.circle,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: highlight ? FontWeight.w700 : FontWeight.w600,
+                color: const Color(0xFF1A2E1A),
+              ),
+            ),
+          ),
+          Text(
+            detail,
+            style: const TextStyle(
+              fontSize: 12,
+              color: Color(0xFF6B7B6B),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CreateTeamButton extends StatelessWidget {
+  const _CreateTeamButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+        decoration: BoxDecoration(
+          color: AppTheme.primary.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppTheme.primary.withValues(alpha: 0.35),
+            style: BorderStyle.solid,
+          ),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.group_add_rounded, color: AppTheme.primary, size: 20),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Create Team',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.primary,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded,
+                color: AppTheme.primary, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectionProgressBar extends StatelessWidget {
+  const _SelectionProgressBar({required this.selected, required this.required});
+  final int selected;
+  final int required;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = (selected / required).clamp(0.0, 1.0);
+    final met = selected >= required;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: pct),
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        builder: (_, value, __) => LinearProgressIndicator(
+          value: value,
+          minHeight: 6,
+          backgroundColor: const Color(0xFFE8F0E8),
+          valueColor: AlwaysStoppedAnimation(
+            met ? AppTheme.primary : const Color(0xFFFFB300),
+          ),
         ),
       ),
     );
@@ -450,6 +738,73 @@ class _FormatChip extends StatelessWidget {
               color: selected ? Colors.white : const Color(0xFF4A6A4A),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PrizeCountChip extends StatelessWidget {
+  const _PrizeCountChip({
+    required this.count,
+    required this.selected,
+    required this.disabled,
+    required this.onTap,
+  });
+  final int count;
+  final bool selected;
+  final bool disabled;
+  final VoidCallback? onTap;
+
+  static const _trophyForCount = {
+    1: Icons.emoji_events_rounded,
+    2: Icons.emoji_events_outlined,
+    3: Icons.workspace_premium_rounded,
+    4: Icons.military_tech_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = disabled
+        ? const Color(0xFFF0F0F0)
+        : (selected ? AppTheme.primary : const Color(0xFFF5F7F5));
+    final fg = disabled
+        ? const Color(0xFFB0B0B0)
+        : (selected ? Colors.white : const Color(0xFF4A6A4A));
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: disabled
+                ? const Color(0xFFE0E0E0)
+                : (selected ? AppTheme.primary : const Color(0xFFDDE8DD)),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              _trophyForCount[count] ?? Icons.emoji_events_rounded,
+              size: 18,
+              color: disabled
+                  ? const Color(0xFFB0B0B0)
+                  : (selected ? Colors.white : AppTheme.primary),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: fg,
+              ),
+            ),
+          ],
         ),
       ),
     );

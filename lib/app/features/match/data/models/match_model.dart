@@ -25,6 +25,8 @@ class MatchModel {
     this.createdAt,
     this.teamAId,
     this.teamBId,
+    this.tournamentId,
+    this.fixtureId,
   });
   final String id;
   final String createdBy;
@@ -47,6 +49,8 @@ class MatchModel {
   final DateTime? createdAt;
   final String? teamAId;
   final String? teamBId;
+  final String? tournamentId;
+  final String? fixtureId;
 
   static MatchStatusEnum _statusFromString(String s) {
     switch (s) {
@@ -111,6 +115,8 @@ class MatchModel {
       createdAt: createdAt != null ? DateTime.tryParse(createdAt as String) : null,
       teamAId: json['teamAId'] as String?,
       teamBId: json['teamBId'] as String?,
+      tournamentId: json['tournamentId'] as String?,
+      fixtureId: json['fixtureId'] as String?,
     );
   }
 
@@ -137,6 +143,8 @@ class MatchModel {
       if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
       if (teamAId != null) 'teamAId': teamAId,
       if (teamBId != null) 'teamBId': teamBId,
+      if (tournamentId != null) 'tournamentId': tournamentId,
+      if (fixtureId != null) 'fixtureId': fixtureId,
     };
   }
 
@@ -166,6 +174,8 @@ class MatchModel {
       createdAt: createdAt,
       teamAId: teamAId,
       teamBId: teamBId,
+      tournamentId: tournamentId,
+      fixtureId: fixtureId,
     );
   }
 
@@ -195,6 +205,8 @@ class MatchModel {
       createdAt: e.createdAt,
       teamAId: e.teamAId,
       teamBId: e.teamBId,
+      tournamentId: e.tournamentId,
+      fixtureId: e.fixtureId,
     );
   }
 }

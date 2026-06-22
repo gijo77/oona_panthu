@@ -30,6 +30,58 @@ class _TournamentsPageState extends ConsumerState<TournamentsPage>
     super.dispose();
   }
 
+  /// Two creation paths: a full registered-team tournament, or a quick
+  /// bracket schedule (free-text / linked names + per-match date & time).
+  void _showCreateSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDDE8DD),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              _CreateOptionTile(
+                icon: Icons.emoji_events_rounded,
+                title: 'New Tournament',
+                subtitle:
+                    'Knockout or round-robin with your registered teams',
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  context.push('/create-tournament');
+                },
+              ),
+              const SizedBox(height: 10),
+              _CreateOptionTile(
+                icon: Icons.account_tree_rounded,
+                title: 'New Bracket',
+                subtitle:
+                    'Generate a bracket by team count, edit names & schedule each match',
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  context.push('/create-bracket');
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -108,7 +160,7 @@ class _TournamentsPageState extends ConsumerState<TournamentsPage>
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/create-tournament'),
+        onPressed: () => _showCreateSheet(context),
         backgroundColor: AppTheme.primary,
         icon: const Icon(Icons.add_rounded, color: Colors.white),
         label: Text(
@@ -187,6 +239,7 @@ class _TournamentCard extends StatelessWidget {
   String get _formatLabel => switch (tournament.format) {
         TournamentFormat.knockout => 'Knockout',
         TournamentFormat.roundRobin => 'Round Robin',
+        TournamentFormat.bracket => 'Bracket',
       };
 
   @override
@@ -251,7 +304,11 @@ class _TournamentCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 _InfoPill(
                   icon: Icons.group_rounded,
-                  label: l.teamsCount(tournament.teamIds.length),
+                  label: l.teamsCount(
+                    tournament.format == TournamentFormat.bracket
+                        ? tournament.teamNames.length
+                        : tournament.teamIds.length,
+                  ),
                 ),
                 if (tournament.startDate != null) ...[
                   const SizedBox(width: 8),
@@ -263,6 +320,71 @@ class _TournamentCard extends StatelessWidget {
                 ],
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CreateOptionTile extends StatelessWidget {
+  const _CreateOptionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF5F9F5),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFDDE8DD)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppTheme.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: AppTheme.primary, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1A2E1A),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                        fontSize: 12, color: Color(0xFF6B7B6B)),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded,
+                color: Color(0xFF9EAD9E)),
           ],
         ),
       ),

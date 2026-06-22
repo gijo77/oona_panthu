@@ -218,13 +218,11 @@ class _MatchCardContentState extends State<_MatchCardContent>
   @override
   Widget build(BuildContext context) {
     final m = widget.match;
-    return Listener(
-      onPointerDown: (_) => _pressCtrl.forward(),
-      onPointerUp: (_) {
-        _pressCtrl.reverse();
-        context.push('/match/${m.id}/detail');
-      },
-      onPointerCancel: (_) => _pressCtrl.reverse(),
+    return GestureDetector(
+      onTap: () => context.push('/match/${m.id}/detail'),
+      onTapDown: (_) => _pressCtrl.forward(),
+      onTapUp: (_) => _pressCtrl.reverse(),
+      onTapCancel: () => _pressCtrl.reverse(),
       child: AnimatedBuilder(
         animation: _pressCtrl,
         builder: (context, child) => Transform.scale(

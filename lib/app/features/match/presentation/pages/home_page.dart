@@ -618,13 +618,11 @@ class _ActionCardState extends State<_ActionCard>
 
   @override
   Widget build(BuildContext context) {
-    return Listener(
-      onPointerDown: (_) => _pressCtrl.forward(),
-      onPointerUp: (_) {
-        _pressCtrl.reverse();
-        widget.onTap();
-      },
-      onPointerCancel: (_) => _pressCtrl.reverse(),
+    return GestureDetector(
+      onTap: widget.onTap,
+      onTapDown: (_) => _pressCtrl.forward(),
+      onTapUp: (_) => _pressCtrl.reverse(),
+      onTapCancel: () => _pressCtrl.reverse(),
       child: AnimatedBuilder(
         animation: _pressCtrl,
         builder: (context, child) => Transform.scale(

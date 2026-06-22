@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../team/infra/providers/team_providers.dart';
 import '../../data/data_sources/tournament_remote_data_source_impl.dart';
 import '../../data/repositories/tournament_repository_impl.dart';
 import '../../domain/entities/fixture_entity.dart';
@@ -23,8 +24,11 @@ final tournamentDataSourceProvider =
     Provider<TournamentRemoteDataSourceImpl>((ref) =>
         TournamentRemoteDataSourceImpl(ref.watch(_firestoreProvider)));
 
-final tournamentRepositoryProvider = Provider<TournamentRepository>(
-    (ref) => TournamentRepositoryImpl(ref.watch(tournamentDataSourceProvider)));
+final tournamentRepositoryProvider = Provider<TournamentRepository>((ref) =>
+    TournamentRepositoryImpl(
+      ref.watch(tournamentDataSourceProvider),
+      ref.watch(teamDataSourceProvider),
+    ));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Stream/Future providers

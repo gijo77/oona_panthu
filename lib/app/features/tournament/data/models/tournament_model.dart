@@ -8,6 +8,9 @@ class TournamentModel {
     required this.format,
     required this.status,
     required this.teamIds,
+    this.teamNames = const [],
+    this.prizeCount = 1,
+    this.finalRanking,
     this.startDate,
     this.createdAt,
   });
@@ -18,15 +21,32 @@ class TournamentModel {
   final String format;
   final String status;
   final List<String> teamIds;
+  final List<String> teamNames;
+  final int prizeCount;
+  final List<String>? finalRanking;
   final DateTime? startDate;
   final DateTime? createdAt;
 
   static TournamentFormat _formatFromString(String s) {
-    return s == 'roundRobin' ? TournamentFormat.roundRobin : TournamentFormat.knockout;
+    switch (s) {
+      case 'roundRobin':
+        return TournamentFormat.roundRobin;
+      case 'bracket':
+        return TournamentFormat.bracket;
+      default:
+        return TournamentFormat.knockout;
+    }
   }
 
   static String _formatToString(TournamentFormat f) {
-    return f == TournamentFormat.roundRobin ? 'roundRobin' : 'knockout';
+    switch (f) {
+      case TournamentFormat.roundRobin:
+        return 'roundRobin';
+      case TournamentFormat.bracket:
+        return 'bracket';
+      case TournamentFormat.knockout:
+        return 'knockout';
+    }
   }
 
   static TournamentStatus _statusFromString(String s) {
@@ -53,6 +73,8 @@ class TournamentModel {
 
   factory TournamentModel.fromJson(Map<String, dynamic> json) {
     final rawTeams = json['teamIds'] as List<dynamic>? ?? [];
+    final rawNames = json['teamNames'] as List<dynamic>? ?? [];
+    final rawRanking = json['finalRanking'] as List<dynamic>?;
     return TournamentModel(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
@@ -60,6 +82,9 @@ class TournamentModel {
       format: json['format'] as String? ?? 'knockout',
       status: json['status'] as String? ?? 'open',
       teamIds: rawTeams.map((e) => e as String).toList(),
+      teamNames: rawNames.map((e) => e as String).toList(),
+      prizeCount: (json['prizeCount'] as num?)?.toInt() ?? 1,
+      finalRanking: rawRanking?.map((e) => e as String).toList(),
       startDate: json['startDate'] != null
           ? DateTime.tryParse(json['startDate'] as String)
           : null,
@@ -76,6 +101,9 @@ class TournamentModel {
         'format': format,
         'status': status,
         'teamIds': teamIds,
+        if (teamNames.isNotEmpty) 'teamNames': teamNames,
+        'prizeCount': prizeCount,
+        if (finalRanking != null) 'finalRanking': finalRanking,
         if (startDate != null) 'startDate': startDate!.toIso8601String(),
         if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
       };
@@ -87,6 +115,9 @@ class TournamentModel {
         format: _formatFromString(format),
         status: _statusFromString(status),
         teamIds: teamIds,
+        teamNames: teamNames,
+        prizeCount: prizeCount,
+        finalRanking: finalRanking,
         startDate: startDate,
         createdAt: createdAt,
       );
@@ -98,6 +129,9 @@ class TournamentModel {
         format: _formatToString(e.format),
         status: _statusToString(e.status),
         teamIds: e.teamIds,
+        teamNames: e.teamNames,
+        prizeCount: e.prizeCount,
+        finalRanking: e.finalRanking,
         startDate: e.startDate,
         createdAt: e.createdAt,
       );

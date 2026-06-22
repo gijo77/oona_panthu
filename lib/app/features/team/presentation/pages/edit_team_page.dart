@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../../l10n/app_localizations.dart';
@@ -13,7 +14,8 @@ import '../../infra/providers/team_providers.dart';
 // Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
-const _kPlayersPerTeam = 7;
+const _kPlayersPerTeam = AppConstants.playersPerTeam;
+const _kSquadSize = AppConstants.squadSize;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Entry widget — loads team then shows the form
@@ -86,12 +88,12 @@ class _EditTeamFormState extends ConsumerState<_EditTeamForm>
     _captainIndex = t.captainIndex;
 
     _playerCtrls = List.generate(
-      _kPlayersPerTeam,
+      _kSquadSize,
       (i) => TextEditingController(
           text: i < t.players.length ? t.players[i].name : ''),
     );
     _playerUids = List.generate(
-      _kPlayersPerTeam,
+      _kSquadSize,
       (i) => i < t.players.length ? t.players[i].uid : null,
     );
 
@@ -100,14 +102,14 @@ class _EditTeamFormState extends ConsumerState<_EditTeamForm>
     _headerAnim =
         CurvedAnimation(parent: _headerCtrl, curve: Curves.easeOut);
 
-    _rowCtrls = List.generate(_kPlayersPerTeam, (_) {
+    _rowCtrls = List.generate(_kSquadSize, (_) {
       return AnimationController(
           vsync: this, duration: const Duration(milliseconds: 350));
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       _headerCtrl.forward();
-      for (int i = 0; i < _kPlayersPerTeam; i++) {
+      for (int i = 0; i < _kSquadSize; i++) {
         await Future.delayed(Duration(milliseconds: 60 + i * 55));
         if (mounted) _rowCtrls[i].forward();
       }
@@ -136,8 +138,11 @@ class _EditTeamFormState extends ConsumerState<_EditTeamForm>
   int get _filledCount =>
       _playerCtrls.where((c) => c.text.trim().isNotEmpty).length;
 
+  bool get _startersFilled =>
+      _playerCtrls.take(_kPlayersPerTeam).every((c) => c.text.trim().isNotEmpty);
+
   bool get _isValid =>
-      _teamNameCtrl.text.trim().isNotEmpty && _filledCount == _kPlayersPerTeam;
+      _teamNameCtrl.text.trim().isNotEmpty && _startersFilled;
 
   Future<void> _openPlayerPicker(int index) async {
     final selected = await showModalBottomSheet<UserProfileEntity>(
@@ -181,15 +186,18 @@ class _EditTeamFormState extends ConsumerState<_EditTeamForm>
       _saving = true;
     });
 
+    // Include starters + any filled substitute slots
+    final players = <TeamPlayer>[];
+    for (int i = 0; i < _kSquadSize; i++) {
+      final name = _playerCtrls[i].text.trim();
+      if (i < _kPlayersPerTeam || name.isNotEmpty) {
+        players.add(TeamPlayer(name: name, uid: _playerUids[i]));
+      }
+    }
+
     final updatedTeam = widget.team.copyWith(
       name: _teamNameCtrl.text.trim(),
-      players: List.generate(
-        _kPlayersPerTeam,
-        (i) => TeamPlayer(
-          name: _playerCtrls[i].text.trim(),
-          uid: _playerUids[i],
-        ),
-      ),
+      players: players,
       captainIndex: _captainIndex,
     );
 
@@ -289,7 +297,7 @@ class _EditTeamFormState extends ConsumerState<_EditTeamForm>
                   ),
                   const SizedBox(height: 10),
 
-                  // Player rows
+                  // Starter rows (0–6)
                   ...List.generate(_kPlayersPerTeam, (i) {
                     return FadeTransition(
                       opacity: CurvedAnimation(
@@ -314,8 +322,66 @@ class _EditTeamFormState extends ConsumerState<_EditTeamForm>
                               : null,
                           onChanged: (_) => setState(() {}),
                           onNext: i < _kPlayersPerTeam - 1
-                              ? () =>
-                                  FocusScope.of(context).nextFocus()
+                              ? () => FocusScope.of(context).nextFocus()
+                              : null,
+                        ),
+                      ),
+                    );
+                  }),
+
+                  // Substitute section header
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Container(
+                        width: 3,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8A020),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Substitutes (optional)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFE8A020),
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Substitute rows (7–8)
+                  ...List.generate(_kSquadSize - _kPlayersPerTeam, (j) {
+                    final i = _kPlayersPerTeam + j;
+                    return FadeTransition(
+                      opacity: CurvedAnimation(
+                          parent: _rowCtrls[i], curve: Curves.easeOut),
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0.08, 0),
+                          end: Offset.zero,
+                        ).animate(CurvedAnimation(
+                            parent: _rowCtrls[i],
+                            curve: Curves.easeOutCubic)),
+                        child: _PlayerRow(
+                          index: i,
+                          controller: _playerCtrls[i],
+                          linkedUid: _playerUids[i],
+                          isCaptain: false,
+                          onCaptainTap: null,
+                          isSubstitute: true,
+                          onPickTap: () => _openPlayerPicker(i),
+                          onClear: _playerCtrls[i].text.isNotEmpty
+                              ? () => _clearPlayer(i)
+                              : null,
+                          onChanged: (_) => setState(() {}),
+                          onNext: j < _kSquadSize - _kPlayersPerTeam - 1
+                              ? () => FocusScope.of(context).nextFocus()
                               : null,
                         ),
                       ),
@@ -578,6 +644,7 @@ class _PlayerRow extends StatefulWidget {
     required this.onCaptainTap,
     required this.onPickTap,
     required this.onChanged,
+    this.isSubstitute = false,
     this.onClear,
     this.onNext,
   });
@@ -586,9 +653,10 @@ class _PlayerRow extends StatefulWidget {
   final TextEditingController controller;
   final String? linkedUid;
   final bool isCaptain;
-  final VoidCallback onCaptainTap;
+  final VoidCallback? onCaptainTap;
   final VoidCallback onPickTap;
   final ValueChanged<String> onChanged;
+  final bool isSubstitute;
   final VoidCallback? onClear;
   final VoidCallback? onNext;
 
@@ -662,23 +730,38 @@ class _PlayerRowState extends State<_PlayerRow>
                 shape: BoxShape.circle,
                 color: widget.isCaptain
                     ? const Color(0xFFF59E0B)
-                    : _filled
-                        ? AppTheme.primary
-                        : const Color(0xFFDDE8DD),
+                    : widget.isSubstitute
+                        ? (_filled
+                            ? const Color(0xFFE8A020)
+                            : const Color(0xFFF5E8CC))
+                        : _filled
+                            ? AppTheme.primary
+                            : const Color(0xFFDDE8DD),
               ),
               child: Center(
                 child: widget.isCaptain
                     ? const Text('⭐', style: TextStyle(fontSize: 14))
-                    : Text(
-                        '${widget.index + 1}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: _filled
-                              ? Colors.white
-                              : const Color(0xFF9EAD9E),
-                        ),
-                      ),
+                    : widget.isSubstitute
+                        ? Text(
+                            'S${widget.index - _kPlayersPerTeam + 1}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: _filled
+                                  ? Colors.white
+                                  : const Color(0xFFBCA060),
+                            ),
+                          )
+                        : Text(
+                            '${widget.index + 1}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: _filled
+                                  ? Colors.white
+                                  : const Color(0xFF9EAD9E),
+                            ),
+                          ),
               ),
             ),
             const SizedBox(width: 10),
@@ -692,7 +775,9 @@ class _PlayerRowState extends State<_PlayerRow>
                       controller: widget.controller,
                       focusNode: _focusNode,
                       decoration: InputDecoration(
-                        hintText: 'Player ${widget.index + 1}',
+                        hintText: widget.isSubstitute
+                            ? 'Sub ${widget.index - _kPlayersPerTeam + 1} (optional)'
+                            : 'Player ${widget.index + 1}',
                         hintStyle: const TextStyle(
                             color: Color(0xFFB0C0B0), fontSize: 14),
                         border: InputBorder.none,
@@ -722,16 +807,17 @@ class _PlayerRowState extends State<_PlayerRow>
                       onChanged: widget.onChanged,
                     ),
             ),
-            _IconBtn(
-              onTap: widget.onCaptainTap,
-              tooltip: 'Set captain',
-              icon: widget.isCaptain
-                  ? Icons.star_rounded
-                  : Icons.star_border_rounded,
-              color: widget.isCaptain
-                  ? const Color(0xFFF59E0B)
-                  : const Color(0xFFB0C0B0),
-            ),
+            if (!widget.isSubstitute)
+              _IconBtn(
+                onTap: widget.onCaptainTap,
+                tooltip: 'Set captain',
+                icon: widget.isCaptain
+                    ? Icons.star_rounded
+                    : Icons.star_border_rounded,
+                color: widget.isCaptain
+                    ? const Color(0xFFF59E0B)
+                    : const Color(0xFFB0C0B0),
+              ),
             _IconBtn(
               onTap: widget.onPickTap,
               tooltip: 'Choose from registered players',
@@ -799,7 +885,7 @@ class _IconBtn extends StatelessWidget {
     required this.color,
     required this.tooltip,
   });
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final IconData icon;
   final Color color;
   final String tooltip;

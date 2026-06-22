@@ -1,12 +1,84 @@
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../../core/result/result.dart';
+import '../../../auth/auth.dart';
+import '../../../match/domain/entities/match_status.dart';
+import '../../../match/domain/entities/player.dart';
+import '../../../match/domain/entities/team.dart';
+import '../../../match/infra/providers/match_providers.dart';
+import '../../../team/infra/providers/team_providers.dart';
+import '../../domain/bracket/bracket_plan.dart';
 import '../../domain/entities/fixture_entity.dart';
 import '../../domain/entities/tournament_entity.dart';
 import '../../infra/providers/tournament_providers.dart';
+import '../widgets/team_picker_sheet.dart';
+
+/// Team count that drives [BracketPlan]: bracket schedules seed from free-text
+/// [TournamentEntity.teamNames]; knockout/round-robin use registered [teamIds].
+int _planTeamCount(TournamentEntity t) => t.format == TournamentFormat.bracket
+    ? t.teamNames.length
+    : t.teamIds.length;
+
+/// Compact "12/6 • 3:00 PM • Court 1" schedule label from a fixture, or null.
+String? _scheduleLabel(FixtureEntity f) {
+  final parts = <String>[];
+  final at = f.scheduledAt;
+  if (at != null) {
+    parts.add('${at.day}/${at.month}');
+    final h = at.hour % 12 == 0 ? 12 : at.hour % 12;
+    final m = at.minute.toString().padLeft(2, '0');
+    final ap = at.hour < 12 ? 'AM' : 'PM';
+    parts.add('$h:$m $ap');
+  }
+  if (f.venue != null && f.venue!.isNotEmpty) parts.add(f.venue!);
+  return parts.isEmpty ? null : parts.join(' • ');
+}
+
+/// Resolves a team name to its (players, teamId) for match creation.
+///
+/// Uses [fixtureTeamId] when available. If null (old fixture without stored
+/// ID), scans [tournament.teamIds] and finds the team whose name matches
+/// [teamName]. Returns empty players + null ID if no team can be found.
+Future<(List<Player>, String?)> _resolveTeamForMatch(
+  WidgetRef ref,
+  TournamentEntity tournament,
+  String teamName,
+  String? fixtureTeamId,
+) async {
+  String? resolvedId = fixtureTeamId;
+
+  if (resolvedId == null) {
+    for (final id in tournament.teamIds) {
+      final result = await ref.read(teamRepositoryProvider).getTeamById(id);
+      if (result case Success(:final data) when data?.name == teamName) {
+        resolvedId = id;
+        break;
+      }
+    }
+  }
+
+  if (resolvedId == null) return (<Player>[], null);
+
+  final result = await ref.read(teamRepositoryProvider).getTeamById(resolvedId);
+  final players = switch (result) {
+    Success(:final data) =>
+      data?.players.map((p) => Player(name: p.name, id: p.uid)).toList() ??
+          <Player>[],
+    Failure() => <Player>[],
+  };
+  return (players, resolvedId);
+}
 
 class TournamentDetailPage extends ConsumerWidget {
   const TournamentDetailPage({super.key, required this.tournamentId});
@@ -19,12 +91,10 @@ class TournamentDetailPage extends ConsumerWidget {
     return tournamentAsync.when(
       loading: () => const Scaffold(
         backgroundColor: Color(0xFFF0F7F0),
-        body: Center(
-            child: CircularProgressIndicator(color: AppTheme.primary)),
+        body:
+            Center(child: CircularProgressIndicator(color: AppTheme.primary)),
       ),
-      error: (e, _) => Scaffold(
-        body: Center(child: Text('Error: $e')),
-      ),
+      error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
       data: (tournament) {
         if (tournament == null) {
           return Scaffold(
@@ -39,6 +109,10 @@ class TournamentDetailPage extends ConsumerWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Body — tabs depend on format
+//   knockout    : [Bracket | Matches]
+//   round-robin : [Matches | Standings]
+// ─────────────────────────────────────────────────────────────────────────────
 
 class _TournamentDetailBody extends ConsumerStatefulWidget {
   const _TournamentDetailBody({required this.tournament});
@@ -49,19 +123,23 @@ class _TournamentDetailBody extends ConsumerStatefulWidget {
       _TournamentDetailBodyState();
 }
 
-class _TournamentDetailBodyState
-    extends ConsumerState<_TournamentDetailBody>
+class _TournamentDetailBodyState extends ConsumerState<_TournamentDetailBody>
     with SingleTickerProviderStateMixin {
   late final TabController _tabCtrl;
   bool _starting = false;
 
-  bool get _isRoundRobin =>
-      widget.tournament.format == TournamentFormat.roundRobin;
+  /// Knockout and bracket-schedule both render as a single-elimination tree.
+  bool get _isBracketShaped =>
+      widget.tournament.format == TournamentFormat.knockout ||
+      widget.tournament.format == TournamentFormat.bracket;
+
+  bool get _isBracket =>
+      widget.tournament.format == TournamentFormat.bracket;
 
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: _isRoundRobin ? 2 : 1, vsync: this);
+    _tabCtrl = TabController(length: 2, vsync: this);
   }
 
   @override
@@ -92,13 +170,17 @@ class _TournamentDetailBodyState
     final l = AppLocalizations.of(context)!;
     final t = widget.tournament;
     final isOpen = t.status == TournamentStatus.open;
+    final isCompleted = t.status == TournamentStatus.completed;
+    final tabs = _isBracketShaped
+        ? const [Tab(text: 'Bracket'), Tab(text: 'Matches')]
+        : [const Tab(text: 'Fixtures'), Tab(text: l.standings)];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF0F7F0),
       body: SafeArea(
         child: Column(
           children: [
-            // ── Header ──────────────────────────────────────────
+            // ── Header ──────────────────────────────────────
             Container(
               decoration:
                   const BoxDecoration(gradient: AppTheme.headerGradient),
@@ -134,7 +216,7 @@ class _TournamentDetailBodyState
                               ),
                             ),
                             Text(
-                              '${t.format == TournamentFormat.knockout ? l.knockout : l.roundRobin}  •  ${l.teamsCount(t.teamIds.length)}',
+                              '${_isBracket ? 'Bracket' : _isBracketShaped ? l.knockout : l.roundRobin}  •  ${l.teamsCount(_planTeamCount(t))}  •  ${t.prizeCount} prize${t.prizeCount == 1 ? '' : 's'}',
                               style: const TextStyle(
                                   color: Colors.white70, fontSize: 12),
                             ),
@@ -157,8 +239,7 @@ class _TournamentDetailBodyState
                                     width: 16,
                                     height: 16,
                                     child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white),
+                                        strokeWidth: 2, color: Colors.white),
                                   )
                                 : Text(
                                     l.startTournament,
@@ -173,37 +254,38 @@ class _TournamentDetailBodyState
                     ],
                   ),
                   const SizedBox(height: 12),
-                  if (_isRoundRobin)
-                    TabBar(
-                      controller: _tabCtrl,
-                      indicatorColor: Colors.white,
-                      indicatorWeight: 3,
-                      labelColor: Colors.white,
-                      unselectedLabelColor: Colors.white70,
-                      labelStyle: const TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 13),
-                      tabs: [
-                        const Tab(text: 'Fixtures'),
-                        Tab(text: l.standings),
-                      ],
-                    )
-                  else
-                    const SizedBox(height: 8),
+                  TabBar(
+                    controller: _tabCtrl,
+                    indicatorColor: Colors.white,
+                    indicatorWeight: 3,
+                    labelColor: Colors.white,
+                    unselectedLabelColor: Colors.white70,
+                    labelStyle: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 13),
+                    tabs: tabs,
+                  ),
                 ],
               ),
             ),
 
-            // ── Content ──────────────────────────────────────────
+            // ── Prize banner ────────────────────────────────
+            if (isCompleted && t.finalRanking != null && t.finalRanking!.isNotEmpty)
+              _PrizeBanner(ranking: t.finalRanking!),
+
+            // ── Content ─────────────────────────────────────
             Expanded(
-              child: _isRoundRobin
-                  ? TabBarView(
-                      controller: _tabCtrl,
-                      children: [
-                        _FixturesTab(tournamentId: t.id, tournament: t),
+              child: TabBarView(
+                controller: _tabCtrl,
+                children: _isBracketShaped
+                    ? [
+                        _BracketTab(tournament: t),
+                        _MatchesTab(tournament: t),
+                      ]
+                    : [
+                        _MatchesTab(tournament: t),
                         _StandingsTab(tournamentId: t.id),
                       ],
-                    )
-                  : _FixturesTab(tournamentId: t.id, tournament: t),
+              ),
             ),
           ],
         ),
@@ -213,73 +295,283 @@ class _TournamentDetailBodyState
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Fixtures tab
+// Prize banner (completed tournaments)
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _FixturesTab extends ConsumerWidget {
-  const _FixturesTab(
-      {required this.tournamentId, required this.tournament});
-  final String tournamentId;
+class _PrizeBanner extends StatelessWidget {
+  const _PrizeBanner({required this.ranking});
+  final List<String> ranking;
+
+  static const _medals = [
+    (label: '1st', color: Color(0xFFFFD700), icon: Icons.emoji_events_rounded),
+    (label: '2nd', color: Color(0xFFC0C0C0), icon: Icons.emoji_events_rounded),
+    (label: '3rd', color: Color(0xFFCD7F32), icon: Icons.workspace_premium_rounded),
+    (label: '4th', color: Color(0xFF6B7B6B), icon: Icons.military_tech_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            const Color(0xFFFFF8E1),
+            const Color(0xFFFFE0B2).withValues(alpha: 0.6),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFFD700).withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: const [
+              Icon(Icons.emoji_events_rounded,
+                  color: Color(0xFFB7791F), size: 18),
+              SizedBox(width: 6),
+              Text(
+                'Tournament Results',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFFB7791F),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...List.generate(ranking.length, (i) {
+            final medal = _medals[i];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: medal.color.withValues(alpha: 0.2),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: medal.color, width: 1.5),
+                    ),
+                    child: Icon(medal.icon, size: 16, color: medal.color),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 32,
+                    child: Text(
+                      medal.label,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: medal.color,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      ranking[i],
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1A2E1A),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Matches tab — grouped by round for knockout; flat for round-robin
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _MatchesTab extends ConsumerWidget {
+  const _MatchesTab({required this.tournament});
   final TournamentEntity tournament;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fixturesAsync = ref.watch(fixturesProvider(tournamentId));
+    final fixturesAsync = ref.watch(fixturesProvider(tournament.id));
 
     return fixturesAsync.when(
-      loading: () => const Center(
-          child: CircularProgressIndicator(color: AppTheme.primary)),
+      loading: () =>
+          const Center(child: CircularProgressIndicator(color: AppTheme.primary)),
       error: (e, _) => Center(child: Text('Error: $e')),
       data: (fixtures) {
         if (fixtures.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.sports_cricket_rounded,
-                    size: 64,
-                    color: AppTheme.primary.withValues(alpha: 0.3)),
-                const SizedBox(height: 12),
-                const Text(
-                  'No fixtures yet.\nStart the tournament to generate fixtures.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      color: Color(0xFF6B7B6B), fontSize: 14),
-                ),
-              ],
+          return _EmptyState(
+            icon: Icons.sports_cricket_rounded,
+            text:
+                'No fixtures yet.\nStart the tournament to generate fixtures.',
+          );
+        }
+        if (tournament.format == TournamentFormat.roundRobin) {
+          // Flat list — round-robin has no rounds to group by
+          return ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: fixtures.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (_, i) => _MatchCard(
+              fixture: fixtures[i],
+              tournament: tournament,
+              plan: null,
             ),
           );
         }
-        return ListView.separated(
-          padding: const EdgeInsets.all(16),
-          itemCount: fixtures.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
-          itemBuilder: (context, i) => _FixtureCard(
-            fixture: fixtures[i],
-            tournament: tournament,
-          ),
-        );
+        return _KnockoutGroupedMatches(
+            tournament: tournament, fixtures: fixtures);
       },
     );
   }
 }
 
-class _FixtureCard extends StatelessWidget {
-  const _FixtureCard(
-      {required this.fixture, required this.tournament});
+/// Knockout matches grouped under stage headers. 3rd-place playoff is rendered
+/// as its own final group, after the final.
+class _KnockoutGroupedMatches extends StatelessWidget {
+  const _KnockoutGroupedMatches({
+    required this.tournament,
+    required this.fixtures,
+  });
+
+  final TournamentEntity tournament;
+  final List<FixtureEntity> fixtures;
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = BracketPlan.compute(_planTeamCount(tournament));
+
+    final byRound = <int, List<FixtureEntity>>{};
+    final thirdPlace = <FixtureEntity>[];
+    for (final f in fixtures) {
+      if (f.isThirdPlace) {
+        thirdPlace.add(f);
+      } else {
+        byRound.putIfAbsent(f.round, () => []).add(f);
+      }
+    }
+    for (final list in byRound.values) {
+      list.sort((a, b) => a.slotIndex.compareTo(b.slotIndex));
+    }
+
+    final orderedRounds = byRound.keys.toList()..sort();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      children: [
+        for (final round in orderedRounds) ...[
+          _StageHeader(
+            title: plan.roundLabel(round),
+            subtitle: '${byRound[round]!.length} match'
+                '${byRound[round]!.length == 1 ? '' : 'es'}',
+          ),
+          const SizedBox(height: 10),
+          for (final f in byRound[round]!) ...[
+            _MatchCard(fixture: f, tournament: tournament, plan: plan),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 10),
+        ],
+        if (thirdPlace.isNotEmpty) ...[
+          const _StageHeader(
+            title: '3rd-place Playoff',
+            subtitle: 'Bronze medal match',
+            highlight: true,
+          ),
+          const SizedBox(height: 10),
+          for (final f in thirdPlace)
+            _MatchCard(fixture: f, tournament: tournament, plan: plan),
+        ],
+      ],
+    );
+  }
+}
+
+class _StageHeader extends StatelessWidget {
+  const _StageHeader({
+    required this.title,
+    required this.subtitle,
+    this.highlight = false,
+  });
+  final String title;
+  final String subtitle;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = highlight ? const Color(0xFFB7791F) : AppTheme.primary;
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 22,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          subtitle,
+          style: const TextStyle(
+            fontSize: 11,
+            color: Color(0xFF6B7B6B),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Match card — used by both Matches tab and the Bracket tab
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _MatchCard extends StatelessWidget {
+  const _MatchCard({
+    required this.fixture,
+    required this.tournament,
+    required this.plan,
+  });
+
   final FixtureEntity fixture;
   final TournamentEntity tournament;
+  final BracketPlan? plan;
 
   @override
   Widget build(BuildContext context) {
     final completed = fixture.completed;
     final hasMatch = fixture.matchId != null && fixture.matchId!.isNotEmpty;
+    final isReady = fixture.isReady;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
+        border: completed
+            ? Border.all(color: AppTheme.primary.withValues(alpha: 0.4))
+            : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -289,124 +581,415 @@ class _FixtureCard extends StatelessWidget {
         ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _SlotRow(
+            name: fixture.teamAName,
+            score: fixture.teamAScore,
+            isWinner: completed && fixture.winnerTeamName == fixture.teamAName,
+            isReady: fixture.teamAName.isNotEmpty,
+            compact: false,
+            strikethrough: completed && fixture.loserTeamName == fixture.teamAName,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                const Expanded(
+                    child: Divider(height: 1, color: Color(0xFFF0F0F0))),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    completed ? 'FT' : 'vs',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: completed
+                          ? AppTheme.primary
+                          : const Color(0xFFB0C0B0),
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+                const Expanded(
+                    child: Divider(height: 1, color: Color(0xFFF0F0F0))),
+              ],
+            ),
+          ),
+          _SlotRow(
+            name: fixture.teamBName,
+            score: fixture.teamBScore,
+            isWinner: completed && fixture.winnerTeamName == fixture.teamBName,
+            isReady: fixture.teamBName.isNotEmpty,
+            compact: false,
+            strikethrough: completed && fixture.loserTeamName == fixture.teamBName,
+          ),
+          if (_scheduleLabel(fixture) != null ||
+              (fixture.notes != null && fixture.notes!.isNotEmpty)) ...[
+            const SizedBox(height: 8),
+            _ScheduleLine(fixture: fixture),
+          ],
+          const SizedBox(height: 10),
+          _MatchActionRow(
+            fixture: fixture,
+            tournament: tournament,
+            plan: plan,
+            isReady: isReady,
+            hasMatch: hasMatch,
+            completed: completed,
+          ),
+          if (tournament.format == TournamentFormat.bracket && !completed) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => showFixtureEditSheet(context, tournament, fixture),
+                icon: const Icon(Icons.edit_calendar_rounded, size: 16),
+                label: const Text('Edit / Schedule'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.primary,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One-line "calendar • time • venue" + optional note, used on match cards.
+class _ScheduleLine extends StatelessWidget {
+  const _ScheduleLine({required this.fixture});
+  final FixtureEntity fixture;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = _scheduleLabel(fixture);
+    final notes = fixture.notes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label != null)
           Row(
             children: [
+              const Icon(Icons.event_rounded,
+                  size: 14, color: AppTheme.primary),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  fixture.teamAName,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    color: fixture.winnerTeamName == fixture.teamAName
-                        ? AppTheme.primary
-                        : const Color(0xFF1A2E1A),
-                  ),
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: completed
-                      ? const Color(0xFFF0F7F0)
-                      : const Color(0xFFFFF8E1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: completed
-                    ? Text(
-                        '${fixture.teamAScore ?? 0}  –  ${fixture.teamBScore ?? 0}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15,
-                          color: Color(0xFF1A2E1A),
-                        ),
-                      )
-                    : const Text(
-                        'vs',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: Color(0xFF9EAD9E),
-                        ),
-                      ),
-              ),
-              Expanded(
-                child: Text(
-                  fixture.teamBName,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    color: fixture.winnerTeamName == fixture.teamBName
-                        ? AppTheme.primary
-                        : const Color(0xFF1A2E1A),
-                  ),
+                  label,
+                  style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF4A6A4A)),
                 ),
               ),
             ],
           ),
-          if (!completed) ...[
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: hasMatch
-                  ? OutlinedButton.icon(
-                      onPressed: () => context
-                          .push('/match/${fixture.matchId}/live'),
-                      icon: const Icon(Icons.play_circle_outline,
-                          size: 16),
-                      label: const Text('Continue Match'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.primary,
-                        side: const BorderSide(color: AppTheme.primary),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                      ),
-                    )
-                  : ElevatedButton.icon(
-                      onPressed: () => context.push(
-                        '/create-match?teamA=${Uri.encodeComponent(fixture.teamAName)}'
-                        '&teamB=${Uri.encodeComponent(fixture.teamBName)}'
-                        '&tournamentId=${fixture.tournamentId}'
-                        '&fixtureId=${fixture.id}',
-                      ),
-                      icon: const Icon(Icons.sports_cricket_rounded,
-                          size: 16, color: Colors.white),
-                      label: const Text(
-                        'Start Match',
-                        style: TextStyle(color: Colors.white),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                        elevation: 0,
-                      ),
-                    ),
+        if (notes != null && notes.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              notes,
+              style: const TextStyle(
+                  fontSize: 11,
+                  fontStyle: FontStyle.italic,
+                  color: Color(0xFF8A9A8A)),
             ),
-          ],
-          if (completed && fixture.winnerTeamName != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.emoji_events_rounded,
-                      size: 14, color: Color(0xFFFFB300)),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Winner: ${fixture.winnerTeamName}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF6B7B6B),
-                    ),
-                  ),
-                ],
+          ),
+      ],
+    );
+  }
+}
+
+class _SlotRow extends StatelessWidget {
+  const _SlotRow({
+    required this.name,
+    required this.score,
+    required this.isWinner,
+    required this.isReady,
+    required this.compact,
+    this.strikethrough = false,
+  });
+  final String name;
+  final int? score;
+  final bool isWinner;
+  final bool isReady;
+  final bool compact;
+  final bool strikethrough;
+
+  @override
+  Widget build(BuildContext context) {
+    final display = isReady ? name : 'TBD';
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            display,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: compact ? 12 : 14,
+              fontWeight: isWinner ? FontWeight.w800 : FontWeight.w600,
+              color: !isReady
+                  ? const Color(0xFFB0C0B0)
+                  : isWinner
+                      ? AppTheme.primary
+                      : strikethrough
+                          ? const Color(0xFF9EAD9E)
+                          : const Color(0xFF1A2E1A),
+              fontStyle: !isReady ? FontStyle.italic : FontStyle.normal,
+              decoration:
+                  strikethrough ? TextDecoration.lineThrough : null,
+              decorationColor: const Color(0xFF9EAD9E),
+              decorationThickness: 2,
+            ),
+          ),
+        ),
+        if (score != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: isWinner
+                  ? AppTheme.primary
+                  : AppTheme.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              '$score',
+              style: TextStyle(
+                fontSize: compact ? 12 : 14,
+                fontWeight: FontWeight.w800,
+                color: isWinner ? Colors.white : AppTheme.primary,
               ),
             ),
+          ),
+      ],
+    );
+  }
+}
+
+class _MatchActionRow extends ConsumerStatefulWidget {
+  const _MatchActionRow({
+    required this.fixture,
+    required this.tournament,
+    required this.plan,
+    required this.isReady,
+    required this.hasMatch,
+    required this.completed,
+  });
+
+  final FixtureEntity fixture;
+  final TournamentEntity tournament;
+  final BracketPlan? plan;
+  final bool isReady;
+  final bool hasMatch;
+  final bool completed;
+
+  @override
+  ConsumerState<_MatchActionRow> createState() => _MatchActionRowState();
+}
+
+class _MatchActionRowState extends ConsumerState<_MatchActionRow> {
+  FixtureEntity get fixture => widget.fixture;
+  TournamentEntity get tournament => widget.tournament;
+  BracketPlan? get plan => widget.plan;
+  bool get isReady => widget.isReady;
+  bool get hasMatch => widget.hasMatch;
+  bool get completed => widget.completed;
+
+  bool _loading = false;
+
+  /// Navigate to toss if toss not yet done, otherwise go directly to live.
+  ///
+  /// `battingTeamId` is the source of truth: it is only set once the toss is
+  /// complete, so scoring is impossible without it.
+  Future<void> _continueMatch(String matchId) async {
+    setState(() => _loading = true);
+    try {
+      final match = await ref.read(matchRepositoryProvider).getMatch(matchId);
+      if (!mounted) return;
+      if (match?.status.value == MatchStatusEnum.completed) {
+        context.push('/match/$matchId/detail');
+      } else if (match?.battingTeamId != null) {
+        context.push('/match/$matchId/live');
+      } else {
+        context.push('/match/$matchId/toss');
+      }
+    } catch (_) {
+      // Fall back to toss on any error.
+      if (mounted) context.push('/match/$matchId/toss');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _startTournamentMatch() async {
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+    setState(() => _loading = true);
+    try {
+      final (playersA, resolvedAId) = await _resolveTeamForMatch(
+          ref, tournament, fixture.teamAName, fixture.teamAId);
+      final (playersB, resolvedBId) = await _resolveTeamForMatch(
+          ref, tournament, fixture.teamBName, fixture.teamBId);
+
+      final match = await ref.read(matchRepositoryProvider).createMatch(
+            createdBy: user.uid,
+            teamA: Team(name: fixture.teamAName, players: playersA),
+            teamB: Team(name: fixture.teamBName, players: playersB),
+            teamAId: resolvedAId,
+            teamBId: resolvedBId,
+            tournamentId: tournament.id,
+            fixtureId: fixture.id,
+          );
+
+      // Link the new match to this fixture.
+      await ref.read(tournamentRepositoryProvider).updateFixture(
+            fixture.copyWith(matchId: match.id),
+          );
+
+      if (!mounted) return;
+      context.push('/match/${match.id}/toss');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error starting match: $e'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (completed) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.emoji_events_rounded,
+              size: 14, color: Color(0xFFFFB300)),
+          const SizedBox(width: 4),
+          Text(
+            'Winner: ${fixture.winnerTeamName ?? '—'}',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF6B7B6B),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (!isReady) {
+      // TBD fixture — disable the action and explain what's blocking it.
+      final waitingFor = _awaitingLabel();
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF4E5),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFFFB300).withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.schedule_rounded,
+                size: 14, color: Color(0xFFB7791F)),
+            const SizedBox(width: 6),
+            Text(
+              'Awaiting $waitingFor',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFFB7791F),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: double.infinity,
+      child: hasMatch
+          ? OutlinedButton.icon(
+              onPressed: _loading
+                  ? null
+                  : () => _continueMatch(fixture.matchId!),
+              icon: _loading
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: AppTheme.primary),
+                    )
+                  : const Icon(Icons.play_circle_outline, size: 16),
+              label: const Text('Continue Match'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.primary,
+                side: const BorderSide(color: AppTheme.primary),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
+              ),
+            )
+          : ElevatedButton.icon(
+              onPressed: _loading ? null : _startTournamentMatch,
+              icon: _loading
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.sports_cricket_rounded,
+                      size: 16, color: Colors.white),
+              label: const Text(
+                'Start Match',
+                style: TextStyle(color: Colors.white),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primary,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
+                elevation: 0,
+              ),
+            ),
+    );
+  }
+
+  String _awaitingLabel() {
+    if (fixture.isThirdPlace) return 'Semi-final losers';
+    if (plan == null || fixture.round <= 1) return 'previous round';
+    return '${plan!.roundLabel(fixture.round - 1)} winners';
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 64, color: AppTheme.primary.withValues(alpha: 0.3)),
+          const SizedBox(height: 12),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF6B7B6B), fontSize: 14),
+          ),
         ],
       ),
     );
@@ -414,7 +997,1039 @@ class _FixtureCard extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Standings tab (P2-27)
+// Bracket tab — horizontally-scrolling tree of compact match cards
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Layout constants for the bracket diagram. Each card has a fixed size
+// (`cardWidth` × `cardHeight`); vertical spacing in round R is
+// `2^(R-1) * (cardHeight + baseGap)`, which keeps each match centered
+// between its two feeders all the way up to the final.
+const double _kCardWidth = 208;
+const double _kCardHeight = 96;
+const double _kBaseGap = 18;
+const double _kColumnGap = 36;
+const double _kHeaderHeight = 36;
+
+class _BracketTab extends ConsumerStatefulWidget {
+  const _BracketTab({required this.tournament});
+  final TournamentEntity tournament;
+
+  @override
+  ConsumerState<_BracketTab> createState() => _BracketTabState();
+}
+
+class _BracketTabState extends ConsumerState<_BracketTab> {
+  final GlobalKey _boundaryKey = GlobalKey();
+  bool _sharing = false;
+
+  TournamentEntity get tournament => widget.tournament;
+
+  bool get _editable => tournament.format == TournamentFormat.bracket;
+
+  /// Effective top of the first card in a round (matches `_BracketColumn`'s
+  /// layout, which clamps the leading spacer to the header height).
+  double _firstCardTop(int round) {
+    final spacing = 1 << (round - 1);
+    final raw =
+        (spacing * (_kCardHeight + _kBaseGap) - _kCardHeight) / 2 + _kBaseGap;
+    return math.max(raw, _kHeaderHeight);
+  }
+
+  double _cardCenterY(int round, int index) {
+    final step = (1 << (round - 1)) * (_kCardHeight + _kBaseGap);
+    return _firstCardTop(round) + index * step + _kCardHeight / 2;
+  }
+
+  double _columnLeft(int round) => (round - 1) * (_kCardWidth + _kColumnGap);
+
+  Future<void> _share() async {
+    setState(() => _sharing = true);
+    try {
+      final boundary = _boundaryKey.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      final image = await boundary.toImage(pixelRatio: 2.5);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (bytes == null) return;
+      final dir = await getTemporaryDirectory();
+      final file = File(
+          '${dir.path}/bracket_${DateTime.now().millisecondsSinceEpoch}.png');
+      await file.writeAsBytes(bytes.buffer.asUint8List());
+      await Share.shareXFiles([XFile(file.path)], text: tournament.name);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not share: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fixturesAsync = ref.watch(fixturesProvider(tournament.id));
+
+    return fixturesAsync.when(
+      loading: () =>
+          const Center(child: CircularProgressIndicator(color: AppTheme.primary)),
+      error: (e, _) => Center(child: Text('Error: $e')),
+      data: (fixtures) {
+        if (fixtures.isEmpty) {
+          return _EmptyState(
+            icon: Icons.account_tree_rounded,
+            text:
+                'No bracket yet.\nStart the tournament to generate fixtures.',
+          );
+        }
+        final plan = BracketPlan.compute(_planTeamCount(tournament));
+
+        final byRound = <int, List<FixtureEntity>>{};
+        FixtureEntity? thirdPlace;
+        for (final f in fixtures) {
+          if (f.isThirdPlace) {
+            thirdPlace = f;
+          } else {
+            byRound.putIfAbsent(f.round, () => []).add(f);
+          }
+        }
+        for (final list in byRound.values) {
+          list.sort((a, b) => a.slotIndex.compareTo(b.slotIndex));
+        }
+
+        // Position of every (non-3rd-place) fixture, so connectors can be drawn
+        // from each feeder to the exact fixture its winner advances to.
+        final place = <String, ({int round, int index})>{};
+        for (final entry in byRound.entries) {
+          for (int i = 0; i < entry.value.length; i++) {
+            place[entry.value[i].id] = (round: entry.key, index: i);
+          }
+        }
+
+        final connectors = <({Offset from, Offset to})>[];
+        for (final f in fixtures) {
+          if (f.isThirdPlace) continue;
+          final src = place[f.id];
+          final dstId = f.winnerNextFixtureId;
+          if (src == null || dstId == null) continue;
+          final dst = place[dstId];
+          if (dst == null) continue;
+          connectors.add((
+            from: Offset(_columnLeft(src.round) + _kCardWidth,
+                _cardCenterY(src.round, src.index)),
+            to: Offset(_columnLeft(dst.round),
+                _cardCenterY(dst.round, dst.index)),
+          ));
+        }
+
+        final r1Count = byRound[1]?.length ?? 0;
+        final diagramHeight =
+            _kHeaderHeight + r1Count * _kCardHeight + (r1Count + 1) * _kBaseGap;
+
+        var diagramWidth = plan.totalRounds * _kCardWidth +
+            (plan.totalRounds - 1) * _kColumnGap;
+        if (thirdPlace != null) diagramWidth += _kColumnGap + _kCardWidth;
+
+        return Column(
+          children: [
+            // ── Toolbar ─────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _editable
+                          ? 'Tap a match to edit teams & set date/time'
+                          : 'Tap a ready match to start it',
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(0xFF6B7B6B)),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _sharing ? null : _share,
+                    icon: _sharing
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: AppTheme.primary),
+                          )
+                        : const Icon(Icons.ios_share_rounded, size: 16),
+                    label: const Text('Share'),
+                    style: TextButton.styleFrom(
+                        foregroundColor: AppTheme.primary),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.vertical,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                  child: RepaintBoundary(
+                    key: _boundaryKey,
+                    child: Container(
+                      color: const Color(0xFFF0F7F0),
+                      child: SizedBox(
+                        width: diagramWidth,
+                        height: diagramHeight,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: CustomPaint(
+                                painter: _BracketLinesPainter(connectors),
+                              ),
+                            ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (int r = 1; r <= plan.totalRounds; r++) ...[
+                                  _BracketColumn(
+                                    title: plan.roundLabel(r),
+                                    fixtures: byRound[r] ?? [],
+                                    tournament: tournament,
+                                    plan: plan,
+                                    round: r,
+                                    cardWidth: _kCardWidth,
+                                    cardHeight: _kCardHeight,
+                                    baseGap: _kBaseGap,
+                                    headerHeight: _kHeaderHeight,
+                                    editable: _editable,
+                                  ),
+                                  if (r < plan.totalRounds)
+                                    const SizedBox(width: _kColumnGap),
+                                ],
+                                if (thirdPlace != null) ...[
+                                  const SizedBox(width: _kColumnGap),
+                                  _BracketColumn(
+                                    title: '3rd-place',
+                                    fixtures: [thirdPlace],
+                                    tournament: tournament,
+                                    plan: plan,
+                                    round: plan.totalRounds,
+                                    cardWidth: _kCardWidth,
+                                    cardHeight: _kCardHeight,
+                                    baseGap: _kBaseGap,
+                                    headerHeight: _kHeaderHeight,
+                                    isThirdPlace: true,
+                                    editable: _editable,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Draws elbow connector lines between each feeder card and the fixture its
+/// winner advances to.
+class _BracketLinesPainter extends CustomPainter {
+  _BracketLinesPainter(this.connectors);
+  final List<({Offset from, Offset to})> connectors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFFB8C9B8)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    for (final c in connectors) {
+      final midX = (c.from.dx + c.to.dx) / 2;
+      final path = Path()
+        ..moveTo(c.from.dx, c.from.dy)
+        ..lineTo(midX, c.from.dy)
+        ..lineTo(midX, c.to.dy)
+        ..lineTo(c.to.dx, c.to.dy);
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BracketLinesPainter oldDelegate) =>
+      oldDelegate.connectors != connectors;
+}
+
+class _BracketColumn extends StatelessWidget {
+  const _BracketColumn({
+    required this.title,
+    required this.fixtures,
+    required this.tournament,
+    required this.plan,
+    required this.round,
+    required this.cardWidth,
+    required this.cardHeight,
+    required this.baseGap,
+    required this.headerHeight,
+    this.isThirdPlace = false,
+    this.editable = false,
+  });
+
+  final String title;
+  final List<FixtureEntity> fixtures;
+  final TournamentEntity tournament;
+  final BracketPlan plan;
+  final int round;
+  final double cardWidth;
+  final double cardHeight;
+  final double baseGap;
+  final double headerHeight;
+  final bool isThirdPlace;
+  final bool editable;
+
+  /// Vertical offset (from the top of the column) of the first card in round R.
+  /// Centers each card between its two feeders by spacing them
+  /// `2^(R-1) * (cardHeight + baseGap)` apart.
+  double get _firstCardTop {
+    if (isThirdPlace) {
+      // Place the 3rd-place card opposite the final — centred at the same
+      // height as the final's only card.
+      final finalSpacing = 1 << (plan.totalRounds - 1);
+      final finalFirstTop =
+          (finalSpacing * (cardHeight + baseGap) - cardHeight) / 2 + baseGap;
+      return finalFirstTop + (cardHeight + baseGap) * 0.6;
+    }
+    final spacing = 1 << (round - 1);
+    final raw = (spacing * (cardHeight + baseGap) - cardHeight) / 2 + baseGap;
+    return math.max(raw, headerHeight);
+  }
+
+  double get _betweenCards {
+    final spacing = 1 << (round - 1);
+    return spacing * (cardHeight + baseGap) - cardHeight;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final headerColor =
+        isThirdPlace ? const Color(0xFFB7791F) : AppTheme.primary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: headerHeight,
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 16,
+                color: headerColor,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: headerColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: _firstCardTop - headerHeight),
+        for (int i = 0; i < fixtures.length; i++) ...[
+          SizedBox(
+            width: cardWidth,
+            height: cardHeight,
+            child: _BracketCard(
+              fixture: fixtures[i],
+              tournament: tournament,
+              plan: plan,
+              editable: editable,
+            ),
+          ),
+          if (i < fixtures.length - 1) SizedBox(height: _betweenCards),
+        ],
+      ],
+    );
+  }
+}
+
+class _BracketCard extends ConsumerStatefulWidget {
+  const _BracketCard({
+    required this.fixture,
+    required this.tournament,
+    required this.plan,
+    this.editable = false,
+  });
+  final FixtureEntity fixture;
+  final TournamentEntity tournament;
+  final BracketPlan plan;
+  final bool editable;
+
+  @override
+  ConsumerState<_BracketCard> createState() => _BracketCardState();
+}
+
+class _BracketCardState extends ConsumerState<_BracketCard> {
+  FixtureEntity get fixture => widget.fixture;
+  TournamentEntity get tournament => widget.tournament;
+
+  bool _loading = false;
+
+  Future<void> _continueMatch(String matchId) async {
+    setState(() => _loading = true);
+    try {
+      final match = await ref.read(matchRepositoryProvider).getMatch(matchId);
+      if (!mounted) return;
+      if (match == null || match.tossWinnerTeamId == null) {
+        context.push('/match/$matchId/toss');
+      } else {
+        context.push('/match/$matchId/live');
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _startMatch() async {
+    final hasMatch = fixture.matchId != null && fixture.matchId!.isNotEmpty;
+    if (hasMatch) {
+      await _continueMatch(fixture.matchId!);
+      return;
+    }
+
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+    setState(() => _loading = true);
+    try {
+      final (playersA, resolvedAId) = await _resolveTeamForMatch(
+          ref, tournament, fixture.teamAName, fixture.teamAId);
+      final (playersB, resolvedBId) = await _resolveTeamForMatch(
+          ref, tournament, fixture.teamBName, fixture.teamBId);
+
+      final match = await ref.read(matchRepositoryProvider).createMatch(
+            createdBy: user.uid,
+            teamA: Team(name: fixture.teamAName, players: playersA),
+            teamB: Team(name: fixture.teamBName, players: playersB),
+            teamAId: resolvedAId,
+            teamBId: resolvedBId,
+            tournamentId: tournament.id,
+            fixtureId: fixture.id,
+          );
+
+      await ref.read(tournamentRepositoryProvider).updateFixture(
+            fixture.copyWith(matchId: match.id),
+          );
+
+      if (!mounted) return;
+      context.push('/match/${match.id}/toss');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), behavior: SnackBarBehavior.floating),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _onTap() async {
+    // Bracket schedules: tapping always opens the edit/schedule sheet (which
+    // itself offers "Start Match"). Knockout: tap starts/continues the match.
+    if (widget.editable) {
+      await showFixtureEditSheet(context, tournament, fixture);
+      return;
+    }
+
+    final completed = fixture.completed;
+    final isReady = fixture.isReady;
+    if (completed || !isReady) return;
+    await _startMatch();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final completed = fixture.completed;
+    final isReady = fixture.isReady;
+    final scheduleLabel = _scheduleLabel(fixture);
+
+    return GestureDetector(
+      onTap: _loading ? null : _onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: completed
+                ? AppTheme.primary.withValues(alpha: 0.5)
+                : !isReady
+                    ? const Color(0xFFFFE0B2)
+                    : const Color(0xFFE0E8E0),
+            width: completed ? 1.5 : 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            _SlotRow(
+              name: fixture.teamAName,
+              score: fixture.teamAScore,
+              isWinner:
+                  completed && fixture.winnerTeamName == fixture.teamAName,
+              isReady: fixture.teamAName.isNotEmpty,
+              compact: true,
+              strikethrough:
+                  completed && fixture.loserTeamName == fixture.teamAName,
+            ),
+            const Divider(height: 6, color: Color(0xFFF0F0F0)),
+            _SlotRow(
+              name: fixture.teamBName,
+              score: fixture.teamBScore,
+              isWinner:
+                  completed && fixture.winnerTeamName == fixture.teamBName,
+              isReady: fixture.teamBName.isNotEmpty,
+              compact: true,
+              strikethrough:
+                  completed && fixture.loserTeamName == fixture.teamBName,
+            ),
+            _BracketScheduleChip(
+              label: scheduleLabel,
+              editable: widget.editable && !completed,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tiny date/time/venue footer on a bracket card (or a "set time" hint when
+/// editable and unscheduled).
+class _BracketScheduleChip extends StatelessWidget {
+  const _BracketScheduleChip({required this.label, required this.editable});
+  final String? label;
+  final bool editable;
+
+  @override
+  Widget build(BuildContext context) {
+    if (label == null && !editable) return const SizedBox(height: 2);
+    final scheduled = label != null;
+    return Row(
+      children: [
+        Icon(scheduled ? Icons.event_rounded : Icons.add_alarm_rounded,
+            size: 12,
+            color: scheduled ? AppTheme.primary : const Color(0xFFB0C0B0)),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            label ?? 'Set date / time',
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: scheduled ? FontWeight.w700 : FontWeight.w500,
+              color: scheduled
+                  ? const Color(0xFF4A6A4A)
+                  : const Color(0xFFB0C0B0),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Fixture edit & schedule sheet (bracket format)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Opens the edit/schedule sheet for [fixture]. Lets the organiser rename
+/// either slot (free-text or linked registered team), set date/time/venue/notes,
+/// and start the match — the hybrid bracket behaviour.
+Future<void> showFixtureEditSheet(
+  BuildContext context,
+  TournamentEntity tournament,
+  FixtureEntity fixture,
+) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (_) => _FixtureEditSheet(
+      tournament: tournament,
+      fixture: fixture,
+      parentContext: context,
+    ),
+  );
+}
+
+class _FixtureEditSheet extends ConsumerStatefulWidget {
+  const _FixtureEditSheet({
+    required this.tournament,
+    required this.fixture,
+    required this.parentContext,
+  });
+  final TournamentEntity tournament;
+  final FixtureEntity fixture;
+  final BuildContext parentContext;
+
+  @override
+  ConsumerState<_FixtureEditSheet> createState() => _FixtureEditSheetState();
+}
+
+class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
+  late final TextEditingController _aCtrl;
+  late final TextEditingController _bCtrl;
+  late final TextEditingController _venueCtrl;
+  late final TextEditingController _notesCtrl;
+  DateTime? _date;
+  TimeOfDay? _time;
+  String? _aId;
+  String? _bId;
+  bool _saving = false;
+  bool _starting = false;
+
+  FixtureEntity get fixture => widget.fixture;
+
+  @override
+  void initState() {
+    super.initState();
+    _aCtrl = TextEditingController(text: fixture.teamAName);
+    _bCtrl = TextEditingController(text: fixture.teamBName);
+    _venueCtrl = TextEditingController(text: fixture.venue ?? '');
+    _notesCtrl = TextEditingController(text: fixture.notes ?? '');
+    _aId = fixture.teamAId;
+    _bId = fixture.teamBId;
+    final at = fixture.scheduledAt;
+    if (at != null) {
+      _date = DateTime(at.year, at.month, at.day);
+      _time = TimeOfDay(hour: at.hour, minute: at.minute);
+    }
+  }
+
+  @override
+  void dispose() {
+    _aCtrl.dispose();
+    _bCtrl.dispose();
+    _venueCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  DateTime? _combined() {
+    if (_date == null) return null;
+    return DateTime(_date!.year, _date!.month, _date!.day,
+        _time?.hour ?? 0, _time?.minute ?? 0);
+  }
+
+  FixtureEntity _edited() => fixture.copyWith(
+        teamAName: _aCtrl.text.trim(),
+        teamBName: _bCtrl.text.trim(),
+        teamAId: _aId,
+        teamBId: _bId,
+        scheduledAt: _combined(),
+        venue: _venueCtrl.text.trim().isEmpty ? null : _venueCtrl.text.trim(),
+        notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+      );
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date ?? DateTime.now(),
+      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _time ?? TimeOfDay.now(),
+    );
+    if (picked != null) setState(() => _time = picked);
+  }
+
+  Future<void> _link(bool isA) async {
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+    final picked = await showTeamPicker(context, user.uid);
+    if (picked == null) return;
+    setState(() {
+      if (isA) {
+        _aCtrl.text = picked.name;
+        _aId = picked.id;
+      } else {
+        _bCtrl.text = picked.name;
+        _bId = picked.id;
+      }
+    });
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(tournamentRepositoryProvider).updateFixture(_edited());
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _startMatch() async {
+    final f = _edited();
+    if (f.teamAName.isEmpty || f.teamBName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Both teams are needed to start a match')),
+      );
+      return;
+    }
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+    setState(() => _starting = true);
+    try {
+      // Persist any name/schedule edits first.
+      await ref.read(tournamentRepositoryProvider).updateFixture(f);
+
+      final hasMatch = f.matchId != null && f.matchId!.isNotEmpty;
+      if (hasMatch) {
+        final match =
+            await ref.read(matchRepositoryProvider).getMatch(f.matchId!);
+        if (!mounted) return;
+        Navigator.of(context).pop();
+        final route = (match == null || match.tossWinnerTeamId == null)
+            ? '/match/${f.matchId}/toss'
+            : '/match/${f.matchId}/live';
+        if (widget.parentContext.mounted) widget.parentContext.push(route);
+        return;
+      }
+
+      final (playersA, resolvedAId) = await _resolveTeamForMatch(
+          ref, widget.tournament, f.teamAName, f.teamAId);
+      final (playersB, resolvedBId) = await _resolveTeamForMatch(
+          ref, widget.tournament, f.teamBName, f.teamBId);
+
+      final match = await ref.read(matchRepositoryProvider).createMatch(
+            createdBy: user.uid,
+            teamA: Team(name: f.teamAName, players: playersA),
+            teamB: Team(name: f.teamBName, players: playersB),
+            teamAId: resolvedAId,
+            teamBId: resolvedBId,
+            tournamentId: widget.tournament.id,
+            fixtureId: f.id,
+          );
+      await ref
+          .read(tournamentRepositoryProvider)
+          .updateFixture(f.copyWith(matchId: match.id));
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      if (widget.parentContext.mounted) {
+        widget.parentContext.push('/match/${match.id}/toss');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Error: $e')));
+        setState(() => _starting = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasMatch =
+        fixture.matchId != null && fixture.matchId!.isNotEmpty;
+    final ready = _aCtrl.text.trim().isNotEmpty && _bCtrl.text.trim().isNotEmpty;
+
+    return Padding(
+      padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDDE8DD),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const Text('Edit Match',
+                  style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1A2E1A))),
+              const SizedBox(height: 14),
+
+              _SheetLabel('Team 1'),
+              _TeamField(
+                controller: _aCtrl,
+                linked: _aId != null,
+                onLink: () => _link(true),
+                onChanged: () => setState(() => _aId = null),
+              ),
+              const SizedBox(height: 12),
+              _SheetLabel('Team 2'),
+              _TeamField(
+                controller: _bCtrl,
+                linked: _bId != null,
+                onLink: () => _link(false),
+                onChanged: () => setState(() => _bId = null),
+              ),
+              const SizedBox(height: 16),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: _PickerTile(
+                      icon: Icons.calendar_today_rounded,
+                      label: _date == null
+                          ? 'Pick date'
+                          : '${_date!.day}/${_date!.month}/${_date!.year}',
+                      onTap: _pickDate,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _PickerTile(
+                      icon: Icons.access_time_rounded,
+                      label: _time == null
+                          ? 'Pick time'
+                          : _time!.format(context),
+                      onTap: _pickTime,
+                    ),
+                  ),
+                ],
+              ),
+              if (_date != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => setState(() {
+                      _date = null;
+                      _time = null;
+                    }),
+                    child: const Text('Clear schedule'),
+                  ),
+                ),
+              const SizedBox(height: 8),
+
+              _SheetLabel('Venue'),
+              TextField(
+                controller: _venueCtrl,
+                decoration: _sheetInput('e.g. Court 1 / Main ground'),
+              ),
+              const SizedBox(height: 12),
+              _SheetLabel('Notes'),
+              TextField(
+                controller: _notesCtrl,
+                decoration: _sheetInput('e.g. walkover, rescheduled'),
+              ),
+              const SizedBox(height: 18),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _saving ? null : _save,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.primary,
+                        side: const BorderSide(color: AppTheme.primary),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: _saving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: AppTheme.primary),
+                            )
+                          : const Text('Save'),
+                    ),
+                  ),
+                  if (!fixture.completed) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed:
+                            (_starting || !ready) ? null : _startMatch,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primary,
+                          disabledBackgroundColor: const Color(0xFFCDDBCD),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: _starting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white),
+                              )
+                            : Text(
+                                hasMatch ? 'Continue Match' : 'Start Match',
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700),
+                              ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+InputDecoration _sheetInput(String hint) => InputDecoration(
+      hintText: hint,
+      filled: true,
+      fillColor: const Color(0xFFF5F7F5),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    );
+
+class _SheetLabel extends StatelessWidget {
+  const _SheetLabel(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Text(text,
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF6B7B6B))),
+      );
+}
+
+class _TeamField extends StatelessWidget {
+  const _TeamField({
+    required this.controller,
+    required this.linked,
+    required this.onLink,
+    required this.onChanged,
+  });
+  final TextEditingController controller;
+  final bool linked;
+  final VoidCallback onLink;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: controller,
+            onChanged: (_) => onChanged(),
+            decoration: _sheetInput('Team name').copyWith(
+              prefixIcon: linked
+                  ? const Icon(Icons.link_rounded,
+                      size: 18, color: AppTheme.primary)
+                  : null,
+              prefixIconConstraints:
+                  const BoxConstraints(minWidth: 34, minHeight: 0),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        GestureDetector(
+          onTap: onLink,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.groups_rounded,
+                size: 20, color: AppTheme.primary),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PickerTile extends StatelessWidget {
+  const _PickerTile(
+      {required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF5F7F5),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: AppTheme.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 13, color: Color(0xFF1A2E1A))),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Standings tab (round-robin)
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _StandingsTab extends ConsumerWidget {
@@ -427,23 +2042,19 @@ class _StandingsTab extends ConsumerWidget {
     final async = ref.watch(standingsProvider(tournamentId));
 
     return async.when(
-      loading: () => const Center(
-          child: CircularProgressIndicator(color: AppTheme.primary)),
+      loading: () =>
+          const Center(child: CircularProgressIndicator(color: AppTheme.primary)),
       error: (e, _) => Center(child: Text('Error: $e')),
       data: (rows) {
         if (rows.isEmpty) {
-          return const Center(
-            child: Text(
-              'No standings yet.\nComplete some fixtures first.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF6B7B6B), fontSize: 14),
-            ),
+          return _EmptyState(
+            icon: Icons.leaderboard_rounded,
+            text: 'No standings yet.\nComplete some fixtures first.',
           );
         }
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // Table header
             Container(
               padding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -476,11 +2087,12 @@ class _StandingsTab extends ConsumerWidget {
               final isTop = rank == 1;
               return Container(
                 margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 16, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color:
-                      isTop ? AppTheme.primary.withValues(alpha: 0.08) : Colors.white,
+                  color: isTop
+                      ? AppTheme.primary.withValues(alpha: 0.08)
+                      : Colors.white,
                   borderRadius: BorderRadius.circular(12),
                   border: isTop
                       ? Border.all(
@@ -526,11 +2138,8 @@ class _StandingsTab extends ConsumerWidget {
                     _DataCell('${row.played}'),
                     _DataCell('${row.won}'),
                     _DataCell('${row.lost}'),
-                    _DataCell(
-                      '${row.points}',
-                      bold: true,
-                      color: isTop ? AppTheme.primary : null,
-                    ),
+                    _DataCell('${row.points}',
+                        bold: true, color: isTop ? AppTheme.primary : null),
                   ],
                 ),
               );
@@ -554,9 +2163,7 @@ class _HeaderCell extends StatelessWidget {
         text,
         textAlign: TextAlign.center,
         style: const TextStyle(
-            color: Colors.white70,
-            fontWeight: FontWeight.w700,
-            fontSize: 11),
+            color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 11),
       ),
     );
   }

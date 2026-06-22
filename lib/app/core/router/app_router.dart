@@ -12,6 +12,7 @@ import '../../features/team/presentation/pages/my_teams_page.dart';
 import '../../features/user_profile/presentation/pages/leaderboard_page.dart';
 import '../../features/team/presentation/pages/team_h2h_page.dart';
 import '../../features/tournament/presentation/pages/create_tournament_page.dart';
+import '../../features/tournament/presentation/pages/create_bracket_page.dart';
 import '../../features/tournament/presentation/pages/tournaments_page.dart';
 import '../../features/tournament/presentation/pages/tournament_detail_page.dart';
 
@@ -173,6 +174,11 @@ GoRouter createAppRouter() {
         path: '/create-tournament',
         pageBuilder: (c, s) =>
             _slidePage(s.pageKey, const CreateTournamentPage()),
+      ),
+      GoRoute(
+        path: '/create-bracket',
+        pageBuilder: (c, s) =>
+            _slidePage(s.pageKey, const CreateBracketPage()),
       ),
       GoRoute(
         path: '/tournament/:id',

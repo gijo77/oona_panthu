@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/ball_event_model.dart';
 import '../models/match_model.dart';
+import '../models/player_model.dart';
 import 'match_remote_data_source.dart';
 
 class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
@@ -28,10 +29,15 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
 
   @override
   Future<void> setToss(
-      String matchId, String tossWinnerTeamId, bool shootFirst) async {
+    String matchId,
+    String tossWinnerTeamId,
+    bool shootFirst, {
+    List<PlayerModel>? teamAPlayers,
+    List<PlayerModel>? teamBPlayers,
+  }) async {
     final batting = shootFirst ? tossWinnerTeamId : (tossWinnerTeamId == 'teamA' ? 'teamB' : 'teamA');
     final defending = batting == 'teamA' ? 'teamB' : 'teamA';
-    await _matches.doc(matchId).update({
+    final data = <String, dynamic>{
       'status': 'innings1',
       'tossWinnerTeamId': tossWinnerTeamId,
       'tossChoiceShootFirst': shootFirst,
@@ -40,7 +46,14 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
       'innings': 1,
       'currentStrikerIndex': 0,
       'outsCount': 0,
-    });
+    };
+    if (teamAPlayers != null) {
+      data['teamA.players'] = teamAPlayers.map((p) => p.toJson()).toList();
+    }
+    if (teamBPlayers != null) {
+      data['teamB.players'] = teamBPlayers.map((p) => p.toJson()).toList();
+    }
+    await _matches.doc(matchId).update(data);
   }
 
   @override

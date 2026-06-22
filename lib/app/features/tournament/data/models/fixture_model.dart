@@ -6,33 +6,81 @@ class FixtureModel {
     required this.tournamentId,
     required this.teamAName,
     required this.teamBName,
+    this.teamAId,
+    this.teamBId,
+    this.round = 1,
+    this.slotIndex = 0,
+    this.isThirdPlace = false,
+    this.winnerNextFixtureId,
+    this.winnerNextSide,
+    this.loserNextFixtureId,
+    this.loserNextSide,
     this.matchId,
     this.completed = false,
     this.winnerTeamName,
     this.teamAScore,
     this.teamBScore,
+    this.scheduledAt,
+    this.venue,
+    this.notes,
   });
 
   final String id;
   final String tournamentId;
   final String teamAName;
   final String teamBName;
+  final String? teamAId;
+  final String? teamBId;
+  final int round;
+  final int slotIndex;
+  final bool isThirdPlace;
+  final String? winnerNextFixtureId;
+  final String? winnerNextSide; // "A" | "B"
+  final String? loserNextFixtureId;
+  final String? loserNextSide;
   final String? matchId;
   final bool completed;
   final String? winnerTeamName;
   final int? teamAScore;
   final int? teamBScore;
+  final DateTime? scheduledAt;
+  final String? venue;
+  final String? notes;
+
+  static FixtureSide? _sideFromString(String? s) {
+    if (s == null) return null;
+    return s == 'A' ? FixtureSide.a : FixtureSide.b;
+  }
+
+  static String? _sideToString(FixtureSide? s) {
+    if (s == null) return null;
+    return s == FixtureSide.a ? 'A' : 'B';
+  }
 
   factory FixtureModel.fromJson(Map<String, dynamic> json) => FixtureModel(
         id: json['id'] as String? ?? '',
         tournamentId: json['tournamentId'] as String? ?? '',
         teamAName: json['teamAName'] as String? ?? '',
         teamBName: json['teamBName'] as String? ?? '',
+        teamAId: json['teamAId'] as String?,
+        teamBId: json['teamBId'] as String?,
+        round: (json['round'] as num?)?.toInt() ?? 1,
+        slotIndex: (json['slotIndex'] as num?)?.toInt() ?? 0,
+        isThirdPlace: json['isThirdPlace'] as bool? ?? false,
+        winnerNextFixtureId: json['winnerNextFixtureId'] as String?,
+        winnerNextSide: json['winnerNextSide'] as String?,
+        loserNextFixtureId: json['loserNextFixtureId'] as String?,
+        loserNextSide: json['loserNextSide'] as String?,
         matchId: json['matchId'] as String?,
         completed: json['completed'] as bool? ?? false,
         winnerTeamName: json['winnerTeamName'] as String?,
         teamAScore: (json['teamAScore'] as num?)?.toInt(),
         teamBScore: (json['teamBScore'] as num?)?.toInt(),
+        scheduledAt: json['scheduledAt'] != null
+            ? DateTime.tryParse(json['scheduledAt'] as String)
+            : null,
+        venue: json['venue'] as String?,
+        notes: json['notes'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -40,11 +88,26 @@ class FixtureModel {
         'tournamentId': tournamentId,
         'teamAName': teamAName,
         'teamBName': teamBName,
+        if (teamAId != null) 'teamAId': teamAId,
+        if (teamBId != null) 'teamBId': teamBId,
+        'round': round,
+        'slotIndex': slotIndex,
+        'isThirdPlace': isThirdPlace,
+        if (winnerNextFixtureId != null)
+          'winnerNextFixtureId': winnerNextFixtureId,
+        if (winnerNextSide != null) 'winnerNextSide': winnerNextSide,
+        if (loserNextFixtureId != null)
+          'loserNextFixtureId': loserNextFixtureId,
+        if (loserNextSide != null) 'loserNextSide': loserNextSide,
         if (matchId != null) 'matchId': matchId,
         'completed': completed,
         if (winnerTeamName != null) 'winnerTeamName': winnerTeamName,
         if (teamAScore != null) 'teamAScore': teamAScore,
         if (teamBScore != null) 'teamBScore': teamBScore,
+        if (scheduledAt != null)
+          'scheduledAt': scheduledAt!.toIso8601String(),
+        if (venue != null) 'venue': venue,
+        if (notes != null) 'notes': notes,
       };
 
   FixtureEntity toEntity() => FixtureEntity(
@@ -52,11 +115,23 @@ class FixtureModel {
         tournamentId: tournamentId,
         teamAName: teamAName,
         teamBName: teamBName,
+        teamAId: teamAId,
+        teamBId: teamBId,
+        round: round,
+        slotIndex: slotIndex,
+        isThirdPlace: isThirdPlace,
+        winnerNextFixtureId: winnerNextFixtureId,
+        winnerNextSide: _sideFromString(winnerNextSide),
+        loserNextFixtureId: loserNextFixtureId,
+        loserNextSide: _sideFromString(loserNextSide),
         matchId: matchId,
         completed: completed,
         winnerTeamName: winnerTeamName,
         teamAScore: teamAScore,
         teamBScore: teamBScore,
+        scheduledAt: scheduledAt,
+        venue: venue,
+        notes: notes,
       );
 
   static FixtureModel fromEntity(FixtureEntity e) => FixtureModel(
@@ -64,10 +139,22 @@ class FixtureModel {
         tournamentId: e.tournamentId,
         teamAName: e.teamAName,
         teamBName: e.teamBName,
+        teamAId: e.teamAId,
+        teamBId: e.teamBId,
+        round: e.round,
+        slotIndex: e.slotIndex,
+        isThirdPlace: e.isThirdPlace,
+        winnerNextFixtureId: e.winnerNextFixtureId,
+        winnerNextSide: _sideToString(e.winnerNextSide),
+        loserNextFixtureId: e.loserNextFixtureId,
+        loserNextSide: _sideToString(e.loserNextSide),
         matchId: e.matchId,
         completed: e.completed,
         winnerTeamName: e.winnerTeamName,
         teamAScore: e.teamAScore,
         teamBScore: e.teamBScore,
+        scheduledAt: e.scheduledAt,
+        venue: e.venue,
+        notes: e.notes,
       );
 }

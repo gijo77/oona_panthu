@@ -715,17 +715,11 @@ class _GradientButtonState extends State<_GradientButton>
 
   @override
   Widget build(BuildContext context) {
-    return Listener(
-      onPointerDown: widget.onTap == null
-          ? null
-          : (_) => _pressCtrl.forward(),
-      onPointerUp: widget.onTap == null
-          ? null
-          : (_) {
-              _pressCtrl.reverse();
-              widget.onTap?.call();
-            },
-      onPointerCancel: widget.onTap == null ? null : (_) => _pressCtrl.reverse(),
+    return GestureDetector(
+      onTap: widget.onTap,
+      onTapDown: widget.onTap == null ? null : (_) => _pressCtrl.forward(),
+      onTapUp: widget.onTap == null ? null : (_) => _pressCtrl.reverse(),
+      onTapCancel: widget.onTap == null ? null : () => _pressCtrl.reverse(),
       child: AnimatedBuilder(
         animation: Listenable.merge([_pressCtrl, widget.shimmerCtrl]),
         builder: (context, _) {

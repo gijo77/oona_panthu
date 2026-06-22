@@ -61,6 +61,7 @@ class _DetailBodyState extends State<_DetailBody>
     with SingleTickerProviderStateMixin {
   late final AnimationController _winnerCtrl;
   final _scorecardKey = GlobalKey();
+  final _shareButtonKey = GlobalKey();
   bool _isSharing = false;
 
   @override
@@ -93,7 +94,16 @@ class _DetailBodyState extends State<_DetailBody>
       final temp = await getTemporaryDirectory();
       final file = File('${temp.path}/scorecard.png');
       await file.writeAsBytes(bytes);
-      await Share.shareXFiles([XFile(file.path)], text: 'Match scorecard');
+      // iOS requires sharePositionOrigin for the share-sheet popover anchor.
+      final box = _shareButtonKey.currentContext?.findRenderObject() as RenderBox?;
+      final origin = box != null
+          ? box.localToGlobal(Offset.zero) & box.size
+          : const Rect.fromLTWH(0, 0, 1, 1);
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: 'Match scorecard',
+        sharePositionOrigin: origin,
+      );
     } finally {
       if (mounted) setState(() => _isSharing = false);
     }
@@ -154,6 +164,7 @@ class _DetailBodyState extends State<_DetailBody>
                     ),
                   ),
                   GestureDetector(
+                    key: _shareButtonKey,
                     onTap: _isSharing ? null : _shareScorecard,
                     child: Container(
                       padding: const EdgeInsets.all(8),

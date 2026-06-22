@@ -676,15 +676,11 @@ class _SaveButtonState extends State<_SaveButton>
   @override
   Widget build(BuildContext context) {
     final enabled = !widget.loading && widget.isDirty;
-    return Listener(
-      onPointerDown: enabled ? (_) => _pressCtrl.forward() : null,
-      onPointerUp: enabled
-          ? (_) {
-              _pressCtrl.reverse();
-              widget.onTap?.call();
-            }
-          : null,
-      onPointerCancel: enabled ? (_) => _pressCtrl.reverse() : null,
+    return GestureDetector(
+      onTap: enabled ? widget.onTap : null,
+      onTapDown: enabled ? (_) => _pressCtrl.forward() : null,
+      onTapUp: enabled ? (_) => _pressCtrl.reverse() : null,
+      onTapCancel: enabled ? () => _pressCtrl.reverse() : null,
       child: AnimatedBuilder(
         animation: Listenable.merge([_pressCtrl, widget.shimmerCtrl]),
         builder: (_, __) => Transform.scale(

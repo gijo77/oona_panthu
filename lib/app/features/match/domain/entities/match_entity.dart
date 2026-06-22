@@ -26,6 +26,8 @@ class MatchEntity extends Equatable {
     this.createdAt,
     this.teamAId,
     this.teamBId,
+    this.tournamentId,
+    this.fixtureId,
   });
 
   final String id;
@@ -49,6 +51,9 @@ class MatchEntity extends Equatable {
   final DateTime? createdAt;
   final String? teamAId;
   final String? teamBId;
+  /// Set when this match was created from a tournament fixture.
+  final String? tournamentId;
+  final String? fixtureId;
 
   int get pointsToWin => 7;
 
@@ -82,6 +87,8 @@ class MatchEntity extends Equatable {
     DateTime? createdAt,
     String? teamAId,
     String? teamBId,
+    String? tournamentId,
+    String? fixtureId,
   }) {
     return MatchEntity(
       id: id ?? this.id,
@@ -108,6 +115,8 @@ class MatchEntity extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       teamAId: teamAId ?? this.teamAId,
       teamBId: teamBId ?? this.teamBId,
+      tournamentId: tournamentId ?? this.tournamentId,
+      fixtureId: fixtureId ?? this.fixtureId,
     );
   }
 
@@ -134,5 +143,7 @@ class MatchEntity extends Equatable {
         createdAt,
         teamAId,
         teamBId,
+        tournamentId,
+        fixtureId,
       ];
 }

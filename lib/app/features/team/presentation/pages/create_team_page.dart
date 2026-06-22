@@ -2,19 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../auth/infra/providers/auth_providers.dart';
-import '../../../user_profile/domain/entities/user_profile_entity.dart';
 import '../../domain/entities/team_entity.dart';
 import '../../infra/providers/team_providers.dart';
+import '../widgets/player_picker_sheet.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
-const _kPlayersPerTeam = 7;
+const _kPlayersPerTeam = AppConstants.playersPerTeam; // 7 starters
+const _kSquadSize = AppConstants.squadSize; // 9 total (7 + 2 subs)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Page
@@ -32,14 +34,14 @@ class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
   final _teamNameCtrl = TextEditingController();
   final _teamNameFocus = FocusNode();
 
-  /// Player name controllers — 7 slots
+  /// Player name controllers — 9 slots (7 starters + 2 substitutes)
   final List<TextEditingController> _playerCtrls = List.generate(
-    _kPlayersPerTeam,
+    _kSquadSize,
     (_) => TextEditingController(),
   );
 
   /// Linked UIDs — null means manually typed
-  final List<String?> _playerUids = List.filled(_kPlayersPerTeam, null);
+  final List<String?> _playerUids = List.filled(_kSquadSize, null);
 
   int _captainIndex = 0;
   bool _saving = false;
@@ -58,14 +60,14 @@ class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
     _headerAnim =
         CurvedAnimation(parent: _headerCtrl, curve: Curves.easeOut);
 
-    _rowCtrls = List.generate(_kPlayersPerTeam, (i) {
+    _rowCtrls = List.generate(_kSquadSize, (i) {
       return AnimationController(
           vsync: this, duration: const Duration(milliseconds: 350));
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       _headerCtrl.forward();
-      for (int i = 0; i < _kPlayersPerTeam; i++) {
+      for (int i = 0; i < _kSquadSize; i++) {
         await Future.delayed(Duration(milliseconds: 60 + i * 55));
         if (mounted) _rowCtrls[i].forward();
       }
@@ -93,27 +95,24 @@ class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
 
   // ── Computed ──────────────────────────────────────────────
 
-  int get _filledCount =>
-      _playerCtrls.where((c) => c.text.trim().isNotEmpty).length;
+  // Starters (first 7) must all be filled; substitutes (last 2) are optional
+  bool get _startersFilled =>
+      _playerCtrls.take(_kPlayersPerTeam).every((c) => c.text.trim().isNotEmpty);
 
   bool get _isValid =>
-      _teamNameCtrl.text.trim().isNotEmpty && _filledCount == _kPlayersPerTeam;
+      _teamNameCtrl.text.trim().isNotEmpty && _startersFilled;
 
   // ── Actions ───────────────────────────────────────────────
 
   Future<void> _openPlayerPicker(int index) async {
-    final selected = await showModalBottomSheet<UserProfileEntity>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _PlayerPickerSheet(
-        alreadyPickedUids: _playerUids
-            .asMap()
-            .entries
-            .where((e) => e.key != index && e.value != null)
-            .map((e) => e.value!)
-            .toList(),
-      ),
+    final selected = await showPlayerPickerSheet(
+      context,
+      alreadyPickedUids: _playerUids
+          .asMap()
+          .entries
+          .where((e) => e.key != index && e.value != null)
+          .map((e) => e.value!)
+          .toList(),
     );
     if (selected != null && mounted) {
       setState(() {
@@ -152,16 +151,19 @@ class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
       return;
     }
 
+    // Include starters + any filled substitute slots
+    final players = <TeamPlayer>[];
+    for (int i = 0; i < _kSquadSize; i++) {
+      final name = _playerCtrls[i].text.trim();
+      if (i < _kPlayersPerTeam || name.isNotEmpty) {
+        players.add(TeamPlayer(name: name, uid: _playerUids[i]));
+      }
+    }
+
     final team = TeamEntity(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       name: _teamNameCtrl.text.trim(),
-      players: List.generate(
-        _kPlayersPerTeam,
-        (i) => TeamPlayer(
-          name: _playerCtrls[i].text.trim(),
-          uid: _playerUids[i],
-        ),
-      ),
+      players: players,
       captainIndex: _captainIndex,
       createdBy: user.uid,
       createdAt: DateTime.now(),
@@ -240,11 +242,11 @@ class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
                   ),
                   const SizedBox(height: 20),
 
-                  // Progress bar
-                  _ProgressBar(filled: _filledCount, total: _kPlayersPerTeam),
+                  // Progress bar (counts only starter slots)
+                  _ProgressBar(filled: _playerCtrls.take(_kPlayersPerTeam).where((c) => c.text.trim().isNotEmpty).length, total: _kPlayersPerTeam),
                   const SizedBox(height: 16),
 
-                  // Section label
+                  // Section label — starters
                   Row(
                     children: [
                       const Icon(Icons.group_rounded,
@@ -262,7 +264,7 @@ class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
                   ),
                   const SizedBox(height: 10),
 
-                  // Player rows
+                  // Starter rows (0–6)
                   ...List.generate(_kPlayersPerTeam, (i) {
                     return FadeTransition(
                       opacity: CurvedAnimation(
@@ -286,8 +288,65 @@ class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
                               : null,
                           onChanged: (_) => setState(() {}),
                           onNext: i < _kPlayersPerTeam - 1
-                              ? () => FocusScope.of(context)
-                                  .nextFocus()
+                              ? () => FocusScope.of(context).nextFocus()
+                              : null,
+                        ),
+                      ),
+                    );
+                  }),
+
+                  // Substitute section header
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Container(
+                        width: 3,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8A020),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Substitutes (optional)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFE8A020),
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Substitute rows (7–8)
+                  ...List.generate(_kSquadSize - _kPlayersPerTeam, (j) {
+                    final i = _kPlayersPerTeam + j;
+                    return FadeTransition(
+                      opacity: CurvedAnimation(
+                          parent: _rowCtrls[i], curve: Curves.easeOut),
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0.08, 0),
+                          end: Offset.zero,
+                        ).animate(CurvedAnimation(
+                            parent: _rowCtrls[i], curve: Curves.easeOutCubic)),
+                        child: _PlayerRow(
+                          index: i,
+                          controller: _playerCtrls[i],
+                          linkedUid: _playerUids[i],
+                          isCaptain: false,
+                          onCaptainTap: null,
+                          isSubstitute: true,
+                          onPickTap: () => _openPlayerPicker(i),
+                          onClear: _playerCtrls[i].text.isNotEmpty
+                              ? () => _clearPlayer(i)
+                              : null,
+                          onChanged: (_) => setState(() {}),
+                          onNext: j < _kSquadSize - _kPlayersPerTeam - 1
+                              ? () => FocusScope.of(context).nextFocus()
                               : null,
                         ),
                       ),
@@ -560,6 +619,7 @@ class _PlayerRow extends StatefulWidget {
     required this.onCaptainTap,
     required this.onPickTap,
     required this.onChanged,
+    this.isSubstitute = false,
     this.onClear,
     this.onNext,
   });
@@ -568,9 +628,10 @@ class _PlayerRow extends StatefulWidget {
   final TextEditingController controller;
   final String? linkedUid;
   final bool isCaptain;
-  final VoidCallback onCaptainTap;
+  final VoidCallback? onCaptainTap;
   final VoidCallback onPickTap;
   final ValueChanged<String> onChanged;
+  final bool isSubstitute;
   final VoidCallback? onClear;
   final VoidCallback? onNext;
 
@@ -645,24 +706,38 @@ class _PlayerRowState extends State<_PlayerRow>
                 shape: BoxShape.circle,
                 color: widget.isCaptain
                     ? const Color(0xFFF59E0B)
-                    : _filled
-                        ? AppTheme.primary
-                        : const Color(0xFFDDE8DD),
+                    : widget.isSubstitute
+                        ? (_filled
+                            ? const Color(0xFFE8A020)
+                            : const Color(0xFFF5E8CC))
+                        : _filled
+                            ? AppTheme.primary
+                            : const Color(0xFFDDE8DD),
               ),
               child: Center(
                 child: widget.isCaptain
-                    ? const Text('⭐',
-                        style: TextStyle(fontSize: 14))
-                    : Text(
-                        '${widget.index + 1}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: _filled
-                              ? Colors.white
-                              : const Color(0xFF9EAD9E),
-                        ),
-                      ),
+                    ? const Text('⭐', style: TextStyle(fontSize: 14))
+                    : widget.isSubstitute
+                        ? Text(
+                            'S${widget.index - _kPlayersPerTeam + 1}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: _filled
+                                  ? Colors.white
+                                  : const Color(0xFFBCA060),
+                            ),
+                          )
+                        : Text(
+                            '${widget.index + 1}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: _filled
+                                  ? Colors.white
+                                  : const Color(0xFF9EAD9E),
+                            ),
+                          ),
               ),
             ),
             const SizedBox(width: 10),
@@ -678,7 +753,9 @@ class _PlayerRowState extends State<_PlayerRow>
                       controller: widget.controller,
                       focusNode: _focusNode,
                       decoration: InputDecoration(
-                        hintText: 'Player ${widget.index + 1}',
+                        hintText: widget.isSubstitute
+                            ? 'Sub ${widget.index - _kPlayersPerTeam + 1} (optional)'
+                            : 'Player ${widget.index + 1}',
                         hintStyle: const TextStyle(
                             color: Color(0xFFB0C0B0), fontSize: 14),
                         border: InputBorder.none,
@@ -710,17 +787,18 @@ class _PlayerRowState extends State<_PlayerRow>
                     ),
             ),
 
-            // ── Captain button ─────────────────────────────
-            _IconBtn(
-              onTap: widget.onCaptainTap,
-              tooltip: 'Set captain',
-              icon: widget.isCaptain
-                  ? Icons.star_rounded
-                  : Icons.star_border_rounded,
-              color: widget.isCaptain
-                  ? const Color(0xFFF59E0B)
-                  : const Color(0xFFB0C0B0),
-            ),
+            // ── Captain button (hidden for substitutes) ────
+            if (!widget.isSubstitute)
+              _IconBtn(
+                onTap: widget.onCaptainTap,
+                tooltip: 'Set captain',
+                icon: widget.isCaptain
+                    ? Icons.star_rounded
+                    : Icons.star_border_rounded,
+                color: widget.isCaptain
+                    ? const Color(0xFFF59E0B)
+                    : const Color(0xFFB0C0B0),
+              ),
 
             // ── Pick from list button ──────────────────────
             _IconBtn(
@@ -797,7 +875,7 @@ class _IconBtn extends StatelessWidget {
     required this.color,
     required this.tooltip,
   });
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final IconData icon;
   final Color color;
   final String tooltip;
@@ -904,325 +982,6 @@ class _SaveBar extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Player Picker Bottom Sheet
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _PlayerPickerSheet extends ConsumerStatefulWidget {
-  const _PlayerPickerSheet({required this.alreadyPickedUids});
-  final List<String> alreadyPickedUids;
-
-  @override
-  ConsumerState<_PlayerPickerSheet> createState() =>
-      _PlayerPickerSheetState();
-}
-
-class _PlayerPickerSheetState extends ConsumerState<_PlayerPickerSheet> {
-  final _searchCtrl = TextEditingController();
-  String _query = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _searchCtrl.addListener(() => setState(() => _query = _searchCtrl.text));
-  }
-
-  @override
-  void dispose() {
-    _searchCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context)!;
-    final usersAsync = ref.watch(registeredUsersProvider);
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.7,
-      minChildSize: 0.4,
-      maxChildSize: 0.92,
-      expand: false,
-      builder: (_, scrollCtrl) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          children: [
-            // ── Handle ──────────────────────────────────────
-            const SizedBox(height: 12),
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDDE8DD),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // ── Title ────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  const Icon(Icons.people_rounded,
-                      color: AppTheme.primary, size: 22),
-                  const SizedBox(width: 10),
-                  Text(
-                    l.registeredUsers,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF1A2E1A),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // ── Search bar ───────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0F7F0),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: TextField(
-                  controller: _searchCtrl,
-                  decoration: InputDecoration(
-                    hintText: l.searchPlayers,
-                    prefixIcon: const Icon(Icons.search_rounded,
-                        size: 20, color: Color(0xFF9EAD9E)),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding:
-                        const EdgeInsets.symmetric(vertical: 13),
-                    hintStyle: const TextStyle(
-                        color: Color(0xFFB0C0B0), fontSize: 14),
-                    fillColor: Colors.transparent,
-                  ),
-                  style: const TextStyle(fontSize: 14),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            const Divider(height: 1, color: Color(0xFFF0F0F0)),
-
-            // ── User list ────────────────────────────────────
-            Expanded(
-              child: usersAsync.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(
-                      color: AppTheme.primary, strokeWidth: 2.5),
-                ),
-                error: (e, _) => Center(
-                  child: Text('Error loading users',
-                      style: TextStyle(color: Colors.grey.shade400)),
-                ),
-                data: (users) {
-                  final filtered = _query.trim().isEmpty
-                      ? users
-                      : users
-                          .where((u) => u.playerName
-                              .toLowerCase()
-                              .contains(_query.toLowerCase()))
-                          .toList();
-
-                  if (filtered.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.search_off_rounded,
-                              size: 44,
-                              color: Colors.grey.shade300),
-                          const SizedBox(height: 10),
-                          Text(l.noUsersFound,
-                              style: const TextStyle(
-                                  color: Color(0xFF9EAD9E),
-                                  fontSize: 14)),
-                        ],
-                      ),
-                    );
-                  }
-
-                  return ListView.separated(
-                    controller: scrollCtrl,
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: 8),
-                    itemBuilder: (_, i) {
-                      final user = filtered[i];
-                      final alreadyPicked =
-                          widget.alreadyPickedUids.contains(user.uid);
-                      return _UserTile(
-                        user: user,
-                        alreadyPicked: alreadyPicked,
-                        onTap: alreadyPicked
-                            ? null
-                            : () => Navigator.of(context).pop(user),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// User tile inside picker
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _UserTile extends StatelessWidget {
-  const _UserTile({
-    required this.user,
-    required this.alreadyPicked,
-    required this.onTap,
-  });
-  final UserProfileEntity user;
-  final bool alreadyPicked;
-  final VoidCallback? onTap;
-
-  String get _initials {
-    final parts =
-        user.playerName.split(' ').where((s) => s.isNotEmpty).toList();
-    if (parts.length >= 2) {
-      return '${parts.first[0]}${parts[1][0]}'.toUpperCase();
-    }
-    return user.playerName.isNotEmpty
-        ? user.playerName.substring(0, 1).toUpperCase()
-        : '?';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 150),
-        opacity: alreadyPicked ? 0.45 : 1.0,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: alreadyPicked
-                ? const Color(0xFFF5F7F5)
-                : const Color(0xFFF8FBF8),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: alreadyPicked
-                  ? Colors.transparent
-                  : const Color(0xFFE8F0E8),
-            ),
-          ),
-          child: Row(
-            children: [
-              // Avatar
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: alreadyPicked
-                        ? [Colors.grey.shade300, Colors.grey.shade400]
-                        : [AppTheme.primary, AppTheme.primaryMid],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    _initials,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-
-              // Name + location
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      user.playerName,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: alreadyPicked
-                            ? const Color(0xFF9EAD9E)
-                            : const Color(0xFF1A2E1A),
-                      ),
-                    ),
-                    if (user.location.isNotEmpty)
-                      Row(
-                        children: [
-                          Icon(Icons.location_on_rounded,
-                              size: 10,
-                              color: alreadyPicked
-                                  ? const Color(0xFFB0C0B0)
-                                  : const Color(0xFF9EAD9E)),
-                          const SizedBox(width: 2),
-                          Text(
-                            user.location,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: alreadyPicked
-                                  ? const Color(0xFFB0C0B0)
-                                  : const Color(0xFF9EAD9E),
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-
-              // Already picked badge / tap arrow
-              if (alreadyPicked)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8E8E8),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    'Added',
-                    style: TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFF9EAD9E),
-                        fontWeight: FontWeight.w600),
-                  ),
-                )
-              else
-                const Icon(Icons.add_circle_outline_rounded,
-                    size: 20, color: AppTheme.primary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Error Banner

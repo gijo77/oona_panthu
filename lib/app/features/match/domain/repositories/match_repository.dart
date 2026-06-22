@@ -1,5 +1,6 @@
 import '../entities/ball_event.dart';
 import '../entities/match_entity.dart';
+import '../entities/player.dart';
 import '../entities/team.dart';
 
 abstract interface class MatchRepository {
@@ -9,11 +10,15 @@ abstract interface class MatchRepository {
     required Team teamB,
     String? teamAId,
     String? teamBId,
+    String? tournamentId,
+    String? fixtureId,
   });
   Future<void> setToss({
     required String matchId,
     required String tossWinnerTeamId,
     required bool shootFirst,
+    List<Player>? teamAPlayers,
+    List<Player>? teamBPlayers,
   });
   /// Writes the updated match state and the new ball event.
   /// Returns the Firestore document ID of the created event (used for undo).

@@ -1,9 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Photo library access (Android 13+) -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <!-- Photo library access (Android 12 and below) -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
+    <!-- READ_MEDIA_IMAGES / READ_EXTERNAL_STORAGE not required:
+         image_picker 1.x uses the Android Photo Picker on API 33+ and the
+         system media intent on older versions — no broad storage permission needed. -->
     <application
         android:label="VaraLive"
         android:name="${applicationName}"

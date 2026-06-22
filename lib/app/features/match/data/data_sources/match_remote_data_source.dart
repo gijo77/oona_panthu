@@ -1,10 +1,17 @@
 import '../models/ball_event_model.dart';
 import '../models/match_model.dart';
+import '../models/player_model.dart';
 
 abstract interface class MatchRemoteDataSource {
   Future<MatchModel> createMatch(MatchModel match);
   Future<void> updateMatch(MatchModel match);
-  Future<void> setToss(String matchId, String tossWinnerTeamId, bool shootFirst);
+  Future<void> setToss(
+    String matchId,
+    String tossWinnerTeamId,
+    bool shootFirst, {
+    List<PlayerModel>? teamAPlayers,
+    List<PlayerModel>? teamBPlayers,
+  });
   Stream<MatchModel?> watchMatch(String matchId);
   /// Adds an event document and returns its Firestore document ID.
   Future<String> addEvent(String matchId, BallEventModel event);

@@ -31,18 +31,18 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
   // ── Team A ──
   final _teamANameCtrl = TextEditingController();
   final List<TextEditingController> _teamAPlayerCtrls =
-      List.generate(AppConstants.playersPerTeam, (_) => TextEditingController());
+      List.generate(AppConstants.squadSize, (_) => TextEditingController());
   final List<String?> _teamAPlayerUids =
-      List.filled(AppConstants.playersPerTeam, null);
+      List.filled(AppConstants.squadSize, null);
   /// ID of the saved TeamEntity currently loaded into Team A (null = manual)
   String? _teamASourceId;
 
   // ── Team B ──
   final _teamBNameCtrl = TextEditingController();
   final List<TextEditingController> _teamBPlayerCtrls =
-      List.generate(AppConstants.playersPerTeam, (_) => TextEditingController());
+      List.generate(AppConstants.squadSize, (_) => TextEditingController());
   final List<String?> _teamBPlayerUids =
-      List.filled(AppConstants.playersPerTeam, null);
+      List.filled(AppConstants.squadSize, null);
   /// ID of the saved TeamEntity currently loaded into Team B (null = manual)
   String? _teamBSourceId;
 
@@ -81,13 +81,16 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
   int _filledCount(List<TextEditingController> ctrls) =>
       ctrls.where((c) => c.text.trim().isNotEmpty).length;
 
+  bool _startersFilled(List<TextEditingController> ctrls) =>
+      ctrls.take(AppConstants.playersPerTeam).every((c) => c.text.trim().isNotEmpty);
+
   bool _stepAValid() =>
       _teamANameCtrl.text.trim().isNotEmpty &&
-      _filledCount(_teamAPlayerCtrls) == AppConstants.playersPerTeam;
+      _startersFilled(_teamAPlayerCtrls);
 
   bool _stepBValid() =>
       _teamBNameCtrl.text.trim().isNotEmpty &&
-      _filledCount(_teamBPlayerCtrls) == AppConstants.playersPerTeam;
+      _startersFilled(_teamBPlayerCtrls);
 
   /// Fill all fields from a saved [TeamEntity] and record its source ID.
   void _applyTeam(
@@ -98,7 +101,7 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
     bool isTeamA,
   ) {
     nameCtrl.text = team.name;
-    for (int i = 0; i < AppConstants.playersPerTeam && i < team.players.length; i++) {
+    for (int i = 0; i < AppConstants.squadSize && i < team.players.length; i++) {
       playerCtrls[i].text = team.players[i].name;
       playerUids[i] = team.players[i].uid;
     }
@@ -121,7 +124,7 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
     if (!_stepAValid()) {
       _showSnack(_teamANameCtrl.text.trim().isEmpty
           ? 'Enter a name for Team A'
-          : 'Fill in all ${AppConstants.playersPerTeam} player names for Team A');
+          : 'Fill in all ${AppConstants.playersPerTeam} starter names for Team A');
       return;
     }
     setState(() => _step = 1);
@@ -132,7 +135,7 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
     if (!_stepBValid()) {
       _showSnack(_teamBNameCtrl.text.trim().isEmpty
           ? 'Enter a name for Team B'
-          : 'Fill in all ${AppConstants.playersPerTeam} player names for Team B');
+          : 'Fill in all ${AppConstants.playersPerTeam} starter names for Team B');
       return;
     }
     final user = ref.read(currentUserProvider);
@@ -140,19 +143,26 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
 
     setState(() => _creating = true);
     try {
+      List<Player> buildSquad(List<TextEditingController> ctrls) {
+        final result = <Player>[];
+        for (int i = 0; i < ctrls.length; i++) {
+          final name = ctrls[i].text.trim();
+          if (i < AppConstants.playersPerTeam || name.isNotEmpty) {
+            result.add(Player(name: name));
+          }
+        }
+        return result;
+      }
+
       final match = await ref.read(matchRepositoryProvider).createMatch(
         createdBy: user.uid,
         teamA: Team(
           name: _teamANameCtrl.text.trim(),
-          players: _teamAPlayerCtrls
-              .map((c) => Player(name: c.text.trim()))
-              .toList(),
+          players: buildSquad(_teamAPlayerCtrls),
         ),
         teamB: Team(
           name: _teamBNameCtrl.text.trim(),
-          players: _teamBPlayerCtrls
-              .map((c) => Player(name: c.text.trim()))
-              .toList(),
+          players: buildSquad(_teamBPlayerCtrls),
         ),
         teamAId: _teamASourceId,
         teamBId: _teamBSourceId,
@@ -345,8 +355,12 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
               child: Column(
                 children: [
                   _PlayerProgress(
-                    filled: _filledCount(
-                        isTeamA ? _teamAPlayerCtrls : _teamBPlayerCtrls),
+                    filled: _startersFilled(isTeamA ? _teamAPlayerCtrls : _teamBPlayerCtrls)
+                        ? AppConstants.playersPerTeam
+                        : _filledCount(
+                            (isTeamA ? _teamAPlayerCtrls : _teamBPlayerCtrls)
+                                .take(AppConstants.playersPerTeam)
+                                .toList()),
                     total: AppConstants.playersPerTeam,
                   ),
                   const SizedBox(height: 12),
@@ -435,19 +449,22 @@ class _TeamForm extends StatelessWidget {
             const Icon(Icons.group_rounded,
                 size: 15, color: Color(0xFF6B7B6B)),
             const SizedBox(width: 6),
-            Text(
-              'Players (${AppConstants.playersPerTeam} required)  ·  tap 👤 to pick',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF6B7B6B),
+            Expanded(
+              child: Text(
+                'Players · 7 starters, 2 subs · tap 👤 to pick',
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF6B7B6B),
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 10),
 
-        // ── Player rows ────────────────────────────────────
+        // ── Starter rows (0–6) ─────────────────────────────
         ...List.generate(AppConstants.playersPerTeam, (i) {
           return _PlayerRow(
             index: i,
@@ -458,7 +475,50 @@ class _TeamForm extends StatelessWidget {
                 ? () => onClearPlayer(i)
                 : null,
             onChanged: (_) => onChanged(),
-            isLast: i == AppConstants.playersPerTeam - 1,
+            isLast: false,
+          );
+        }),
+
+        // ── Substitute section ─────────────────────────────
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Container(
+              width: 3,
+              height: 14,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE8A020),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Text(
+              'Substitutes (optional)',
+              style: TextStyle(
+                fontSize: 12,
+                color: Color(0xFFE8A020),
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.3,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+
+        // ── Substitute rows (7–8) ──────────────────────────
+        ...List.generate(AppConstants.squadSize - AppConstants.playersPerTeam, (j) {
+          final i = AppConstants.playersPerTeam + j;
+          return _PlayerRow(
+            index: i,
+            controller: playerCtrls[i],
+            linkedUid: playerUids[i],
+            isSubstitute: true,
+            onPickTap: () => onPickPlayer(i),
+            onClear: playerCtrls[i].text.isNotEmpty
+                ? () => onClearPlayer(i)
+                : null,
+            onChanged: (_) => onChanged(),
+            isLast: j == AppConstants.squadSize - AppConstants.playersPerTeam - 1,
           );
         }),
       ],
@@ -645,6 +705,7 @@ class _PlayerRow extends StatefulWidget {
     required this.onChanged,
     this.onClear,
     this.isLast = false,
+    this.isSubstitute = false,
   });
 
   final int index;
@@ -654,6 +715,7 @@ class _PlayerRow extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback? onClear;
   final bool isLast;
+  final bool isSubstitute;
 
   @override
   State<_PlayerRow> createState() => _PlayerRowState();
@@ -703,6 +765,7 @@ class _PlayerRowState extends State<_PlayerRow> {
         ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // Number badge
           AnimatedContainer(
@@ -711,19 +774,30 @@ class _PlayerRowState extends State<_PlayerRow> {
             height: 28,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: _filled
-                  ? AppTheme.primary
-                  : const Color(0xFFDDE8DD),
+              color: widget.isSubstitute
+                  ? (_filled ? const Color(0xFFE8A020) : const Color(0xFFF5E8CC))
+                  : _filled
+                      ? AppTheme.primary
+                      : const Color(0xFFDDE8DD),
             ),
             child: Center(
-              child: Text(
-                '${widget.index + 1}',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: _filled ? Colors.white : const Color(0xFF9EAD9E),
-                ),
-              ),
+              child: widget.isSubstitute
+                  ? Text(
+                      'S${widget.index - AppConstants.playersPerTeam + 1}',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: _filled ? Colors.white : const Color(0xFFBCA060),
+                      ),
+                    )
+                  : Text(
+                      '${widget.index + 1}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: _filled ? Colors.white : const Color(0xFF9EAD9E),
+                      ),
+                    ),
             ),
           ),
           const SizedBox(width: 10),
@@ -738,8 +812,11 @@ class _PlayerRowState extends State<_PlayerRow> {
                 : TextField(
                     controller: widget.controller,
                     focusNode: _focus,
+                    textAlignVertical: TextAlignVertical.center,
                     decoration: InputDecoration(
-                      hintText: 'Player ${widget.index + 1}',
+                      hintText: widget.isSubstitute
+                          ? 'Sub ${widget.index - AppConstants.playersPerTeam + 1} (optional)'
+                          : 'Player ${widget.index + 1}',
                       hintStyle: const TextStyle(
                           color: Color(0xFFB0C0B0), fontSize: 13),
                       border: InputBorder.none,

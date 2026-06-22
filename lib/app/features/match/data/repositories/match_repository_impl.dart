@@ -2,11 +2,13 @@ import 'package:uuid/uuid.dart';
 
 import '../../domain/entities/ball_event.dart';
 import '../../domain/entities/match_entity.dart';
+import '../../domain/entities/player.dart';
 import '../../domain/entities/team.dart';
 import '../../domain/repositories/match_repository.dart';
 import '../data_sources/match_remote_data_source.dart';
 import '../models/ball_event_model.dart';
 import '../models/match_model.dart';
+import '../models/player_model.dart';
 import '../models/team_model.dart';
 
 class MatchRepositoryImpl implements MatchRepository {
@@ -22,6 +24,8 @@ class MatchRepositoryImpl implements MatchRepository {
     required Team teamB,
     String? teamAId,
     String? teamBId,
+    String? tournamentId,
+    String? fixtureId,
   }) async {
     final id = _uuid.v4();
     final model = MatchModel(
@@ -33,6 +37,8 @@ class MatchRepositoryImpl implements MatchRepository {
       createdAt: DateTime.now(),
       teamAId: teamAId,
       teamBId: teamBId,
+      tournamentId: tournamentId,
+      fixtureId: fixtureId,
     );
     await _dataSource.createMatch(model);
     return model.toEntity();
@@ -43,8 +49,16 @@ class MatchRepositoryImpl implements MatchRepository {
     required String matchId,
     required String tossWinnerTeamId,
     required bool shootFirst,
+    List<Player>? teamAPlayers,
+    List<Player>? teamBPlayers,
   }) =>
-      _dataSource.setToss(matchId, tossWinnerTeamId, shootFirst);
+      _dataSource.setToss(
+        matchId,
+        tossWinnerTeamId,
+        shootFirst,
+        teamAPlayers: teamAPlayers?.map(PlayerModel.fromEntity).toList(),
+        teamBPlayers: teamBPlayers?.map(PlayerModel.fromEntity).toList(),
+      );
 
   @override
   Future<String> recordBall({

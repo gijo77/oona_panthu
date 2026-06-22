@@ -28,7 +28,7 @@ class LiveScoringPage extends ConsumerWidget {
         }
         if (match.status.value == MatchStatusEnum.completed) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (context.mounted) context.go('/match/$matchId/detail');
+            if (context.mounted) context.pushReplacement('/match/$matchId/detail');
           });
           return const Scaffold(
               body: Center(child: CircularProgressIndicator()));
@@ -77,6 +77,11 @@ class _ScorerBody extends ConsumerWidget {
                 padding:
                     const EdgeInsets.fromLTRB(16, 16, 16, 8),
                 children: [
+                  // Toss not completed yet — guide the user instead of showing
+                  // an empty body.
+                  if (battingTeam == null)
+                    _TossPendingCard(matchId: matchId),
+
                   // Current striker card
                   if (battingTeam != null) ...[
                     _StrikerCard(match: match, battingTeamName: battingTeam.name),
@@ -84,23 +89,43 @@ class _ScorerBody extends ConsumerWidget {
                     // All players
                     _SectionHeader(label: 'All Players — ${battingTeam.name}'),
                     const SizedBox(height: 8),
-                    ...battingTeam.players.asMap().entries.map((e) {
-                      final idx = e.key;
-                      final player = e.value;
-                      final isOut = idx < match.currentStrikerIndex ||
-                          (match.defendedCountByPlayerIndex[idx] ?? 0) >=
-                              AppConstants.defendedCountForOut;
-                      final isStriker = match.currentStrikerIndex == idx;
-                      final totalConsecutive =
-                          match.totalConsecutiveByPlayerIndex[idx] ?? 0;
-                      return _PlayerRow(
-                        playerName: player.name,
-                        playerNumber: idx + 1,
-                        isStriker: isStriker,
-                        isOut: isOut,
-                        totalConsecutive: totalConsecutive,
-                      );
-                    }),
+                    if (battingTeam.players.isEmpty)
+                      // Match was created without a player roster (e.g. from
+                      // tournament fixture before roster linking was added).
+                      // Show numbered placeholders so scoring still works.
+                      ...List.generate(AppConstants.playersPerTeam, (idx) {
+                        final isOut = idx < match.currentStrikerIndex ||
+                            (match.defendedCountByPlayerIndex[idx] ?? 0) >=
+                                AppConstants.defendedCountForOut;
+                        final isStriker = match.currentStrikerIndex == idx;
+                        final totalConsecutive =
+                            match.totalConsecutiveByPlayerIndex[idx] ?? 0;
+                        return _PlayerRow(
+                          playerName: 'Player ${idx + 1}',
+                          playerNumber: idx + 1,
+                          isStriker: isStriker,
+                          isOut: isOut,
+                          totalConsecutive: totalConsecutive,
+                        );
+                      })
+                    else
+                      ...battingTeam.players.asMap().entries.map((e) {
+                        final idx = e.key;
+                        final player = e.value;
+                        final isOut = idx < match.currentStrikerIndex ||
+                            (match.defendedCountByPlayerIndex[idx] ?? 0) >=
+                                AppConstants.defendedCountForOut;
+                        final isStriker = match.currentStrikerIndex == idx;
+                        final totalConsecutive =
+                            match.totalConsecutiveByPlayerIndex[idx] ?? 0;
+                        return _PlayerRow(
+                          playerName: player.name,
+                          playerNumber: idx + 1,
+                          isStriker: isStriker,
+                          isOut: isOut,
+                          totalConsecutive: totalConsecutive,
+                        );
+                      }),
                   ],
 
                   // Error
@@ -156,6 +181,77 @@ class _ScorerBody extends ConsumerWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ── Toss-pending state ───────────────────────────────────────────────────
+
+/// Shown in the scorer body when the match has no batting team yet, i.e. the
+/// toss has not been completed. Guides the user to the toss page instead of
+/// leaving a blank screen.
+class _TossPendingCard extends StatelessWidget {
+  const _TossPendingCard({required this.matchId});
+  final String matchId;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: 32),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFDDE8DD)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color(0xFFF0F7F0),
+            ),
+            child: const Icon(Icons.casino_rounded,
+                color: AppTheme.primary, size: 32),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Toss not done yet',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF1A2E1A),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Complete the toss to choose who shoots first and start scoring.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: Color(0xFF6B7B6B),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () => context.pushReplacement('/match/$matchId/toss'),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+              label: const Text('Go to Toss'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.primary,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1001,15 +1097,11 @@ class _UndoButtonState extends State<_UndoButton>
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final disabled = widget.loading;
-    return Listener(
-      onPointerDown: disabled ? null : (_) => _pressCtrl.forward(),
-      onPointerUp: disabled
-          ? null
-          : (_) {
-              _pressCtrl.reverse();
-              widget.onTap();
-            },
-      onPointerCancel: (_) => _pressCtrl.reverse(),
+    return GestureDetector(
+      onTap: disabled ? null : widget.onTap,
+      onTapDown: disabled ? null : (_) => _pressCtrl.forward(),
+      onTapUp: disabled ? null : (_) => _pressCtrl.reverse(),
+      onTapCancel: () => _pressCtrl.reverse(),
       child: AnimatedBuilder(
         animation: _pressCtrl,
         builder: (context, child) => Transform.scale(
@@ -1104,15 +1196,11 @@ class _BigButtonState extends State<_BigButton>
   @override
   Widget build(BuildContext context) {
     final loading = widget.loading;
-    return Listener(
-      onPointerDown: loading ? null : (_) => _pressCtrl.forward(),
-      onPointerUp: loading
-          ? null
-          : (_) {
-              _pressCtrl.reverse();
-              widget.onTap();
-            },
-      onPointerCancel: (_) => _pressCtrl.reverse(),
+    return GestureDetector(
+      onTap: loading ? null : widget.onTap,
+      onTapDown: loading ? null : (_) => _pressCtrl.forward(),
+      onTapUp: loading ? null : (_) => _pressCtrl.reverse(),
+      onTapCancel: () => _pressCtrl.reverse(),
       child: AnimatedBuilder(
         animation: _pressCtrl,
         builder: (context, child) => Transform.scale(

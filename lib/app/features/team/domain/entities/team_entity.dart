@@ -32,7 +32,7 @@ class TeamEntity extends Equatable {
   final String id;
   final String name;
 
-  /// Always exactly 7 entries
+  /// 7–9 entries: first 7 are starters, last 1–2 are optional substitutes
   final List<TeamPlayer> players;
 
   /// Index into [players] who is the captain
