@@ -47,14 +47,11 @@ void main() {
     expect(m.consecutiveNotDefendedByPlayerIndex[0], 0);
   });
 
-  test('2nd defended ball marks player out', () {
+  test('1 defended ball marks player out (defendedCountForOut = 1)', () {
     var m = match;
-    final r1 = applyBall(m, const BallOutcome(BallOutcomeType.defended));
-    m = r1.match;
-    expect(m.currentStrikerIndex, 0);
-    final r2 = applyBall(m, const BallOutcome(BallOutcomeType.defended));
-    m = r2.match;
-    expect(r2.event.out, true);
+    final r = applyBall(m, const BallOutcome(BallOutcomeType.defended));
+    m = r.match;
+    expect(r.event.out, true);
     expect(m.currentStrikerIndex, 1);
     expect(m.outsCount, 1);
   });

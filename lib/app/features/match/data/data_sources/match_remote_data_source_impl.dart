@@ -131,6 +131,11 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
   }
 
   @override
+  Future<void> setPublic(String matchId, bool value) async {
+    await _matches.doc(matchId).update({'public': value});
+  }
+
+  @override
   Future<void> pauseMatch(String matchId) async {
     await _matches.doc(matchId).update({'status': 'paused'});
   }

@@ -10,6 +10,7 @@ import '../../../team/presentation/widgets/quick_create_team_sheet.dart';
 import '../../domain/bracket/bracket_plan.dart';
 import '../../domain/entities/tournament_entity.dart';
 import '../../infra/providers/tournament_providers.dart';
+import '../widgets/series_settings_card.dart';
 
 const _minTeamSelection = 8;
 const _maxTeamSelection = 32;
@@ -28,6 +29,9 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
   TournamentFormat _format = TournamentFormat.knockout;
   final Set<String> _selectedTeamIds = {};
   int _prizeCount = 1;
+  bool _seriesEnabled = false;
+  int _seriesLength = 3;
+  bool _cleanSweep = false;
   DateTime? _startDate;
   bool _creating = false;
 
@@ -90,6 +94,9 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               status: TournamentStatus.open,
               teamIds: _selectedTeamIds.toList(),
               prizeCount: _prizeCount,
+              seriesEnabled: _seriesEnabled,
+              seriesLength: _seriesEnabled ? _seriesLength : 1,
+              cleanSweepRule: _cleanSweep,
               startDate: _startDate,
             ),
           );
@@ -306,6 +313,21 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                             ),
                           ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Match series + rules
+                  _FormCard(
+                    child: SeriesSettingsCard(
+                      seriesEnabled: _seriesEnabled,
+                      seriesLength: _seriesLength,
+                      cleanSweep: _cleanSweep,
+                      onSeriesToggle: (v) =>
+                          setState(() => _seriesEnabled = v),
+                      onLengthChanged: (v) =>
+                          setState(() => _seriesLength = v),
+                      onSweepToggle: (v) => setState(() => _cleanSweep = v),
                     ),
                   ),
                   const SizedBox(height: 16),

@@ -14,6 +14,9 @@ class TournamentEntity extends Equatable {
     required this.teamIds,
     this.teamNames = const [],
     this.prizeCount = 1,
+    this.seriesEnabled = false,
+    this.seriesLength = 1,
+    this.cleanSweepRule = false,
     this.finalRanking,
     this.startDate,
     this.createdAt,
@@ -37,6 +40,21 @@ class TournamentEntity extends Equatable {
   /// Knockout with `prizeCount >= 3` adds a 3rd-place playoff between semi-final losers.
   final int prizeCount;
 
+  /// When true, each fixture is a best-of-[seriesLength] series (first to
+  /// ⌈N/2⌉ game-wins advances). When false, one game decides the fixture.
+  final bool seriesEnabled;
+
+  /// Number of games in a series (3/5/7). 1 = single game (default).
+  final int seriesLength;
+
+  /// When true, matches use the clean-sweep rematch rule: if the first shooter
+  /// reaches the target before the opponent has batted, the opponent gets one
+  /// innings to chase a tie (tie → rematch, else sweeper wins).
+  final bool cleanSweepRule;
+
+  /// Games a team must win to take a best-of series. 1 when series is off.
+  int get gamesToWinSeries => seriesEnabled ? seriesLength ~/ 2 + 1 : 1;
+
   /// Final finishing order, length == [prizeCount] when completed. `null` while active.
   /// Index 0 = Winner, 1 = Runner-up, 2 = Third, 3 = Fourth.
   final List<String>? finalRanking;
@@ -53,6 +71,9 @@ class TournamentEntity extends Equatable {
     List<String>? teamIds,
     List<String>? teamNames,
     int? prizeCount,
+    bool? seriesEnabled,
+    int? seriesLength,
+    bool? cleanSweepRule,
     List<String>? finalRanking,
     DateTime? startDate,
     DateTime? createdAt,
@@ -66,6 +87,9 @@ class TournamentEntity extends Equatable {
       teamIds: teamIds ?? this.teamIds,
       teamNames: teamNames ?? this.teamNames,
       prizeCount: prizeCount ?? this.prizeCount,
+      seriesEnabled: seriesEnabled ?? this.seriesEnabled,
+      seriesLength: seriesLength ?? this.seriesLength,
+      cleanSweepRule: cleanSweepRule ?? this.cleanSweepRule,
       finalRanking: finalRanking ?? this.finalRanking,
       startDate: startDate ?? this.startDate,
       createdAt: createdAt ?? this.createdAt,
@@ -82,6 +106,9 @@ class TournamentEntity extends Equatable {
         teamIds,
         teamNames,
         prizeCount,
+        seriesEnabled,
+        seriesLength,
+        cleanSweepRule,
         finalRanking,
         startDate,
         createdAt,

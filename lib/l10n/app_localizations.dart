@@ -430,6 +430,48 @@ abstract class AppLocalizations {
   /// **'Innings {number}'**
   String innings(int number);
 
+  /// No description provided for @pointName1.
+  ///
+  /// In en, this message translates to:
+  /// **'Ootrai'**
+  String get pointName1;
+
+  /// No description provided for @pointName2.
+  ///
+  /// In en, this message translates to:
+  /// **'Irattai'**
+  String get pointName2;
+
+  /// No description provided for @pointName3.
+  ///
+  /// In en, this message translates to:
+  /// **'Murukki'**
+  String get pointName3;
+
+  /// No description provided for @pointName4.
+  ///
+  /// In en, this message translates to:
+  /// **'Thalam'**
+  String get pointName4;
+
+  /// No description provided for @pointName5.
+  ///
+  /// In en, this message translates to:
+  /// **'Kaavadi'**
+  String get pointName5;
+
+  /// No description provided for @pointName6.
+  ///
+  /// In en, this message translates to:
+  /// **'Oottam'**
+  String get pointName6;
+
+  /// No description provided for @pointName7.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattam'**
+  String get pointName7;
+
   /// No description provided for @outsCount.
   ///
   /// In en, this message translates to:

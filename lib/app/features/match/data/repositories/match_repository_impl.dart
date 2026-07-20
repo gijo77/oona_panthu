@@ -26,6 +26,7 @@ class MatchRepositoryImpl implements MatchRepository {
     String? teamBId,
     String? tournamentId,
     String? fixtureId,
+    bool cleanSweepRuleEnabled = false,
   }) async {
     final id = _uuid.v4();
     final model = MatchModel(
@@ -39,6 +40,7 @@ class MatchRepositoryImpl implements MatchRepository {
       teamBId: teamBId,
       tournamentId: tournamentId,
       fixtureId: fixtureId,
+      cleanSweepRuleEnabled: cleanSweepRuleEnabled,
     );
     await _dataSource.createMatch(model);
     return model.toEntity();
@@ -111,4 +113,8 @@ class MatchRepositoryImpl implements MatchRepository {
 
   @override
   Future<void> resumeMatch(String matchId) => _dataSource.resumeMatch(matchId);
+
+  @override
+  Future<void> setMatchPublic(String matchId) =>
+      _dataSource.setPublic(matchId, true);
 }

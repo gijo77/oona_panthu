@@ -58,12 +58,100 @@ ApplyBallResult applyBall(MatchEntity current, BallOutcome outcome) {
     nextStrikerIdx = strikerIdx + 1;
   }
 
+  final target = AppConstants.pointsToWin;
+
+  // The event describing this ball, reused by every outcome below.
+  final ballEvent = BallEvent(
+    strikerPlayerIndex: strikerIdx,
+    outcomeNotDefended: isNotDefended,
+    teamPointAwarded: teamPointAwarded,
+    out: out,
+    timestamp: DateTime.now(),
+    innings: current.innings,
+  );
+
+  // ── Clean-sweep chase in progress ─────────────────────────────────────
+  // The sweeper already holds the target; only the chasing (batting) team's
+  // progress matters. Reaching the target = tie (rematch); getting all out
+  // short of it = sweeper wins. (Only reachable when the rule is enabled.)
+  if (current.sweepClinchedTeamId != null) {
+    final chaserScore = battingId == 'teamA' ? teamAScore : teamBScore;
+
+    if (chaserScore >= target) {
+      return ApplyBallResult(
+        match: current.copyWith(
+          status: const MatchStatus(MatchStatusEnum.completed),
+          teamAScore: teamAScore,
+          teamBScore: teamBScore,
+          currentStrikerIndex: nextStrikerIdx,
+          outsCount: outsCount,
+          consecutiveNotDefendedByPlayerIndex: consecutive,
+          totalConsecutiveByPlayerIndex: totalConsecutive,
+          isTie: true,
+        ),
+        event: ballEvent,
+      );
+    }
+    if (out && outsCount >= AppConstants.playersPerTeam) {
+      return ApplyBallResult(
+        match: current.copyWith(
+          status: const MatchStatus(MatchStatusEnum.completed),
+          teamAScore: teamAScore,
+          teamBScore: teamBScore,
+          currentStrikerIndex: nextStrikerIdx,
+          outsCount: outsCount,
+          consecutiveNotDefendedByPlayerIndex: consecutive,
+          totalConsecutiveByPlayerIndex: totalConsecutive,
+          winnerTeamId: current.sweepClinchedTeamId,
+        ),
+        event: ballEvent,
+      );
+    }
+    // Chase continues — sweepClinchedTeamId is preserved by copyWith.
+    return ApplyBallResult(
+      match: current.copyWith(
+        teamAScore: teamAScore,
+        teamBScore: teamBScore,
+        currentStrikerIndex: nextStrikerIdx,
+        outsCount: outsCount,
+        consecutiveNotDefendedByPlayerIndex: consecutive,
+        defendedCountByPlayerIndex: current.defendedCountByPlayerIndex,
+        totalConsecutiveByPlayerIndex: totalConsecutive,
+      ),
+      event: ballEvent,
+    );
+  }
+
   // ── Check for winner ──────────────────────────────────────────────────
   String? winnerTeamId = current.winnerTeamId;
-  if (teamAScore >= AppConstants.pointsToWin) winnerTeamId = 'teamA';
-  if (teamBScore >= AppConstants.pointsToWin) winnerTeamId = 'teamB';
+  if (teamAScore >= target) winnerTeamId = 'teamA';
+  if (teamBScore >= target) winnerTeamId = 'teamB';
 
   if (winnerTeamId != null) {
+    // Clean-sweep rule: the first-innings shooter reached the target before the
+    // opponent had batted. Defer the win and give the opponent one innings to
+    // chase a tie instead of ending the game outright.
+    if (current.cleanSweepRuleEnabled && current.innings == 1) {
+      return ApplyBallResult(
+        match: current.copyWith(
+          status: const MatchStatus(MatchStatusEnum.innings2),
+          innings: current.innings + 1,
+          battingTeamId: defendingId,
+          defendingTeamId: battingId,
+          teamAScore: teamAScore,
+          teamBScore: teamBScore,
+          currentStrikerIndex: 0,
+          outsCount: 0,
+          consecutiveNotDefendedByPlayerIndex: {},
+          defendedCountByPlayerIndex: {},
+          totalConsecutiveByPlayerIndex: {},
+          winnerTeamId: null,
+          sweepClinchedTeamId: winnerTeamId,
+        ),
+        event: ballEvent,
+      );
+    }
+
     // Team reached the target — game over.
     return ApplyBallResult(
       match: current.copyWith(
@@ -76,14 +164,7 @@ ApplyBallResult applyBall(MatchEntity current, BallOutcome outcome) {
         totalConsecutiveByPlayerIndex: totalConsecutive,
         winnerTeamId: winnerTeamId,
       ),
-      event: BallEvent(
-        strikerPlayerIndex: strikerIdx,
-        outcomeNotDefended: isNotDefended,
-        teamPointAwarded: teamPointAwarded,
-        out: out,
-        timestamp: DateTime.now(),
-        innings: current.innings,
-      ),
+      event: ballEvent,
     );
   }
 
@@ -110,14 +191,7 @@ ApplyBallResult applyBall(MatchEntity current, BallOutcome outcome) {
         totalConsecutiveByPlayerIndex: {},
         winnerTeamId: null,
       ),
-      event: BallEvent(
-        strikerPlayerIndex: strikerIdx,
-        outcomeNotDefended: false,
-        teamPointAwarded: false,
-        out: true,
-        timestamp: DateTime.now(),
-        innings: current.innings,
-      ),
+      event: ballEvent,
     );
   }
 
@@ -132,13 +206,6 @@ ApplyBallResult applyBall(MatchEntity current, BallOutcome outcome) {
       defendedCountByPlayerIndex: current.defendedCountByPlayerIndex,
       totalConsecutiveByPlayerIndex: totalConsecutive,
     ),
-    event: BallEvent(
-      strikerPlayerIndex: strikerIdx,
-      outcomeNotDefended: isNotDefended,
-      teamPointAwarded: teamPointAwarded,
-      out: out,
-      timestamp: DateTime.now(),
-      innings: current.innings,
-    ),
+    event: ballEvent,
   );
 }

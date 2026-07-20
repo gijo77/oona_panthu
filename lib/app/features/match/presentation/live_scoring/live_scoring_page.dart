@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -41,6 +42,44 @@ class LiveScoringPage extends ConsumerWidget {
   }
 }
 
+/// Explains why a clean-sweep game hasn't ended: the sweeper holds the target,
+/// and the chasing team gets one innings to match it (tie → rematch).
+class _SweepChaseBanner extends StatelessWidget {
+  const _SweepChaseBanner({
+    required this.sweeperName,
+    required this.chaserName,
+    required this.target,
+  });
+  final String sweeperName;
+  final String chaserName;
+  final int target;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFFB7791F),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+      child: Row(
+        children: [
+          const Icon(Icons.bolt_rounded, color: Colors.white, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Clean sweep by $sweeperName! $chaserName needs $target to force a rematch, else $sweeperName wins.',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ── Main scorer body ────────────────────────────────────────────────────
 
 class _ScorerBody extends ConsumerWidget {
@@ -70,6 +109,15 @@ class _ScorerBody extends ConsumerWidget {
           children: [
             // ── Scoreboard header ───────────────────────────────────
             _ScoreboardHeader(match: match, matchId: matchId, ctrl: ctrl),
+
+            // ── Clean-sweep chase banner ────────────────────────────
+            if (match.sweepClinchedTeamId != null && battingTeam != null)
+              _SweepChaseBanner(
+                sweeperName:
+                    match.teamAOrB(match.sweepClinchedTeamId!).name,
+                chaserName: battingTeam.name,
+                target: match.pointsToWin,
+              ),
 
             // ── Scrollable content ──────────────────────────────────
             Expanded(
@@ -383,6 +431,25 @@ class _ScoreboardHeader extends StatelessWidget {
   final String matchId;
   final LiveScoringNotifier ctrl;
 
+  Future<void> _shareLiveLink(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    // iOS requires an anchor rect for the share sheet; compute it before await.
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = (box != null && box.hasSize)
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    try {
+      final url = await ctrl.shareLiveLink();
+      await Share.share(
+        'Watch ${match.teamA.name} vs ${match.teamB.name} live:\n$url',
+        subject: 'Live score',
+        sharePositionOrigin: origin,
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Could not share: $e')));
+    }
+  }
+
   Widget _buildPauseMenu(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final isPaused = match.status.value == MatchStatusEnum.paused;
@@ -393,8 +460,17 @@ class _ScoreboardHeader extends StatelessWidget {
       onSelected: (val) {
         if (val == 'pause') ctrl.pauseMatch();
         if (val == 'resume') ctrl.resumeMatch();
+        if (val == 'share') _shareLiveLink(context);
       },
       itemBuilder: (_) => [
+        const PopupMenuItem(
+          value: 'share',
+          child: Row(children: [
+            Icon(Icons.public_rounded, size: 18, color: Color(0xFF2D3D2D)),
+            SizedBox(width: 8),
+            Text('Share live link'),
+          ]),
+        ),
         if (!isPaused)
           PopupMenuItem(
             value: 'pause',

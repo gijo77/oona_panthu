@@ -10,6 +10,9 @@ class TournamentModel {
     required this.teamIds,
     this.teamNames = const [],
     this.prizeCount = 1,
+    this.seriesEnabled = false,
+    this.seriesLength = 1,
+    this.cleanSweepRule = false,
     this.finalRanking,
     this.startDate,
     this.createdAt,
@@ -23,6 +26,9 @@ class TournamentModel {
   final List<String> teamIds;
   final List<String> teamNames;
   final int prizeCount;
+  final bool seriesEnabled;
+  final int seriesLength;
+  final bool cleanSweepRule;
   final List<String>? finalRanking;
   final DateTime? startDate;
   final DateTime? createdAt;
@@ -84,6 +90,9 @@ class TournamentModel {
       teamIds: rawTeams.map((e) => e as String).toList(),
       teamNames: rawNames.map((e) => e as String).toList(),
       prizeCount: (json['prizeCount'] as num?)?.toInt() ?? 1,
+      seriesEnabled: json['seriesEnabled'] as bool? ?? false,
+      seriesLength: (json['seriesLength'] as num?)?.toInt() ?? 1,
+      cleanSweepRule: json['cleanSweepRule'] as bool? ?? false,
       finalRanking: rawRanking?.map((e) => e as String).toList(),
       startDate: json['startDate'] != null
           ? DateTime.tryParse(json['startDate'] as String)
@@ -103,6 +112,9 @@ class TournamentModel {
         'teamIds': teamIds,
         if (teamNames.isNotEmpty) 'teamNames': teamNames,
         'prizeCount': prizeCount,
+        if (seriesEnabled) 'seriesEnabled': seriesEnabled,
+        if (seriesLength != 1) 'seriesLength': seriesLength,
+        if (cleanSweepRule) 'cleanSweepRule': cleanSweepRule,
         if (finalRanking != null) 'finalRanking': finalRanking,
         if (startDate != null) 'startDate': startDate!.toIso8601String(),
         if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
@@ -117,6 +129,9 @@ class TournamentModel {
         teamIds: teamIds,
         teamNames: teamNames,
         prizeCount: prizeCount,
+        seriesEnabled: seriesEnabled,
+        seriesLength: seriesLength,
+        cleanSweepRule: cleanSweepRule,
         finalRanking: finalRanking,
         startDate: startDate,
         createdAt: createdAt,
@@ -131,6 +146,9 @@ class TournamentModel {
         teamIds: e.teamIds,
         teamNames: e.teamNames,
         prizeCount: e.prizeCount,
+        seriesEnabled: e.seriesEnabled,
+        seriesLength: e.seriesLength,
+        cleanSweepRule: e.cleanSweepRule,
         finalRanking: e.finalRanking,
         startDate: e.startDate,
         createdAt: e.createdAt,

@@ -27,6 +27,9 @@ class MatchModel {
     this.teamBId,
     this.tournamentId,
     this.fixtureId,
+    this.cleanSweepRuleEnabled = false,
+    this.sweepClinchedTeamId,
+    this.isTie = false,
   });
   final String id;
   final String createdBy;
@@ -51,6 +54,9 @@ class MatchModel {
   final String? teamBId;
   final String? tournamentId;
   final String? fixtureId;
+  final bool cleanSweepRuleEnabled;
+  final String? sweepClinchedTeamId;
+  final bool isTie;
 
   static MatchStatusEnum _statusFromString(String s) {
     switch (s) {
@@ -117,6 +123,9 @@ class MatchModel {
       teamBId: json['teamBId'] as String?,
       tournamentId: json['tournamentId'] as String?,
       fixtureId: json['fixtureId'] as String?,
+      cleanSweepRuleEnabled: json['cleanSweepRuleEnabled'] as bool? ?? false,
+      sweepClinchedTeamId: json['sweepClinchedTeamId'] as String?,
+      isTie: json['isTie'] as bool? ?? false,
     );
   }
 
@@ -145,6 +154,10 @@ class MatchModel {
       if (teamBId != null) 'teamBId': teamBId,
       if (tournamentId != null) 'tournamentId': tournamentId,
       if (fixtureId != null) 'fixtureId': fixtureId,
+      if (cleanSweepRuleEnabled) 'cleanSweepRuleEnabled': cleanSweepRuleEnabled,
+      if (sweepClinchedTeamId != null)
+        'sweepClinchedTeamId': sweepClinchedTeamId,
+      if (isTie) 'isTie': isTie,
     };
   }
 
@@ -176,6 +189,9 @@ class MatchModel {
       teamBId: teamBId,
       tournamentId: tournamentId,
       fixtureId: fixtureId,
+      cleanSweepRuleEnabled: cleanSweepRuleEnabled,
+      sweepClinchedTeamId: sweepClinchedTeamId,
+      isTie: isTie,
     );
   }
 
@@ -207,6 +223,9 @@ class MatchModel {
       teamBId: e.teamBId,
       tournamentId: e.tournamentId,
       fixtureId: e.fixtureId,
+      cleanSweepRuleEnabled: e.cleanSweepRuleEnabled,
+      sweepClinchedTeamId: e.sweepClinchedTeamId,
+      isTie: e.isTie,
     );
   }
 }

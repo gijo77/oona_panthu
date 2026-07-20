@@ -29,6 +29,9 @@ class FixtureEntity extends Equatable {
     this.scheduledAt,
     this.venue,
     this.notes,
+    this.gamesWonA = 0,
+    this.gamesWonB = 0,
+    this.gameMatchIds = const [],
   });
 
   final String id;
@@ -64,11 +67,22 @@ class FixtureEntity extends Equatable {
   final String? loserNextFixtureId;
   final FixtureSide? loserNextSide;
 
+  /// The currently-active game for this fixture (in progress or awaiting toss).
+  /// Cleared to null between games of a series. For single-game fixtures it is
+  /// the one and only match.
   final String? matchId;
   final bool completed;
   final String? winnerTeamName;
   final int? teamAScore;
   final int? teamBScore;
+
+  /// Best-of series tally: games won by each slot. Both 0 for single-game
+  /// fixtures (which use [completed] + [winnerTeamName] directly).
+  final int gamesWonA;
+  final int gamesWonB;
+
+  /// Match ids of every game played in this series, in order (history).
+  final List<String> gameMatchIds;
 
   /// When this match is scheduled to be played. Used by the bracket-schedule
   /// view to print a date/time next to each pairing. Null = unscheduled.
@@ -102,7 +116,7 @@ class FixtureEntity extends Equatable {
     FixtureSide? winnerNextSide,
     String? loserNextFixtureId,
     FixtureSide? loserNextSide,
-    String? matchId,
+    Object? matchId = _sentinel,
     bool? completed,
     String? winnerTeamName,
     int? teamAScore,
@@ -110,6 +124,9 @@ class FixtureEntity extends Equatable {
     Object? scheduledAt = _sentinel,
     Object? venue = _sentinel,
     Object? notes = _sentinel,
+    int? gamesWonA,
+    int? gamesWonB,
+    List<String>? gameMatchIds,
   }) {
     return FixtureEntity(
       id: id ?? this.id,
@@ -125,7 +142,7 @@ class FixtureEntity extends Equatable {
       winnerNextSide: winnerNextSide ?? this.winnerNextSide,
       loserNextFixtureId: loserNextFixtureId ?? this.loserNextFixtureId,
       loserNextSide: loserNextSide ?? this.loserNextSide,
-      matchId: matchId ?? this.matchId,
+      matchId: matchId == _sentinel ? this.matchId : matchId as String?,
       completed: completed ?? this.completed,
       winnerTeamName: winnerTeamName ?? this.winnerTeamName,
       teamAScore: teamAScore ?? this.teamAScore,
@@ -134,6 +151,9 @@ class FixtureEntity extends Equatable {
           scheduledAt == _sentinel ? this.scheduledAt : scheduledAt as DateTime?,
       venue: venue == _sentinel ? this.venue : venue as String?,
       notes: notes == _sentinel ? this.notes : notes as String?,
+      gamesWonA: gamesWonA ?? this.gamesWonA,
+      gamesWonB: gamesWonB ?? this.gamesWonB,
+      gameMatchIds: gameMatchIds ?? this.gameMatchIds,
     );
   }
 
@@ -160,5 +180,8 @@ class FixtureEntity extends Equatable {
         scheduledAt,
         venue,
         notes,
+        gamesWonA,
+        gamesWonB,
+        gameMatchIds,
       ];
 }

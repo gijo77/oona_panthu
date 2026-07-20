@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../auth/infra/providers/auth_providers.dart';
 import '../../domain/bracket/bracket_plan.dart';
 import '../../infra/providers/tournament_providers.dart';
+import '../widgets/series_settings_card.dart';
 import '../widgets/team_picker_sheet.dart';
 
 const _minTeams = 2;
@@ -27,6 +28,9 @@ class _CreateBracketPageState extends ConsumerState<CreateBracketPage> {
   final _nameCtrl = TextEditingController();
   int _teamCount = 8;
   int _prizeCount = 1;
+  bool _seriesEnabled = false;
+  int _seriesLength = 3;
+  bool _cleanSweep = false;
   bool _creating = false;
 
   // One controller per slot; linked registered-team id by slot index (if any).
@@ -113,6 +117,9 @@ class _CreateBracketPageState extends ConsumerState<CreateBracketPage> {
                 teamNames: names,
                 linkedTeamIdByIndex: Map.of(_linkedIdByIndex),
                 prizeCount: _prizeCount,
+                seriesEnabled: _seriesEnabled,
+                seriesLength: _seriesEnabled ? _seriesLength : 1,
+                cleanSweepRule: _cleanSweep,
               );
       if (!mounted) return;
       context.go('/tournament/${tournament.id}');
@@ -275,6 +282,21 @@ class _CreateBracketPageState extends ConsumerState<CreateBracketPage> {
                             ),
                           ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Match series + rules
+                  _FormCard(
+                    child: SeriesSettingsCard(
+                      seriesEnabled: _seriesEnabled,
+                      seriesLength: _seriesLength,
+                      cleanSweep: _cleanSweep,
+                      onSeriesToggle: (v) =>
+                          setState(() => _seriesEnabled = v),
+                      onLengthChanged: (v) =>
+                          setState(() => _seriesLength = v),
+                      onSweepToggle: (v) => setState(() => _cleanSweep = v),
                     ),
                   ),
                   const SizedBox(height: 16),

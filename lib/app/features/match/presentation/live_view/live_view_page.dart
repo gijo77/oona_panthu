@@ -11,11 +11,13 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../../l10n/app_localizations.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/l10n/point_names.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/ball_event.dart';
 import '../../domain/entities/match_entity.dart';
 import '../../domain/entities/match_status.dart';
 import '../../domain/entities/player.dart';
+import '../../domain/point_progress.dart';
 import '../../infra/providers/match_providers.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -177,9 +179,42 @@ class _BodyState extends ConsumerState<_Body> with SingleTickerProviderStateMixi
     super.dispose();
   }
 
+  /// Marks the match public and shares the read-only web live-score URL —
+  /// the link anyone (no app, no sign-in) can open to watch the score update.
+  Future<void> _shareLiveLink() async {
+    if (_isSharing) return;
+    setState(() => _isSharing = true);
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = (box != null && box.hasSize)
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    try {
+      await ref.read(matchRepositoryProvider).setMatchPublic(widget.matchId);
+      final url = AppConstants.liveScoreUrl(widget.matchId);
+      await Share.share(
+        'Watch ${widget.match.teamA.name} vs ${widget.match.teamB.name} live:\n$url',
+        subject: 'Live score',
+        sharePositionOrigin: origin,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Could not share: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
+    }
+  }
+
   Future<void> _shareScorecard() async {
     if (_isSharing) return;
     setState(() => _isSharing = true);
+    // iOS requires an anchor rect for the share sheet; compute it before any
+    // awaits so we never read `context` across an async gap.
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = (box != null && box.hasSize)
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
     try {
       final boundary = _scorecardKey.currentContext
           ?.findRenderObject() as RenderRepaintBoundary?;
@@ -191,7 +226,11 @@ class _BodyState extends ConsumerState<_Body> with SingleTickerProviderStateMixi
       final temp = await getTemporaryDirectory();
       final file = File('${temp.path}/scorecard.png');
       await file.writeAsBytes(bytes);
-      await Share.shareXFiles([XFile(file.path)], text: 'Match scorecard');
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: 'Match scorecard',
+        sharePositionOrigin: origin,
+      );
     } finally {
       if (mounted) setState(() => _isSharing = false);
     }
@@ -220,7 +259,8 @@ class _BodyState extends ConsumerState<_Body> with SingleTickerProviderStateMixi
               isFinished: isFinished,
               isPaused: isPaused,
               spectatorCount: spectatorCount,
-              onShare: _shareScorecard,
+              onShareLink: _shareLiveLink,
+              onShareImage: _shareScorecard,
               isSharing: _isSharing,
               tab: _tab,
             ),
@@ -254,7 +294,8 @@ class _Header extends StatelessWidget {
     required this.isFinished,
     required this.isPaused,
     required this.spectatorCount,
-    required this.onShare,
+    required this.onShareLink,
+    required this.onShareImage,
     required this.isSharing,
     required this.tab,
   });
@@ -264,7 +305,8 @@ class _Header extends StatelessWidget {
   final bool isFinished;
   final bool isPaused;
   final int spectatorCount;
-  final VoidCallback onShare;
+  final VoidCallback onShareLink;
+  final VoidCallback onShareImage;
   final bool isSharing;
   final TabController tab;
 
@@ -277,6 +319,12 @@ class _Header extends StatelessWidget {
         .clamp(0, AppConstants.pointsToWin);
     final totalBalls =
         events.where((e) => (e.innings ?? 1) == m.innings).length;
+    // 1-indexed ball-within-the-current-point for whoever is striking now —
+    // the streak resets to 0 after every scored point or a defended out.
+    final currentBallInPoint = m.battingTeamId != null
+        ? (m.consecutiveNotDefendedByPlayerIndex[m.currentStrikerIndex] ?? 0) +
+            1
+        : null;
 
     return Container(
       decoration: const BoxDecoration(
@@ -331,9 +379,36 @@ class _Header extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Share button
-                GestureDetector(
-                  onTap: isSharing ? null : onShare,
+                // Share button — public live link, or a scorecard image.
+                PopupMenuButton<String>(
+                  enabled: !isSharing,
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  onSelected: (val) {
+                    if (val == 'link') onShareLink();
+                    if (val == 'image') onShareImage();
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'link',
+                      child: Row(children: [
+                        Icon(Icons.public_rounded,
+                            size: 18, color: Color(0xFF2D3D2D)),
+                        SizedBox(width: 8),
+                        Text('Share live link'),
+                      ]),
+                    ),
+                    PopupMenuItem(
+                      value: 'image',
+                      child: Row(children: [
+                        Icon(Icons.image_outlined,
+                            size: 18, color: Color(0xFF2D3D2D)),
+                        SizedBox(width: 8),
+                        Text('Share scorecard image'),
+                      ]),
+                    ),
+                  ],
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
@@ -431,6 +506,9 @@ class _Header extends StatelessWidget {
                     team: m.teamA,
                     score: m.teamAScore,
                     isBatting: m.battingTeamId == 'teamA',
+                    ballInPoint: m.battingTeamId == 'teamA'
+                        ? currentBallInPoint
+                        : null,
                     alignRight: false,
                   ),
                 ),
@@ -440,6 +518,9 @@ class _Header extends StatelessWidget {
                     team: m.teamB,
                     score: m.teamBScore,
                     isBatting: m.battingTeamId == 'teamB',
+                    ballInPoint: m.battingTeamId == 'teamB'
+                        ? currentBallInPoint
+                        : null,
                     alignRight: true,
                   ),
                 ),
@@ -570,6 +651,12 @@ class _LiveTab extends StatelessWidget {
       isCurrentBatting: true,
     );
 
+    // Which of the 7 named points the batting team is chasing right now.
+    final l = AppLocalizations.of(context)!;
+    final battingScore = battingId == 'teamA' ? m.teamAScore : m.teamBScore;
+    final currentPointNumber = battingScore + 1;
+    final currentPointName = chasingPointName(l, battingScore);
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
       children: [
@@ -584,9 +671,13 @@ class _LiveTab extends StatelessWidget {
 
         // ── Current striker ──────────────────────────────────────
         _SectionLabel(
-            icon: Icons.bolt_rounded,
-            label: 'NOW SHOOTING',
-            color: _kGreen),
+          icon: Icons.bolt_rounded,
+          label: 'NOW SHOOTING',
+          color: _kGreen,
+          trailing: currentPointName != null
+              ? 'Point $currentPointNumber · $currentPointName'
+              : null,
+        ),
         const SizedBox(height: 8),
         _StrikerCard(
           player: striker,
@@ -594,6 +685,8 @@ class _LiveTab extends StatelessWidget {
           consecutive: consecutive,
           teamName: battingTeam.name,
           stats: battingStats[m.currentStrikerIndex],
+          pointNumber: currentPointNumber,
+          pointName: currentPointName,
         ),
         const SizedBox(height: 20),
 
@@ -607,16 +700,20 @@ class _LiveTab extends StatelessWidget {
 
         // ── Batting lineup ───────────────────────────────────────
         _SectionLabel(
-            icon: Icons.people_rounded,
-            label: '${battingTeam.name.toUpperCase()} LINEUP'),
+          icon: Icons.people_rounded,
+          label: '${battingTeam.name.toUpperCase()} LINEUP',
+          trailing: currentPointName != null
+              ? 'Chasing $currentPointName'
+              : null,
+        ),
         const SizedBox(height: 10),
         _LineupGrid(stats: battingStats),
         const SizedBox(height: 20),
 
-        // ── Ball-by-ball feed ────────────────────────────────────
+        // ── Point-by-point breakdown ─────────────────────────────
         _SectionLabel(
             icon: Icons.timeline_rounded,
-            label: 'BALL-BY-BALL',
+            label: 'POINT BY POINT',
             trailing: currentInningsEvents.isEmpty
                 ? null
                 : '${currentInningsEvents.length} balls'),
@@ -624,19 +721,16 @@ class _LiveTab extends StatelessWidget {
         if (currentInningsEvents.isEmpty)
           _EmptyFeed()
         else
-          ...currentInningsEvents.reversed
-              .take(30)
-              .map((e) => _BallFeedRow(
-                    event: e,
-                    playerName: _playerName(battingTeam.players, e.strikerPlayerIndex),
+          ...groupByPoint(
+                  currentInningsEvents, battingTeam.players.map((p) => p.name).toList())
+              .reversed
+              .map((g) => _PointGroupCard(
+                    group: g,
+                    pointLabel: pointName(l, g.pointNumber),
+                    isCurrent: g.pointNumber == currentPointNumber && !g.scored,
                   )),
       ],
     );
-  }
-
-  static String _playerName(List<Player> players, int idx) {
-    if (idx < players.length) return players[idx].name;
-    return 'Player ${idx + 1}';
   }
 }
 
@@ -1137,12 +1231,18 @@ class _StrikerCard extends StatelessWidget {
     required this.consecutive,
     required this.teamName,
     required this.stats,
+    this.pointNumber,
+    this.pointName,
   });
   final Player player;
   final int number;
   final int consecutive;
   final String teamName;
   final _PStat stats;
+
+  /// The named point (1..7) this striker's team is currently chasing.
+  final int? pointNumber;
+  final String? pointName;
 
   @override
   Widget build(BuildContext context) {
@@ -1268,17 +1368,38 @@ class _StrikerCard extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
+                if (pointName != null) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _kGold.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                          color: _kGold.withValues(alpha: 0.4)),
+                    ),
+                    child: Text(
+                      '🎯 Point $pointNumber · $pointName',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFB7791F),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
 
                 // Consecutive streak
                 Row(
                   children: [
-                    const Text(
-                      'Streak ',
-                      style: TextStyle(
+                    Text(
+                      'Ball ${consecutive + 1}/${AppConstants.consecutiveForPoint} · ',
+                      style: const TextStyle(
                           fontSize: 12,
                           color: _kSlate,
-                          fontWeight: FontWeight.w500),
+                          fontWeight: FontWeight.w600),
                     ),
                     Row(
                       children: List.generate(
@@ -1660,104 +1781,180 @@ class _PlayerDot extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Ball-by-ball feed row
+// Point-by-point card — every ball contested for one named point, grouped so
+// viewers can see who shot, which ball of the point it was, and how it ended.
 // ─────────────────────────────────────────────────────────────────────────────
-class _BallFeedRow extends StatelessWidget {
-  const _BallFeedRow({required this.event, required this.playerName});
-  final BallEvent event;
-  final String playerName;
+class _PointGroupCard extends StatelessWidget {
+  const _PointGroupCard({
+    required this.group,
+    required this.pointLabel,
+    required this.isCurrent,
+  });
+  final PointGroup group;
+  final String pointLabel;
+  final bool isCurrent;
 
   @override
   Widget build(BuildContext context) {
-    final isNd = event.outcomeNotDefended;
-    final isPt = event.teamPointAwarded;
-    final isOut = event.out;
-
-    final Color accentColor;
-    final String actionLabel;
-    final IconData actionIcon;
-
-    if (isOut) {
-      accentColor = _kRed;
-      actionLabel = 'DEFENDED • OUT';
-      actionIcon = Icons.cancel_rounded;
-    } else if (isPt) {
-      accentColor = _kGold;
-      actionLabel = 'NOT DEFENDED • ★ POINT!';
-      actionIcon = Icons.star_rounded;
-    } else if (isNd) {
-      accentColor = _kGreenDk;
-      actionLabel = 'NOT DEFENDED';
-      actionIcon = Icons.check_circle_rounded;
-    } else {
-      accentColor = _kRed.withValues(alpha: 0.8);
-      actionLabel = 'DEFENDED';
-      actionIcon = Icons.shield_rounded;
-    }
-
-    final ballNum = event.ballIndex != null ? event.ballIndex! + 1 : null;
+    final scored = group.scored;
+    final accent = scored
+        ? _kGold
+        : isCurrent
+            ? _kGreenDk
+            : _kSlate;
+    final statusText = scored
+        ? 'WON · ${group.scorerName}'
+        : isCurrent
+            ? 'IN PLAY'
+            : 'PLAYED';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: _kCard,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFF0F4F0)),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent.withValues(alpha: 0.25)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header — point number + name + status
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.08),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(14)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration:
+                      BoxDecoration(color: accent, shape: BoxShape.circle),
+                  child: Center(
+                    child: Text(
+                      '${group.pointNumber}',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Point ${group.pointNumber} · $pointLabel',
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: accent),
+                  ),
+                ),
+                Text(
+                  statusText,
+                  style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: accent),
+                ),
+              ],
+            ),
+          ),
+          // Ball rows
+          for (var i = 0; i < group.balls.length; i++)
+            _PointBallRow(
+                ball: group.balls[i], isLast: i == group.balls.length - 1),
+        ],
+      ),
+    );
+  }
+}
+
+class _PointBallRow extends StatelessWidget {
+  const _PointBallRow({required this.ball, required this.isLast});
+  final PointBall ball;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = ball.event;
+    final Color color;
+    final IconData icon;
+    final String outcome;
+    final String ballLbl;
+
+    if (e.out) {
+      color = _kRed;
+      icon = Icons.close_rounded;
+      outcome = 'Defended — OUT';
+      ballLbl = 'OUT';
+    } else if (e.teamPointAwarded) {
+      color = _kGold;
+      icon = Icons.star_rounded;
+      outcome = 'Point won!';
+      ballLbl = 'Ball ${ball.progress.ballInPoint}';
+    } else if (e.outcomeNotDefended) {
+      color = _kGreenDk;
+      icon = Icons.check_circle_rounded;
+      outcome = 'Not defended';
+      ballLbl = 'Ball ${ball.progress.ballInPoint}';
+    } else {
+      color = _kRed;
+      icon = Icons.shield_rounded;
+      outcome = 'Defended';
+      ballLbl = '—';
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        border: isLast
+            ? null
+            : const Border(bottom: BorderSide(color: Color(0xFFF0F4F0))),
       ),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: accentColor.withValues(alpha: 0.1),
-            ),
-            child: Center(
-              child: Icon(actionIcon, size: 17, color: accentColor),
+          Icon(icon, size: 17, color: color),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 52,
+            child: Text(
+              ballLbl,
+              style: TextStyle(
+                  fontSize: 11, fontWeight: FontWeight.w800, color: color),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  playerName,
+                  ball.playerName,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1A2E1A),
-                  ),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1A2E1A)),
                 ),
                 Text(
-                  actionLabel,
+                  outcome,
                   style: TextStyle(
-                    fontSize: 11,
-                    color: accentColor,
-                    fontWeight: FontWeight.w600,
-                  ),
+                      fontSize: 11, fontWeight: FontWeight.w600, color: color),
                 ),
               ],
             ),
           ),
-          if (ballNum != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF5F7F5),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                'B$ballNum',
-                style: const TextStyle(
-                  fontSize: 10,
-                  color: _kSlate,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -1773,17 +1970,28 @@ class _ScoreBlock extends StatelessWidget {
     required this.score,
     required this.isBatting,
     required this.alignRight,
+    this.ballInPoint,
   });
   final dynamic team;
   final int score;
   final bool isBatting;
   final bool alignRight;
 
+  /// 1-indexed ball-within-the-current-point, set only when this team
+  /// ([isBatting]) is the one currently shooting.
+  final int? ballInPoint;
+
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     final alpha = isBatting ? 1.0 : 0.45;
     final crossAxis =
         alignRight ? CrossAxisAlignment.end : CrossAxisAlignment.start;
+    // Batting team: the point they're chasing (score + 1). Defending team:
+    // the last point they've already completed (from their own innings).
+    final chasingName = isBatting ? chasingPointName(l, score) : null;
+    final completedName = !isBatting ? completedPointName(l, score) : null;
+    final pointNumber = isBatting ? score + 1 : score;
 
     return Column(
       crossAxisAlignment: crossAxis,
@@ -1862,8 +2070,30 @@ class _ScoreBlock extends StatelessWidget {
           }),
         ),
         const SizedBox(height: 4),
+        if (chasingName != null || completedName != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            margin: const EdgeInsets.only(bottom: 4),
+            decoration: BoxDecoration(
+              color: (isBatting ? _kGreen : Colors.white)
+                  .withValues(alpha: isBatting ? 0.2 : 0.1),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              'Point $pointNumber · ${chasingName ?? completedName}',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: alpha),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
         Text(
-          isBatting ? '🏏 Shooting' : '🛡️ Defending',
+          isBatting
+              ? (ballInPoint != null
+                  ? '🏏 Ball $ballInPoint/${AppConstants.consecutiveForPoint}'
+                  : '🏏 Shooting')
+              : '🛡️ Defending',
           style: TextStyle(
             color: Colors.white.withValues(alpha: alpha * 0.7),
             fontSize: 11,

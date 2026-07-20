@@ -12,6 +12,7 @@ abstract interface class MatchRepository {
     String? teamBId,
     String? tournamentId,
     String? fixtureId,
+    bool cleanSweepRuleEnabled,
   });
   Future<void> setToss({
     required String matchId,
@@ -41,4 +42,7 @@ abstract interface class MatchRepository {
   Stream<List<MatchEntity>> watchLiveMatches();
   Future<void> pauseMatch(String matchId);
   Future<void> resumeMatch(String matchId);
+
+  /// Marks the match publicly viewable (read-only) via the web live-score page.
+  Future<void> setMatchPublic(String matchId);
 }

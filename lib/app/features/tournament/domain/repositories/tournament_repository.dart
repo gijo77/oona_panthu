@@ -15,6 +15,9 @@ abstract interface class TournamentRepository {
     required List<String> teamNames,
     Map<int, String> linkedTeamIdByIndex,
     int prizeCount,
+    bool seriesEnabled,
+    int seriesLength,
+    bool cleanSweepRule,
   });
 
   Stream<List<TournamentEntity>> watchTournaments({TournamentStatus? status});

@@ -23,6 +23,9 @@ class FixtureModel {
     this.scheduledAt,
     this.venue,
     this.notes,
+    this.gamesWonA = 0,
+    this.gamesWonB = 0,
+    this.gameMatchIds = const [],
   });
 
   final String id;
@@ -46,6 +49,9 @@ class FixtureModel {
   final DateTime? scheduledAt;
   final String? venue;
   final String? notes;
+  final int gamesWonA;
+  final int gamesWonB;
+  final List<String> gameMatchIds;
 
   static FixtureSide? _sideFromString(String? s) {
     if (s == null) return null;
@@ -81,6 +87,11 @@ class FixtureModel {
             : null,
         venue: json['venue'] as String?,
         notes: json['notes'] as String?,
+        gamesWonA: (json['gamesWonA'] as num?)?.toInt() ?? 0,
+        gamesWonB: (json['gamesWonB'] as num?)?.toInt() ?? 0,
+        gameMatchIds: (json['gameMatchIds'] as List<dynamic>? ?? [])
+            .map((e) => e as String)
+            .toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -99,15 +110,20 @@ class FixtureModel {
         if (loserNextFixtureId != null)
           'loserNextFixtureId': loserNextFixtureId,
         if (loserNextSide != null) 'loserNextSide': loserNextSide,
-        if (matchId != null) 'matchId': matchId,
+        // These are written even when null so a Firestore `update()` can clear
+        // them (e.g. clearing the active game between series games, or clearing
+        // a schedule). Omitting a key leaves the existing field untouched.
+        'matchId': matchId,
         'completed': completed,
         if (winnerTeamName != null) 'winnerTeamName': winnerTeamName,
         if (teamAScore != null) 'teamAScore': teamAScore,
         if (teamBScore != null) 'teamBScore': teamBScore,
-        if (scheduledAt != null)
-          'scheduledAt': scheduledAt!.toIso8601String(),
-        if (venue != null) 'venue': venue,
-        if (notes != null) 'notes': notes,
+        'scheduledAt': scheduledAt?.toIso8601String(),
+        'venue': venue,
+        'notes': notes,
+        if (gamesWonA != 0) 'gamesWonA': gamesWonA,
+        if (gamesWonB != 0) 'gamesWonB': gamesWonB,
+        if (gameMatchIds.isNotEmpty) 'gameMatchIds': gameMatchIds,
       };
 
   FixtureEntity toEntity() => FixtureEntity(
@@ -132,6 +148,9 @@ class FixtureModel {
         scheduledAt: scheduledAt,
         venue: venue,
         notes: notes,
+        gamesWonA: gamesWonA,
+        gamesWonB: gamesWonB,
+        gameMatchIds: gameMatchIds,
       );
 
   static FixtureModel fromEntity(FixtureEntity e) => FixtureModel(
@@ -156,5 +175,8 @@ class FixtureModel {
         scheduledAt: e.scheduledAt,
         venue: e.venue,
         notes: e.notes,
+        gamesWonA: e.gamesWonA,
+        gamesWonB: e.gamesWonB,
+        gameMatchIds: e.gameMatchIds,
       );
 }

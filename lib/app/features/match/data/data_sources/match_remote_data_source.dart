@@ -22,4 +22,7 @@ abstract interface class MatchRemoteDataSource {
   Stream<List<MatchModel>> watchLiveMatches();
   Future<void> pauseMatch(String matchId);
   Future<void> resumeMatch(String matchId);
+
+  /// Toggles the `public` flag that opens read-only web access to this match.
+  Future<void> setPublic(String matchId, bool value);
 }

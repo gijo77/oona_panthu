@@ -184,6 +184,27 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
+  String get pointName1 => 'ஒற்றை';
+
+  @override
+  String get pointName2 => 'இரட்டை';
+
+  @override
+  String get pointName3 => 'முறுக்கி';
+
+  @override
+  String get pointName4 => 'தாளம்';
+
+  @override
+  String get pointName5 => 'காவடி';
+
+  @override
+  String get pointName6 => 'ஓட்டம்';
+
+  @override
+  String get pointName7 => 'பட்டம்';
+
+  @override
   String outsCount(int count, int total) {
     return '$count / $total அவுட்';
   }

@@ -52,3 +52,6 @@ android/app/keystore/
 
 # Local script — contains a personal Jira API token; never commit
 create_jira_stories.py
+
+# Firebase deploy cache
+.firebase/

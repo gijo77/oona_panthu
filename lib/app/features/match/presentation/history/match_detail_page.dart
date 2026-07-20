@@ -193,6 +193,9 @@ class _DetailBodyState extends State<_DetailBody>
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  // Tie (clean-sweep chase) — a rematch is needed.
+                  if (m.isTie) _TieBanner(match: m),
+
                   // Winner banner
                   if (winnerName != null)
                     TweenAnimationBuilder<double>(
@@ -366,6 +369,109 @@ String _teamNameForEvent(BallEvent event, MatchEntity match) {
 }
 
 // ── Widgets ──────────────────────────────────────────────────────────────
+
+/// Shown when a game ended level under the clean-sweep chase. Standalone
+/// matches get a "Play Rematch" button; tournament games are restarted from
+/// the bracket (the tie game doesn't count towards the series).
+class _TieBanner extends ConsumerStatefulWidget {
+  const _TieBanner({required this.match});
+  final MatchEntity match;
+
+  @override
+  ConsumerState<_TieBanner> createState() => _TieBannerState();
+}
+
+class _TieBannerState extends ConsumerState<_TieBanner> {
+  bool _loading = false;
+
+  Future<void> _rematch() async {
+    final m = widget.match;
+    setState(() => _loading = true);
+    try {
+      final match = await ref.read(matchRepositoryProvider).createMatch(
+            createdBy: m.createdBy,
+            teamA: m.teamA,
+            teamB: m.teamB,
+            teamAId: m.teamAId,
+            teamBId: m.teamBId,
+            cleanSweepRuleEnabled: m.cleanSweepRuleEnabled,
+          );
+      if (!mounted) return;
+      context.pushReplacement('/match/${match.id}/toss');
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isTournament = widget.match.fixtureId != null;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4E5),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFFFB300).withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        children: [
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('🤝', style: TextStyle(fontSize: 26)),
+              SizedBox(width: 10),
+              Text(
+                'Match Tied — Rematch',
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFB7791F)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            isTournament
+                ? 'The clean-sweep chase levelled the scores. Start the rematch from the tournament bracket — this game doesn’t count.'
+                : 'The clean-sweep chase levelled the scores. Play a rematch to decide it.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7B6B)),
+          ),
+          if (!isTournament) ...[
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _loading ? null : _rematch,
+                icon: _loading
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Icon(Icons.replay_rounded, color: Colors.white),
+                label: const Text('Play Rematch',
+                    style: TextStyle(color: Colors.white)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFB7791F),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
 class _FinalScoreCard extends StatelessWidget {
   const _FinalScoreCard(

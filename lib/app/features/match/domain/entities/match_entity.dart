@@ -28,6 +28,9 @@ class MatchEntity extends Equatable {
     this.teamBId,
     this.tournamentId,
     this.fixtureId,
+    this.cleanSweepRuleEnabled = false,
+    this.sweepClinchedTeamId,
+    this.isTie = false,
   });
 
   final String id;
@@ -54,6 +57,19 @@ class MatchEntity extends Equatable {
   /// Set when this match was created from a tournament fixture.
   final String? tournamentId;
   final String? fixtureId;
+
+  /// When true, the clean-sweep rematch rule is active for this match: a first-
+  /// innings shooter reaching the target before the opponent has batted does
+  /// not win outright — the opponent gets one innings to chase a tie.
+  final bool cleanSweepRuleEnabled;
+
+  /// While a clean-sweep chase is in progress, the team that swept to the target
+  /// (and is being chased). Null in normal play.
+  final String? sweepClinchedTeamId;
+
+  /// True when the game ended level under the clean-sweep chase — the fixture
+  /// needs a rematch (this game does not count).
+  final bool isTie;
 
   int get pointsToWin => 7;
 
@@ -89,6 +105,9 @@ class MatchEntity extends Equatable {
     String? teamBId,
     String? tournamentId,
     String? fixtureId,
+    bool? cleanSweepRuleEnabled,
+    String? sweepClinchedTeamId,
+    bool? isTie,
   }) {
     return MatchEntity(
       id: id ?? this.id,
@@ -117,6 +136,10 @@ class MatchEntity extends Equatable {
       teamBId: teamBId ?? this.teamBId,
       tournamentId: tournamentId ?? this.tournamentId,
       fixtureId: fixtureId ?? this.fixtureId,
+      cleanSweepRuleEnabled:
+          cleanSweepRuleEnabled ?? this.cleanSweepRuleEnabled,
+      sweepClinchedTeamId: sweepClinchedTeamId ?? this.sweepClinchedTeamId,
+      isTie: isTie ?? this.isTie,
     );
   }
 
@@ -145,5 +168,8 @@ class MatchEntity extends Equatable {
         teamBId,
         tournamentId,
         fixtureId,
+        cleanSweepRuleEnabled,
+        sweepClinchedTeamId,
+        isTie,
       ];
 }

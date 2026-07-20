@@ -30,6 +30,139 @@ int _planTeamCount(TournamentEntity t) => t.format == TournamentFormat.bracket
     ? t.teamNames.length
     : t.teamIds.length;
 
+/// "2–1 · Best of 3" series tally, or null when the tournament isn't best-of.
+String? _seriesLabel(TournamentEntity t, FixtureEntity f) {
+  if (!t.seriesEnabled || t.seriesLength <= 1) return null;
+  return '${f.gamesWonA}–${f.gamesWonB} · Best of ${t.seriesLength}';
+}
+
+/// 1-indexed number of the next game to play in a fixture's series.
+int _nextGameNumber(FixtureEntity f) => f.gameMatchIds.length + 1;
+
+/// Whether [fixture]'s round may be played yet: every match in every earlier
+/// round must be completed first (round-by-round progression). Round 1 is
+/// always open; the 3rd-place playoff is gated by its own readiness, not this.
+bool _roundUnlocked(List<FixtureEntity> all, FixtureEntity fixture) {
+  if (fixture.round <= 1) return true;
+  for (final other in all) {
+    if (other.isThirdPlace) continue;
+    if (other.round < fixture.round && !other.completed) return false;
+  }
+  return true;
+}
+
+/// Awards a walkover: the picked team wins the whole fixture immediately
+/// (used when the other team doesn't turn up). Cascades like a normal result.
+///
+/// Caller must keep [ref] alive for the duration (don't pop the host sheet
+/// before awaiting this).
+Future<void> _awardWalkover(
+  BuildContext context,
+  WidgetRef ref,
+  TournamentEntity tournament,
+  FixtureEntity fixture,
+) async {
+  if (!fixture.isReady) return;
+  final winner = await showDialog<String>(
+    context: context,
+    builder: (ctx) => Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: const [
+                Icon(Icons.flag_rounded, color: AppTheme.primary, size: 20),
+                SizedBox(width: 8),
+                Text(
+                  'Walkover',
+                  style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1A2E1A)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'The other team forfeits. Who advances?',
+              style: TextStyle(fontSize: 13, color: Color(0xFF6B7B6B)),
+            ),
+            const SizedBox(height: 16),
+            _WalkoverChoice(
+              name: fixture.teamAName,
+              onTap: () => Navigator.pop(ctx, fixture.teamAName),
+            ),
+            const SizedBox(height: 10),
+            _WalkoverChoice(
+              name: fixture.teamBName,
+              onTap: () => Navigator.pop(ctx, fixture.teamBName),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (winner == null) return;
+  await ref.read(tournamentRepositoryProvider).updateFixture(
+        fixture.copyWith(
+          completed: true,
+          winnerTeamName: winner,
+          notes: 'Walkover',
+        ),
+      );
+}
+
+/// A team choice button in the walkover dialog.
+class _WalkoverChoice extends StatelessWidget {
+  const _WalkoverChoice({required this.name, required this.onTap});
+  final String name;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF0F7F0),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFDDE8DD)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.emoji_events_rounded,
+                size: 18, color: AppTheme.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                name,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1A2E1A)),
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF9EAD9E)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Compact "12/6 • 3:00 PM • Court 1" schedule label from a fixture, or null.
 String? _scheduleLabel(FixtureEntity f) {
   final parts = <String>[];
@@ -624,6 +757,10 @@ class _MatchCard extends StatelessWidget {
             compact: false,
             strikethrough: completed && fixture.loserTeamName == fixture.teamBName,
           ),
+          if (_seriesLabel(tournament, fixture) != null) ...[
+            const SizedBox(height: 8),
+            _SeriesChip(label: _seriesLabel(tournament, fixture)!),
+          ],
           if (_scheduleLabel(fixture) != null ||
               (fixture.notes != null && fixture.notes!.isNotEmpty)) ...[
             const SizedBox(height: 8),
@@ -654,6 +791,40 @@ class _MatchCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Series tally pill, e.g. "2–1 · Best of 3".
+class _SeriesChip extends StatelessWidget {
+  const _SeriesChip({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppTheme.primary.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.repeat_rounded, size: 13, color: AppTheme.primary),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.primary),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -811,7 +982,22 @@ class _MatchActionRowState extends ConsumerState<_MatchActionRow> {
       final match = await ref.read(matchRepositoryProvider).getMatch(matchId);
       if (!mounted) return;
       if (match?.status.value == MatchStatusEnum.completed) {
-        context.push('/match/$matchId/detail');
+        // Self-heal a stuck series game: clear the finished game so the next
+        // can be started instead of reopening the completed one.
+        if (!fixture.completed) {
+          await ref
+              .read(tournamentRepositoryProvider)
+              .updateFixture(fixture.copyWith(matchId: null));
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                  content:
+                      Text('That game is finished — start the next game.')),
+            );
+          }
+        } else if (mounted) {
+          context.push('/match/$matchId/detail');
+        }
       } else if (match?.battingTeamId != null) {
         context.push('/match/$matchId/live');
       } else {
@@ -843,6 +1029,7 @@ class _MatchActionRowState extends ConsumerState<_MatchActionRow> {
             teamBId: resolvedBId,
             tournamentId: tournament.id,
             fixtureId: fixture.id,
+            cleanSweepRuleEnabled: tournament.cleanSweepRule,
           );
 
       // Link the new match to this fixture.
@@ -917,51 +1104,91 @@ class _MatchActionRowState extends ConsumerState<_MatchActionRow> {
       );
     }
 
-    return SizedBox(
-      width: double.infinity,
-      child: hasMatch
-          ? OutlinedButton.icon(
-              onPressed: _loading
-                  ? null
-                  : () => _continueMatch(fixture.matchId!),
-              icon: _loading
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: AppTheme.primary),
-                    )
-                  : const Icon(Icons.play_circle_outline, size: 16),
-              label: const Text('Continue Match'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.primary,
-                side: const BorderSide(color: AppTheme.primary),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
-              ),
-            )
-          : ElevatedButton.icon(
-              onPressed: _loading ? null : _startTournamentMatch,
-              icon: _loading
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Icon(Icons.sports_cricket_rounded,
-                      size: 16, color: Colors.white),
-              label: const Text(
-                'Start Match',
-                style: TextStyle(color: Colors.white),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primary,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
-                elevation: 0,
+    // Round-by-round gate: a new match can't start until every match in the
+    // earlier rounds is complete. An already-started game may still continue.
+    final allFixtures =
+        ref.watch(fixturesProvider(tournament.id)).valueOrNull ??
+            const <FixtureEntity>[];
+    if (!hasMatch && !_roundUnlocked(allFixtures, fixture)) {
+      final prevLabel = plan != null && fixture.round > 1
+          ? plan!.roundLabel(fixture.round - 1)
+          : 'the previous round';
+      return _LockedRoundBanner(prevRoundLabel: prevLabel);
+    }
+
+    final seriesOn = tournament.seriesEnabled && tournament.seriesLength > 1;
+    final gameNo = _nextGameNumber(fixture);
+    // A game already played but no winner yet (series in progress or a tie) →
+    // the next game is a rematch/continuation, not a fresh start.
+    final resuming = seriesOn && fixture.gameMatchIds.isNotEmpty;
+    final startLabel = seriesOn
+        ? (resuming ? 'Start Game $gameNo' : 'Start Game 1')
+        : 'Start Match';
+    final continueLabel = seriesOn ? 'Continue Game $gameNo' : 'Continue Match';
+
+    return Column(
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: hasMatch
+              ? OutlinedButton.icon(
+                  onPressed: _loading
+                      ? null
+                      : () => _continueMatch(fixture.matchId!),
+                  icon: _loading
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: AppTheme.primary),
+                        )
+                      : const Icon(Icons.play_circle_outline, size: 16),
+                  label: Text(continueLabel),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.primary,
+                    side: const BorderSide(color: AppTheme.primary),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                )
+              : ElevatedButton.icon(
+                  onPressed: _loading ? null : _startTournamentMatch,
+                  icon: _loading
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.sports_cricket_rounded,
+                          size: 16, color: Colors.white),
+                  label: Text(
+                    startLabel,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                    elevation: 0,
+                  ),
+                ),
+        ),
+        if (!hasMatch)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () =>
+                  _awardWalkover(context, ref, tournament, fixture),
+              icon: const Icon(Icons.flag_rounded, size: 15),
+              label: const Text('Walkover'),
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF8A9A8A),
+                visualDensity: VisualDensity.compact,
               ),
             ),
+          ),
+      ],
     );
   }
 
@@ -969,6 +1196,45 @@ class _MatchActionRowState extends ConsumerState<_MatchActionRow> {
     if (fixture.isThirdPlace) return 'Semi-final losers';
     if (plan == null || fixture.round <= 1) return 'previous round';
     return '${plan!.roundLabel(fixture.round - 1)} winners';
+  }
+}
+
+/// Shown on a ready fixture whose round is locked until the previous round
+/// finishes.
+class _LockedRoundBanner extends StatelessWidget {
+  const _LockedRoundBanner({required this.prevRoundLabel});
+  final String prevRoundLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0F2F5),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFD7DEE7)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.lock_outline_rounded,
+              size: 14, color: Color(0xFF6B7B8B)),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              'Finish all $prevRoundLabel matches first',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF6B7B8B),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -1020,27 +1286,32 @@ class _BracketTab extends ConsumerStatefulWidget {
 
 class _BracketTabState extends ConsumerState<_BracketTab> {
   final GlobalKey _boundaryKey = GlobalKey();
+  final GlobalKey _shareButtonKey = GlobalKey();
   bool _sharing = false;
+
+  /// 0 = Full bracket; 1..totalRounds = focused window centred on that round.
+  int _selectedRound = 1;
 
   TournamentEntity get tournament => widget.tournament;
 
   bool get _editable => tournament.format == TournamentFormat.bracket;
 
-  /// Effective top of the first card in a round (matches `_BracketColumn`'s
-  /// layout, which clamps the leading spacer to the header height).
-  double _firstCardTop(int round) {
-    final spacing = 1 << (round - 1);
+  /// Vertical geometry keys off a column's *level* (its depth within the set
+  /// being rendered) so a focused window packs tightly instead of inheriting
+  /// the full bracket's height. Level 1 = the widest (leftmost) column.
+  double _firstCardTop(int level) {
+    final spacing = 1 << (level - 1);
     final raw =
         (spacing * (_kCardHeight + _kBaseGap) - _kCardHeight) / 2 + _kBaseGap;
     return math.max(raw, _kHeaderHeight);
   }
 
-  double _cardCenterY(int round, int index) {
-    final step = (1 << (round - 1)) * (_kCardHeight + _kBaseGap);
-    return _firstCardTop(round) + index * step + _kCardHeight / 2;
+  double _cardCenterY(int level, int index) {
+    final step = (1 << (level - 1)) * (_kCardHeight + _kBaseGap);
+    return _firstCardTop(level) + index * step + _kCardHeight / 2;
   }
 
-  double _columnLeft(int round) => (round - 1) * (_kCardWidth + _kColumnGap);
+  double _columnLeftAt(int colIndex) => colIndex * (_kCardWidth + _kColumnGap);
 
   Future<void> _share() async {
     setState(() => _sharing = true);
@@ -1055,7 +1326,17 @@ class _BracketTabState extends ConsumerState<_BracketTab> {
       final file = File(
           '${dir.path}/bracket_${DateTime.now().millisecondsSinceEpoch}.png');
       await file.writeAsBytes(bytes.buffer.asUint8List());
-      await Share.shareXFiles([XFile(file.path)], text: tournament.name);
+      // iOS requires sharePositionOrigin for the share-sheet popover anchor.
+      final box =
+          _shareButtonKey.currentContext?.findRenderObject() as RenderBox?;
+      final origin = box != null
+          ? box.localToGlobal(Offset.zero) & box.size
+          : const Rect.fromLTWH(0, 0, 1, 1);
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: tournament.name,
+        sharePositionOrigin: origin,
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1084,6 +1365,7 @@ class _BracketTabState extends ConsumerState<_BracketTab> {
           );
         }
         final plan = BracketPlan.compute(_planTeamCount(tournament));
+        final total = plan.totalRounds;
 
         final byRound = <int, List<FixtureEntity>>{};
         FixtureEntity? thirdPlace;
@@ -1098,44 +1380,86 @@ class _BracketTabState extends ConsumerState<_BracketTab> {
           list.sort((a, b) => a.slotIndex.compareTo(b.slotIndex));
         }
 
-        // Position of every (non-3rd-place) fixture, so connectors can be drawn
-        // from each feeder to the exact fixture its winner advances to.
-        final place = <String, ({int round, int index})>{};
-        for (final entry in byRound.entries) {
-          for (int i = 0; i < entry.value.length; i++) {
-            place[entry.value[i].id] = (round: entry.key, index: i);
+        // Which rounds to render: the full tree, or a focused window of
+        // [prev · selected · next] centred on the selected round.
+        final sel = _selectedRound.clamp(0, total);
+        final List<int> rounds;
+        if (sel == 0) {
+          rounds = [for (int r = 1; r <= total; r++) r];
+        } else {
+          final from = math.max(1, sel - 1);
+          final to = math.min(total, sel + 1);
+          rounds = [for (int r = from; r <= to; r++) r];
+        }
+        final base = rounds.first;
+        // 3rd-place shows in the full view and alongside the final.
+        final showThird = thirdPlace != null && (sel == 0 || sel == total);
+        final finalLevel = total - base + 1;
+
+        // Position of every rendered fixture (column index + depth-level), so
+        // connectors can be drawn from each feeder to its winner's slot.
+        final place = <String, ({int colIndex, int level, int index})>{};
+        for (int ci = 0; ci < rounds.length; ci++) {
+          final list = byRound[rounds[ci]] ?? [];
+          for (int i = 0; i < list.length; i++) {
+            place[list[i].id] =
+                (colIndex: ci, level: rounds[ci] - base + 1, index: i);
           }
         }
 
         final connectors = <({Offset from, Offset to})>[];
-        for (final f in fixtures) {
-          if (f.isThirdPlace) continue;
-          final src = place[f.id];
-          final dstId = f.winnerNextFixtureId;
-          if (src == null || dstId == null) continue;
-          final dst = place[dstId];
-          if (dst == null) continue;
-          connectors.add((
-            from: Offset(_columnLeft(src.round) + _kCardWidth,
-                _cardCenterY(src.round, src.index)),
-            to: Offset(_columnLeft(dst.round),
-                _cardCenterY(dst.round, dst.index)),
-          ));
+        for (final r in rounds) {
+          for (final f in byRound[r] ?? <FixtureEntity>[]) {
+            final src = place[f.id];
+            final dstId = f.winnerNextFixtureId;
+            if (src == null || dstId == null) continue;
+            final dst = place[dstId];
+            if (dst == null) continue;
+            connectors.add((
+              from: Offset(_columnLeftAt(src.colIndex) + _kCardWidth,
+                  _cardCenterY(src.level, src.index)),
+              to: Offset(_columnLeftAt(dst.colIndex),
+                  _cardCenterY(dst.level, dst.index)),
+            ));
+          }
         }
 
-        final r1Count = byRound[1]?.length ?? 0;
-        final diagramHeight =
-            _kHeaderHeight + r1Count * _kCardHeight + (r1Count + 1) * _kBaseGap;
+        // Height keyed off the widest (leftmost) rendered column.
+        final baseCount = byRound[base]?.length ?? 0;
+        final diagramHeight = _kHeaderHeight +
+            baseCount * _kCardHeight +
+            (baseCount + 1) * _kBaseGap;
 
-        var diagramWidth = plan.totalRounds * _kCardWidth +
-            (plan.totalRounds - 1) * _kColumnGap;
-        if (thirdPlace != null) diagramWidth += _kColumnGap + _kCardWidth;
+        var diagramWidth =
+            rounds.length * _kCardWidth + (rounds.length - 1) * _kColumnGap;
+        if (showThird) diagramWidth += _kColumnGap + _kCardWidth;
 
         return Column(
           children: [
-            // ── Toolbar ─────────────────────────────────────
+            // ── Round selector ──────────────────────────────
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [
+                  _RoundChip(
+                    label: 'Full',
+                    selected: sel == 0,
+                    onTap: () => setState(() => _selectedRound = 0),
+                  ),
+                  for (int r = 1; r <= total; r++)
+                    _RoundChip(
+                      label: plan.roundLabel(r),
+                      selected: sel == r,
+                      onTap: () => setState(() => _selectedRound = r),
+                    ),
+                ],
+              ),
+            ),
+            // ── Hint + share ────────────────────────────────
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
+              padding: const EdgeInsets.fromLTRB(16, 2, 8, 0),
               child: Row(
                 children: [
                   Expanded(
@@ -1148,6 +1472,7 @@ class _BracketTabState extends ConsumerState<_BracketTab> {
                     ),
                   ),
                   TextButton.icon(
+                    key: _shareButtonKey,
                     onPressed: _sharing ? null : _share,
                     icon: _sharing
                         ? const SizedBox(
@@ -1187,30 +1512,30 @@ class _BracketTabState extends ConsumerState<_BracketTab> {
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                for (int r = 1; r <= plan.totalRounds; r++) ...[
+                                for (int ci = 0; ci < rounds.length; ci++) ...[
                                   _BracketColumn(
-                                    title: plan.roundLabel(r),
-                                    fixtures: byRound[r] ?? [],
+                                    title: plan.roundLabel(rounds[ci]),
+                                    fixtures: byRound[rounds[ci]] ?? [],
                                     tournament: tournament,
                                     plan: plan,
-                                    round: r,
+                                    level: rounds[ci] - base + 1,
                                     cardWidth: _kCardWidth,
                                     cardHeight: _kCardHeight,
                                     baseGap: _kBaseGap,
                                     headerHeight: _kHeaderHeight,
                                     editable: _editable,
                                   ),
-                                  if (r < plan.totalRounds)
+                                  if (ci < rounds.length - 1)
                                     const SizedBox(width: _kColumnGap),
                                 ],
-                                if (thirdPlace != null) ...[
+                                if (showThird) ...[
                                   const SizedBox(width: _kColumnGap),
                                   _BracketColumn(
                                     title: '3rd-place',
                                     fixtures: [thirdPlace],
                                     tournament: tournament,
                                     plan: plan,
-                                    round: plan.totalRounds,
+                                    level: finalLevel,
                                     cardWidth: _kCardWidth,
                                     cardHeight: _kCardHeight,
                                     baseGap: _kBaseGap,
@@ -1232,6 +1557,51 @@ class _BracketTabState extends ConsumerState<_BracketTab> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Pill used in the bracket round selector.
+class _RoundChip extends StatelessWidget {
+  const _RoundChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? AppTheme.primary : Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: selected
+                    ? AppTheme.primary
+                    : const Color(0xFFDDE8DD),
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : const Color(0xFF4A6A4A),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1271,7 +1641,7 @@ class _BracketColumn extends StatelessWidget {
     required this.fixtures,
     required this.tournament,
     required this.plan,
-    required this.round,
+    required this.level,
     required this.cardWidth,
     required this.cardHeight,
     required this.baseGap,
@@ -1284,7 +1654,11 @@ class _BracketColumn extends StatelessWidget {
   final List<FixtureEntity> fixtures;
   final TournamentEntity tournament;
   final BracketPlan plan;
-  final int round;
+
+  /// Depth of this column within the currently-rendered set (1 = widest,
+  /// leftmost). Drives the triangular vertical spacing so a focused window
+  /// packs tightly instead of inheriting the full bracket's height.
+  final int level;
   final double cardWidth;
   final double cardHeight;
   final double baseGap;
@@ -1292,25 +1666,24 @@ class _BracketColumn extends StatelessWidget {
   final bool isThirdPlace;
   final bool editable;
 
-  /// Vertical offset (from the top of the column) of the first card in round R.
-  /// Centers each card between its two feeders by spacing them
-  /// `2^(R-1) * (cardHeight + baseGap)` apart.
+  /// Vertical offset (from the top of the column) of the first card, spacing
+  /// cards `2^(level-1) * (cardHeight + baseGap)` apart so each sits centred
+  /// between its two feeders.
   double get _firstCardTop {
     if (isThirdPlace) {
-      // Place the 3rd-place card opposite the final — centred at the same
-      // height as the final's only card.
-      final finalSpacing = 1 << (plan.totalRounds - 1);
+      // Place the 3rd-place card just below the final's slot.
+      final finalSpacing = 1 << (level - 1);
       final finalFirstTop =
           (finalSpacing * (cardHeight + baseGap) - cardHeight) / 2 + baseGap;
       return finalFirstTop + (cardHeight + baseGap) * 0.6;
     }
-    final spacing = 1 << (round - 1);
+    final spacing = 1 << (level - 1);
     final raw = (spacing * (cardHeight + baseGap) - cardHeight) / 2 + baseGap;
     return math.max(raw, headerHeight);
   }
 
   double get _betweenCards {
-    final spacing = 1 << (round - 1);
+    final spacing = 1 << (level - 1);
     return spacing * (cardHeight + baseGap) - cardHeight;
   }
 
@@ -1422,6 +1795,7 @@ class _BracketCardState extends ConsumerState<_BracketCard> {
             teamBId: resolvedBId,
             tournamentId: tournament.id,
             fixtureId: fixture.id,
+            cleanSweepRuleEnabled: tournament.cleanSweepRule,
           );
 
       await ref.read(tournamentRepositoryProvider).updateFixture(
@@ -1452,6 +1826,22 @@ class _BracketCardState extends ConsumerState<_BracketCard> {
     final completed = fixture.completed;
     final isReady = fixture.isReady;
     if (completed || !isReady) return;
+
+    // Round-by-round gate: block starting a new match while an earlier round
+    // is unfinished (a game already in progress may still continue).
+    final hasMatch = fixture.matchId != null && fixture.matchId!.isNotEmpty;
+    final all = ref.read(fixturesProvider(tournament.id)).valueOrNull ??
+        const <FixtureEntity>[];
+    if (!hasMatch && !_roundUnlocked(all, fixture)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+              'Finish all ${widget.plan.roundLabel(fixture.round - 1)} matches first'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     await _startMatch();
   }
 
@@ -1707,6 +2097,19 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
       );
       return;
     }
+    // Round-by-round gate: can't start a new match while an earlier round is
+    // unfinished (an already-active game may still continue).
+    final hasActive = f.matchId != null && f.matchId!.isNotEmpty;
+    final all = ref.read(fixturesProvider(widget.tournament.id)).valueOrNull ??
+        const <FixtureEntity>[];
+    if (!hasActive && !_roundUnlocked(all, f)) {
+      final label = BracketPlan.compute(_planTeamCount(widget.tournament))
+          .roundLabel(f.round - 1);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Finish all $label matches first')),
+      );
+      return;
+    }
     final user = ref.read(currentUserProvider);
     if (user == null) return;
     setState(() => _starting = true);
@@ -1719,6 +2122,23 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
         final match =
             await ref.read(matchRepositoryProvider).getMatch(f.matchId!);
         if (!mounted) return;
+        // Self-heal: the linked game is already finished but the fixture isn't
+        // resolved (a series still in progress). Clear the stale game so the
+        // next one can be started, rather than reopening a completed match.
+        if (match?.status.value == MatchStatusEnum.completed &&
+            !f.completed) {
+          await ref
+              .read(tournamentRepositoryProvider)
+              .updateFixture(f.copyWith(matchId: null));
+          if (mounted) Navigator.of(context).pop();
+          if (widget.parentContext.mounted) {
+            ScaffoldMessenger.of(widget.parentContext).showSnackBar(
+              const SnackBar(
+                  content: Text('That game is finished — start the next game.')),
+            );
+          }
+          return;
+        }
         Navigator.of(context).pop();
         final route = (match == null || match.tossWinnerTeamId == null)
             ? '/match/${f.matchId}/toss'
@@ -1740,6 +2160,7 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
             teamBId: resolvedBId,
             tournamentId: widget.tournament.id,
             fixtureId: f.id,
+            cleanSweepRuleEnabled: widget.tournament.cleanSweepRule,
           );
       await ref
           .read(tournamentRepositoryProvider)
@@ -1763,6 +2184,12 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
     final hasMatch =
         fixture.matchId != null && fixture.matchId!.isNotEmpty;
     final ready = _aCtrl.text.trim().isNotEmpty && _bCtrl.text.trim().isNotEmpty;
+
+    // Can't start a new match while an earlier round is unfinished.
+    final allFixtures =
+        ref.watch(fixturesProvider(widget.tournament.id)).valueOrNull ??
+            const <FixtureEntity>[];
+    final roundLocked = !hasMatch && !_roundUnlocked(allFixtures, fixture);
 
     return Padding(
       padding: EdgeInsets.only(
@@ -1884,8 +2311,9 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: ElevatedButton(
-                        onPressed:
-                            (_starting || !ready) ? null : _startMatch,
+                        onPressed: (_starting || !ready || roundLocked)
+                            ? null
+                            : _startMatch,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primary,
                           disabledBackgroundColor: const Color(0xFFCDDBCD),
@@ -1912,6 +2340,45 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
                   ],
                 ],
               ),
+              if (roundLocked && ready)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.lock_outline_rounded,
+                          size: 14, color: Color(0xFF6B7B8B)),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Finish all ${BracketPlan.compute(_planTeamCount(widget.tournament)).roundLabel(fixture.round - 1)} matches before starting this round',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF6B7B8B)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (!fixture.completed && ready && !roundLocked)
+                Align(
+                  alignment: Alignment.center,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      // Keep this sheet (and its ref) alive while the walkover
+                      // dialog is open; close only after it resolves.
+                      await _awardWalkover(
+                          context, ref, widget.tournament, fixture);
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+                    icon: const Icon(Icons.flag_rounded, size: 16),
+                    label: const Text('Walkover (opponent didn’t show)'),
+                    style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF8A9A8A)),
+                  ),
+                ),
             ],
           ),
         ),

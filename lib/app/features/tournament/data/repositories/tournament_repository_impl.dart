@@ -37,6 +37,9 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required List<String> teamNames,
     Map<int, String> linkedTeamIdByIndex = const {},
     int prizeCount = 1,
+    bool seriesEnabled = false,
+    int seriesLength = 1,
+    bool cleanSweepRule = false,
   }) async {
     final id = _uuid.v4();
     final entity = TournamentEntity(
@@ -50,6 +53,9 @@ class TournamentRepositoryImpl implements TournamentRepository {
       teamIds: linkedTeamIdByIndex.values.toList(),
       teamNames: teamNames,
       prizeCount: prizeCount,
+      seriesEnabled: seriesEnabled,
+      seriesLength: seriesLength,
+      cleanSweepRule: cleanSweepRule,
       createdAt: DateTime.now(),
     );
 

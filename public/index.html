@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#071F10" />
+  <title>Oona Panthu — Live Score</title>
+  <style>
+    :root {
+      --hdrTop:#071F10; --hdrBot:#1A4D2E; --green:#22C55E; --greenDk:#16A34A;
+      --red:#EF4444; --gold:#F59E0B; --slate:#94A3B8; --bodyBg:#F0F4EF;
+      --card:#ffffff; --ink:#1A2E1A;
+    }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { margin:0; padding:0; }
+    body {
+      background:var(--bodyBg); color:var(--ink);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      max-width:520px; margin:0 auto; min-height:100vh;
+    }
+    .wrap { padding-bottom:32px; }
+    /* Header */
+    .hdr { background:linear-gradient(135deg,var(--hdrTop),var(--hdrBot)); color:#fff; padding:16px 16px 18px; }
+    .hdr-top { display:flex; align-items:center; gap:10px; }
+    .brand { font-size:10px; font-weight:800; letter-spacing:2px; }
+    .sub { font-size:12px; color:rgba(255,255,255,.55); margin-top:1px; }
+    .grow { flex:1; }
+    .badge { font-size:10px; font-weight:800; letter-spacing:1px; padding:4px 9px; border-radius:20px; display:inline-flex; align-items:center; gap:5px; }
+    .badge.live { background:rgba(34,197,94,.18); color:#bbf7d0; }
+    .badge.final { background:rgba(245,158,11,.2); color:#fde68a; }
+    .badge.paused { background:rgba(245,158,11,.9); color:#fff; }
+    .dot-live { width:7px; height:7px; border-radius:50%; background:var(--green); animation:pulse 1.4s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+    .scorerow { display:flex; align-items:center; margin-top:18px; padding:0 4px; }
+    .team { flex:1; display:flex; flex-direction:column; }
+    .team.right { align-items:flex-end; }
+    .team .name { font-size:13px; font-weight:700; display:flex; align-items:center; gap:4px; max-width:100%; }
+    .team .name span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .team .score { font-size:44px; font-weight:900; line-height:1; margin-top:2px; transition:transform .25s; }
+    .team.dim { opacity:.45; }
+    .pips { display:flex; gap:3px; margin-top:3px; }
+    .pip { width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.12); }
+    .pip.f { width:10px; height:10px; }
+    .pip.f.bat { background:var(--green); box-shadow:0 0 5px rgba(34,197,94,.5); }
+    .pip.f.def { background:var(--slate); }
+    .role { font-size:11px; margin-top:4px; opacity:.7; }
+    .ptbadge { font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:20px; margin-top:4px; background:rgba(255,255,255,.1); }
+    .ptbadge.bat { background:rgba(34,197,94,.2); }
+    .vs { text-align:center; padding:0 10px; }
+    .vs .v { font-size:11px; font-weight:800; letter-spacing:1px; color:rgba(255,255,255,.3); }
+    .vs .inn { font-size:9px; color:rgba(255,255,255,.4); margin-top:2px; }
+    .pills { display:flex; justify-content:center; gap:8px; margin-top:14px; flex-wrap:wrap; }
+    .pill { background:rgba(255,255,255,.1); color:#e2e8f0; font-size:11px; font-weight:600; padding:4px 10px; border-radius:20px; display:inline-flex; align-items:center; gap:5px; }
+    .pill.hot { background:rgba(245,158,11,.25); color:#fde68a; }
+    .banner { margin:12px 16px 0; border-radius:12px; padding:10px 12px; font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:8px; }
+    .banner.sweep { background:#B7791F; color:#fff; }
+    .banner.tie { background:#FFF4E5; color:#B7791F; }
+    .banner.target { background:rgba(255,255,255,.08); color:#fff; justify-content:center; }
+    /* Body */
+    .body { padding:16px; }
+    .seclbl { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:800; letter-spacing:1px; color:var(--slate); margin:18px 2px 8px; }
+    .seclbl.green { color:var(--greenDk); }
+    .seclbl .t { flex:1; }
+    .seclbl .tr { font-weight:600; letter-spacing:0; }
+    .card { background:var(--card); border-radius:16px; box-shadow:0 4px 12px rgba(0,0,0,.05); }
+    /* winner */
+    .winner { background:linear-gradient(135deg,#F59E0B,#FFCA28); border-radius:18px; padding:18px; display:flex; align-items:center; justify-content:center; gap:12px; color:#fff; }
+    .winner .emoji { font-size:30px; }
+    .winner .wl { font-size:12px; font-weight:600; opacity:.9; }
+    .winner .wn { font-size:22px; font-weight:900; }
+    /* striker */
+    .striker { padding:16px; display:flex; gap:14px; border:1px solid rgba(22,163,74,.15); box-shadow:0 6px 16px rgba(22,163,74,.12); border-radius:18px; }
+    .avatar { width:60px; height:60px; border-radius:50%; background:linear-gradient(135deg,var(--greenDk),var(--green)); color:#fff; font-size:26px; font-weight:800; display:flex; align-items:center; justify-content:center; position:relative; flex-shrink:0; }
+    .avatar .num { position:absolute; bottom:-2px; right:-2px; width:22px; height:22px; border-radius:50%; background:var(--gold); color:#fff; font-size:8px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+    .striker .info { flex:1; min-width:0; }
+    .striker .prow { display:flex; align-items:center; gap:8px; }
+    .striker .pn { font-size:18px; font-weight:800; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tag { background:var(--greenDk); color:#fff; font-size:10px; font-weight:700; padding:3px 8px; border-radius:20px; }
+    .ptbadge2 { display:inline-block; margin-top:6px; font-size:11px; font-weight:800; color:#B7791F; background:rgba(245,158,11,.14); border:1px solid rgba(245,158,11,.4); padding:4px 9px; border-radius:20px; }
+    .striker .tm { font-size:11px; color:var(--slate); font-weight:500; }
+    .streak { display:flex; align-items:center; gap:6px; margin-top:10px; font-size:12px; color:var(--slate); }
+    .sd { width:14px; height:14px; border-radius:50%; background:rgba(148,163,184,.2); }
+    .sd.on { background:var(--green); box-shadow:0 0 6px rgba(34,197,94,.5); }
+    .mini { display:flex; gap:12px; margin-top:8px; font-size:11px; color:#64748b; }
+    .mini b { color:var(--ink); }
+    /* recent balls */
+    .balls { padding:14px; display:flex; justify-content:space-around; }
+    .bcol { display:flex; flex-direction:column; align-items:center; gap:4px; }
+    .bdot { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; border:1.5px solid; }
+    .bn { font-size:9px; color:var(--slate); }
+    .b-N { background:rgba(34,197,94,.12); border-color:rgba(34,197,94,.4); color:var(--greenDk); }
+    .b-P { background:rgba(245,158,11,.15); border-color:rgba(245,158,11,.6); color:var(--gold); box-shadow:0 0 8px rgba(245,158,11,.3); }
+    .b-D { background:rgba(239,68,68,.12); border-color:rgba(239,68,68,.5); color:var(--red); }
+    /* lineup */
+    .lineup { padding:14px 12px; display:flex; justify-content:space-around; }
+    .pdot { display:flex; flex-direction:column; align-items:center; gap:4px; }
+    .pcirc { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; border:1.5px solid; }
+    .pcirc.striker { background:var(--greenDk); color:#fff; border:2.5px solid var(--green); box-shadow:0 0 10px rgba(34,197,94,.4); }
+    .pcirc.out { background:rgba(239,68,68,.08); border-color:rgba(239,68,68,.4); color:var(--red); text-decoration:line-through; }
+    .pcirc.wait { background:rgba(148,163,184,.07); border-color:rgba(148,163,184,.25); color:var(--slate); }
+    .pcirc.done { background:rgba(26,77,46,.08); border-color:rgba(26,77,46,.25); color:var(--greenDk); }
+    .pnm { font-size:9px; color:var(--slate); max-width:44px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    /* point-by-point cards */
+    .ptcard { background:var(--card); border:1px solid; border-radius:14px; margin-bottom:8px; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,.03); }
+    .pthdr { display:flex; align-items:center; gap:8px; padding:9px 12px; }
+    .ptnum { width:22px; height:22px; border-radius:50%; color:#fff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .pttitle { flex:1; font-size:13px; font-weight:800; }
+    .ptstatus { font-size:10.5px; font-weight:800; }
+    .pbrow { display:flex; align-items:center; gap:10px; padding:8px 12px; }
+    .pbicon { font-size:15px; width:18px; text-align:center; flex-shrink:0; }
+    .pblbl { font-size:11px; font-weight:800; width:52px; flex-shrink:0; }
+    .pbmid { flex:1; min-width:0; }
+    .pbnm { font-size:13px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .pbout { font-size:11px; font-weight:600; margin-top:1px; }
+    .center-msg { text-align:center; color:var(--slate); font-size:14px; padding:60px 20px; }
+    .foot { text-align:center; color:var(--slate); font-size:11px; padding:20px; }
+  </style>
+</head>
+<body>
+  <div id="app" class="wrap"><div class="center-msg">Loading live score…</div></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, collection, onSnapshot }
+      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // ── Firebase config ───────────────────────────────────────────────
+    // Replace apiKey / appId with your project's *Web app* values from
+    // Firebase console → Project settings → Your apps → Web (SDK config).
+    const firebaseConfig = {
+      apiKey: "AIzaSyBbxgE4kxvrchcqp7QX6uqFmIBP0zp5hxo",
+      authDomain: "onam-panthu.firebaseapp.com",
+      projectId: "onam-panthu",
+      storageBucket: "onam-panthu.firebasestorage.app",
+      messagingSenderId: "1023426769243",
+      appId: "REPLACE_WITH_WEB_APP_ID"
+    };
+
+    const POINTS_TO_WIN = 7;
+    const PLAYERS = 7;
+    const CONSEC = 3;
+    const DEF_FOR_OUT = 1;
+    // The 7 named points — the defining feature of the game. Every 3
+    // consecutive not-defended balls by a striker wins one of these, in order.
+    // (Tamil: ஒற்றை, இரட்டை, முறுக்கி, தாளம், காவடி, ஓட்டம், பட்டம்)
+    const POINT_NAMES = ["Ootrai", "Irattai", "Murukki", "Thalam", "Kaavadi", "Oottam", "Pattam"];
+    const pointName = (n) => POINT_NAMES[n - 1] || String(n);
+
+    const app = initializeApp(firebaseConfig);
+    // The app uses a NON-default named database.
+    const db = getFirestore(app, "us-central1");
+
+    const params = new URLSearchParams(location.search);
+    const matchId = params.get("m") || params.get("match") || "";
+    const root = document.getElementById("app");
+
+    // Module-scoped so render() (defined below) can see updates from either
+    // listener — must NOT be declared inside the `if` block below.
+    let match = null, events = [];
+
+    if (!matchId) {
+      root.innerHTML = '<div class="center-msg">No match id in the link.</div>';
+    } else {
+      onSnapshot(doc(db, "matches", matchId),
+        (snap) => { match = snap.exists() ? snap.data() : null; render(); },
+        (err) => { root.innerHTML = '<div class="center-msg">Could not load this match.<br><small>' + esc(err.code || err.message) + '</small></div>'; });
+      onSnapshot(collection(db, "matches", matchId, "events"),
+        (snap) => { events = snap.docs.map(d => d.data()); render(); },
+        () => {});
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const initial = (n) => (n && n.length ? n[0].toUpperCase() : "?");
+    const shortName = (n) => { const f = (n || "").split(" ")[0]; return f.length > 6 ? f.slice(0,5)+"…" : f; };
+    const num = (v) => (typeof v === "number" ? v : 0);
+    const teamOf = (m, id) => id === "teamA" ? m.teamA : m.teamB;
+    const isLiveStatus = (s) => s === "innings1" || s === "innings2" || s === "paused";
+
+    function tsMillis(t) {
+      if (!t) return 0;
+      if (typeof t === "string") return Date.parse(t) || 0;
+      if (t.seconds != null) return t.seconds * 1000;             // Firestore Timestamp
+      return 0;
+    }
+
+    // One entry per event, same order: which of the 7 points (1-indexed) was
+    // being contested when this ball was thrown, and which ball of that point
+    // (1..CONSEC) it was. Mirrors the app's scoring engine: a not-defended
+    // ball increments that striker's own streak; reaching CONSEC scores the
+    // point and resets every streak; a defended ball resets only that striker.
+    function computePointProgress(evs) {
+      let pointsSoFar = 0;
+      const streakByPlayer = {};
+      return evs.map(e => {
+        const idx = e.strikerPlayerIndex;
+        if (!e.outcomeNotDefended) {
+          streakByPlayer[idx] = 0;
+          return { pointNumber: pointsSoFar + 1, ballInPoint: null };
+        }
+        const streak = (streakByPlayer[idx] || 0) + 1;
+        streakByPlayer[idx] = streak;
+        const progress = { pointNumber: pointsSoFar + 1, ballInPoint: streak };
+        if (e.teamPointAwarded) {
+          pointsSoFar += 1;
+          streakByPlayer[idx] = 0;
+        }
+        return progress;
+      });
+    }
+
+    // Groups an innings' events into one entry per contested point, in point
+    // order. Each group: { pointNumber, balls:[{event, progress, playerName}],
+    // scored, scorerName }. Balls stay together across a mid-point out.
+    function groupByPoint(evs, players) {
+      const progress = computePointProgress(evs);
+      const byPoint = new Map();
+      evs.forEach((e, i) => {
+        const idx = e.strikerPlayerIndex;
+        const playerName = (players[idx] && players[idx].name) || ('Player ' + (idx + 1));
+        const g = byPoint.get(progress[i].pointNumber) || [];
+        g.push({ event: e, progress: progress[i], playerName });
+        byPoint.set(progress[i].pointNumber, g);
+      });
+      return [...byPoint.keys()].sort((a, b) => a - b).map(p => {
+        const balls = byPoint.get(p);
+        const last = balls[balls.length - 1];
+        const scored = !!last.event.teamPointAwarded;
+        return { pointNumber: p, balls, scored, scorerName: scored ? last.playerName : null };
+      });
+    }
+
+    function buildStats(players, targetInnings, evs, m, isCurrentBatting) {
+      const con = m.consecutiveNotDefendedByPlayerIndex || {};
+      const dcm = m.defendedCountByPlayerIndex || {};
+      return players.map((p, idx) => {
+        const pe = evs.filter(e => (e.innings ?? 1) === targetInnings && e.strikerPlayerIndex === idx);
+        const ballsFaced = pe.length;
+        const notDef = pe.filter(e => e.outcomeNotDefended).length;
+        const def = pe.filter(e => !e.outcomeNotDefended).length;
+        const pts = pe.filter(e => e.teamPointAwarded).length;
+        let status = "done", consec = 0;
+        if (isCurrentBatting) {
+          const dc = num(dcm[idx]);
+          consec = num(con[idx]);
+          if (dc >= DEF_FOR_OUT) status = "out";
+          else if (idx === m.currentStrikerIndex) status = "striker";
+          else if (idx > m.currentStrikerIndex) status = "waiting";
+          else status = "done";
+        } else {
+          if (ballsFaced === 0) status = "waiting";
+          else if (def >= DEF_FOR_OUT) status = "out";
+          else status = "done";
+        }
+        return { player:p, index:idx, ballsFaced, notDef, def, pts, status, consec };
+      });
+    }
+
+    // ── Render ────────────────────────────────────────────────────────
+    function render() {
+      if (match === null) {
+        root.innerHTML = '<div class="center-msg">Match not found or not shared.</div>';
+        return;
+      }
+      const m = match;
+      const innings = num(m.innings) || 1;
+      const evs = [...events].sort((a,b) => tsMillis(a.timestamp) - tsMillis(b.timestamp));
+      const curEvs = evs.filter(e => (e.innings ?? 1) === innings);
+      const totalBalls = curEvs.length;
+      const paused = m.status === "paused";
+      const finished = m.status === "completed";
+      const live = isLiveStatus(m.status);
+
+      let html = "";
+      // ── header ──
+      html += '<div class="hdr">';
+      html += '<div class="hdr-top">';
+      html += '<div class="grow"><div class="brand">OONA PANTHU</div><div class="sub">' +
+        (finished ? "Match Completed" : ("Innings " + innings + " · " + totalBalls + " balls")) + '</div></div>';
+      if (paused) html += '<span class="badge paused">PAUSED</span>';
+      else if (finished) html += '<span class="badge final">FINAL</span>';
+      else if (live) html += '<span class="badge live"><span class="dot-live"></span>LIVE</span>';
+      html += '</div>';
+
+      if (m.innings >= 2 && m.battingTeamId) {
+        const chaseScore = m.battingTeamId === "teamA" ? num(m.teamAScore) : num(m.teamBScore);
+        const need = Math.max(0, POINTS_TO_WIN - chaseScore);
+        html += '<div class="banner target">' + (need > 0 ? ("Need " + need + " more to win") : "Target reached") + '</div>';
+      }
+      if (m.sweepClinchedTeamId && !finished) {
+        html += '<div class="banner sweep">⚡ Clean sweep — ' + esc(teamOf(m, m.battingTeamId)?.name || "") + ' chasing to force a rematch</div>';
+      }
+      if (m.isTie) html += '<div class="banner tie">🤝 Match tied — rematch needed</div>';
+
+      // score row
+      const currentBallInPoint = m.battingTeamId
+        ? num(m.consecutiveNotDefendedByPlayerIndex && m.consecutiveNotDefendedByPlayerIndex[m.currentStrikerIndex]) + 1
+        : null;
+      html += '<div class="scorerow">' +
+        scoreBlock(m.teamA, num(m.teamAScore), m.battingTeamId === "teamA", false,
+          m.battingTeamId === "teamA" ? currentBallInPoint : null) +
+        '<div class="vs"><div class="v">VS</div><div class="inn">Inns ' + innings + '</div></div>' +
+        scoreBlock(m.teamB, num(m.teamBScore), m.battingTeamId === "teamB", true,
+          m.battingTeamId === "teamB" ? currentBallInPoint : null) +
+        '</div>';
+
+      // pills
+      if (m.battingTeamId) {
+        const batScore = m.battingTeamId === "teamA" ? num(m.teamAScore) : num(m.teamBScore);
+        const need = Math.max(0, POINTS_TO_WIN - batScore);
+        html += '<div class="pills">' +
+          pill("🚫 " + num(m.outsCount) + "/" + PLAYERS + " out") +
+          pill("🏏 " + totalBalls + " balls") +
+          pill((need > 0 ? "🎯 Need " + need + " more" : "🎯 Target hit!"), need > 0 && need <= 2) +
+          '</div>';
+      }
+      html += '</div>'; // hdr
+
+      // ── body ──
+      html += '<div class="body">';
+
+      if (finished && m.winnerTeamId) {
+        const wn = teamOf(m, m.winnerTeamId)?.name || "";
+        html += '<div class="winner"><div class="emoji">🏆</div><div><div class="wl">Winner!</div><div class="wn">' + esc(wn) + '</div></div></div>';
+      }
+
+      const battingId = m.battingTeamId;
+      if (!battingId) {
+        html += '<div class="center-msg">Match hasn\'t started yet.</div></div>';
+        root.innerHTML = html;
+        return;
+      }
+
+      const battingTeam = teamOf(m, battingId);
+      const players = (battingTeam && battingTeam.players) || [];
+      const stats = buildStats(players, innings, evs, m, true);
+      const sIdx = num(m.currentStrikerIndex);
+      const striker = stats[sIdx];
+
+      // Which of the 7 named points the batting team is chasing right now.
+      const battingScore = battingId === "teamA" ? num(m.teamAScore) : num(m.teamBScore);
+      const currentPointNumber = battingScore + 1;
+      const currentPointName = currentPointNumber <= POINTS_TO_WIN ? pointName(currentPointNumber) : null;
+
+      // striker card
+      if (striker && striker.player) {
+        const consec = striker.consec;
+        html += '<div class="seclbl green">⚡ <span class="t">NOW SHOOTING</span>' +
+          (currentPointName ? '<span class="tr">Point ' + currentPointNumber + ' · ' + currentPointName + '</span>' : '') +
+          '</div>';
+        html += '<div class="card striker">';
+        html += '<div class="avatar">' + esc(initial(striker.player.name)) + '<div class="num">#' + (sIdx+1) + '</div></div>';
+        html += '<div class="info">';
+        html += '<div class="prow"><div class="pn">' + esc(striker.player.name) + '</div><span class="tag">STRIKER</span></div>';
+        html += '<div class="tm">' + esc(battingTeam.name) + '</div>';
+        if (currentPointName) {
+          html += '<div class="ptbadge2">🎯 Point ' + currentPointNumber + ' · ' + currentPointName + '</div>';
+        }
+        html += '<div class="streak">Ball ' + (consec+1) + '/' + CONSEC + ' · ';
+        for (let i=0;i<CONSEC;i++) html += '<span class="sd ' + (i<consec?'on':'') + '"></span>';
+        const nm = CONSEC - consec;
+        html += '<span>' + (consec===0 ? "Need 3 for point" : nm===1 ? "1 more for point!" : nm + " more for point") + '</span></div>';
+        html += '<div class="mini"><span>🏏 <b>' + striker.ballsFaced + '</b> balls</span><span>✅ <b>' + striker.notDef + '</b> not def</span>' +
+          (striker.pts>0 ? '<span>⭐ <b>' + striker.pts + '</b> pts</span>' : '') + '</div>';
+        html += '</div></div>';
+      }
+
+      // recent balls
+      const recent = curEvs.slice(-8);
+      html += '<div class="seclbl">🏏 <span class="t">LAST ' + recent.length + ' BALLS</span></div>';
+      html += '<div class="card balls">';
+      if (recent.length === 0) html += '<div style="color:var(--slate);font-size:13px;padding:6px">No balls yet</div>';
+      else recent.forEach((e, i) => {
+        const cls = e.out ? 'b-D' : e.teamPointAwarded ? 'b-P' : e.outcomeNotDefended ? 'b-N' : 'b-D';
+        const lbl = e.out ? 'D' : e.teamPointAwarded ? '★' : e.outcomeNotDefended ? 'N' : 'D';
+        const bn = (e.ballIndex != null ? e.ballIndex : i) + 1;
+        html += '<div class="bcol"><div class="bdot ' + cls + '">' + lbl + '</div><div class="bn">' + bn + '</div></div>';
+      });
+      html += '</div>';
+
+      // lineup
+      html += '<div class="seclbl">👥 <span class="t">' + esc((battingTeam.name||'').toUpperCase()) + ' LINEUP</span>' +
+        (currentPointName ? '<span class="tr">Chasing ' + currentPointName + '</span>' : '') +
+        '</div>';
+      html += '<div class="card lineup">';
+      stats.forEach(s => {
+        const cls = s.status === 'striker' ? 'striker' : s.status === 'out' ? 'out' : s.status === 'waiting' ? 'wait' : 'done';
+        const inner = s.status === 'striker' ? '⚡' : esc(initial(s.player.name));
+        html += '<div class="pdot"><div class="pcirc ' + cls + '">' + inner + '</div><div class="pnm">' + esc(shortName(s.player.name)) + '</div></div>';
+      });
+      html += '</div>';
+
+      // point-by-point breakdown (grouped: each point shows its balls, who
+      // shot, which ball of the point, and how it ended)
+      html += '<div class="seclbl">📃 <span class="t">POINT BY POINT</span><span class="tr">' + (curEvs.length ? curEvs.length + ' balls' : '') + '</span></div>';
+      const groups = groupByPoint(curEvs, players);
+      if (groups.length === 0) html += '<div class="card" style="padding:16px;text-align:center;color:var(--slate);font-size:13px">No balls yet</div>';
+      else groups.slice().reverse().forEach(g => {
+        const isCurrent = g.pointNumber === currentPointNumber && !g.scored;
+        const accent = g.scored ? 'var(--gold)' : isCurrent ? 'var(--greenDk)' : 'var(--slate)';
+        const status = g.scored ? ('WON · ' + esc(g.scorerName)) : isCurrent ? 'IN PLAY' : 'PLAYED';
+        let rows = '';
+        g.balls.forEach((b, i) => {
+          const e = b.event;
+          let color, icon, outcome, ballLbl;
+          if (e.out) { color='var(--red)'; icon='✕'; outcome='Defended — OUT'; ballLbl='OUT'; }
+          else if (e.teamPointAwarded) { color='var(--gold)'; icon='★'; outcome='Point won!'; ballLbl='Ball ' + b.progress.ballInPoint; }
+          else if (e.outcomeNotDefended) { color='var(--greenDk)'; icon='✓'; outcome='Not defended'; ballLbl='Ball ' + b.progress.ballInPoint; }
+          else { color='var(--red)'; icon='🛡'; outcome='Defended'; ballLbl='—'; }
+          const border = i < g.balls.length - 1 ? ';border-bottom:1px solid #F0F4F0' : '';
+          rows += '<div class="pbrow" style="' + border + '">' +
+            '<span class="pbicon" style="color:' + color + '">' + icon + '</span>' +
+            '<span class="pblbl" style="color:' + color + '">' + ballLbl + '</span>' +
+            '<div class="pbmid"><div class="pbnm">' + esc(b.playerName) + '</div>' +
+            '<div class="pbout" style="color:' + color + '">' + outcome + '</div></div></div>';
+        });
+        html += '<div class="ptcard" style="border-color:' + accent + '40">' +
+          '<div class="pthdr" style="background:' + accent + '14">' +
+            '<span class="ptnum" style="background:' + accent + '">' + g.pointNumber + '</span>' +
+            '<span class="pttitle" style="color:' + accent + '">Point ' + g.pointNumber + ' · ' + pointName(g.pointNumber) + '</span>' +
+            '<span class="ptstatus" style="color:' + accent + '">' + status + '</span>' +
+          '</div>' + rows + '</div>';
+      });
+
+      html += '<div class="foot">Live · updates automatically</div>';
+      html += '</div>'; // body
+      root.innerHTML = html;
+    }
+
+    function scoreBlock(team, score, batting, right, ballInPoint) {
+      const dim = batting ? '' : ' dim';
+      let pips = '';
+      for (let i=0;i<POINTS_TO_WIN;i++) {
+        const f = i < score;
+        pips += '<span class="pip ' + (f ? 'f ' + (batting?'bat':'def') : '') + '"></span>';
+      }
+      const nameHtml = '<div class="name">' + (batting && !right ? '🏏 ' : '') +
+        '<span>' + esc((team && team.name) || '') + '</span>' + (batting && right ? ' 🏏' : '') + '</div>';
+      // Batting team: point they're chasing (score + 1). Defending team: the
+      // last point they've already completed (from their own innings).
+      const pointNumber = batting ? score + 1 : score;
+      const showBadge = batting ? pointNumber <= POINTS_TO_WIN : score > 0;
+      const badge = showBadge
+        ? '<div class="ptbadge ' + (batting ? 'bat' : '') + '">Point ' + pointNumber + ' · ' + pointName(pointNumber) + '</div>'
+        : '';
+      const roleText = batting
+        ? (ballInPoint != null ? '🏏 Ball ' + ballInPoint + '/' + CONSEC : '🏏 Shooting')
+        : '🛡️ Defending';
+      return '<div class="team ' + (right?'right':'') + dim + '">' +
+        nameHtml +
+        '<div class="score">' + score + '</div>' +
+        '<div class="pips">' + pips + '</div>' +
+        badge +
+        '<div class="role">' + roleText + '</div>' +
+        '</div>';
+    }
+    function pill(text, hot) { return '<span class="pill ' + (hot?'hot':'') + '">' + text + '</span>'; }
+  </script>
+</body>
+</html>

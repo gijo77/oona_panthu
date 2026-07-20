@@ -76,6 +76,13 @@
       }
     }
   },
+  "pointName1": "Ootrai",
+  "pointName2": "Irattai",
+  "pointName3": "Murukki",
+  "pointName4": "Thalam",
+  "pointName5": "Kaavadi",
+  "pointName6": "Oottam",
+  "pointName7": "Pattam",
   "outsCount": "{count} / {total} out",
   "@outsCount": {
     "placeholders": {
