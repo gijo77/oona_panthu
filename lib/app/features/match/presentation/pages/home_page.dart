@@ -698,7 +698,7 @@ class _ActionCardState extends State<_ActionCard>
           border: Border.all(color: AppTheme.lineLight),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.ink.withValues(alpha: 0.10),
+              color: Colors.black.withValues(alpha: 0.12),
               blurRadius: 18,
               offset: const Offset(0, 8),
             ),
