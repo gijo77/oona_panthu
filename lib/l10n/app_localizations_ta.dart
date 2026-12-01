@@ -9,7 +9,7 @@ class AppLocalizationsTa extends AppLocalizations {
   AppLocalizationsTa([String locale = 'ta']) : super(locale);
 
   @override
-  String get appName => 'VaraLive';
+  String get appName => 'ஓணப்பந்து';
 
   @override
   String get appTagline => '7 பேர் கொண்ட பந்து விளையாட்டு மதிப்பெண் பலகை';
@@ -598,4 +598,109 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get points => 'புள்';
+
+  @override
+  String get watchAdUnlock => 'சிறிய விளம்பரத்தைப் பார்த்து திறக்கவும்';
+
+  @override
+  String get removeAdsHour => '1 மணி நேரம் விளம்பரங்களை நீக்கு';
+
+  @override
+  String adFreeActive(int minutes) {
+    return 'இன்னும் $minutes நிமிடம் விளம்பரமில்லை';
+  }
+
+  @override
+  String get detailedStats => 'விரிவான புள்ளிவிவரம்';
+
+  @override
+  String get avgPointsPerMatch => 'போட்டிக்கு சராசரி புள்ளிகள்';
+
+  @override
+  String get pointDifference => 'புள்ளி வித்தியாசம்';
+
+  @override
+  String get teamLimitTitle => 'அணி வரம்பு எட்டப்பட்டது';
+
+  @override
+  String teamLimitBody(int count) {
+    return '$count அணிகளை இலவசமாக வைத்திருக்கலாம். 24 மணி நேரம் கூடுதல் அணிகளை உருவாக்க சிறிய விளம்பரத்தைப் பாருங்கள்.';
+  }
+
+  @override
+  String get adNotAvailable =>
+      'இப்போது விளம்பரம் இல்லை. சிறிது நேரம் கழித்து முயற்சிக்கவும்.';
+
+  @override
+  String get unlockedThanks => 'திறக்கப்பட்டது. ஆதரவுக்கு நன்றி!';
+
+  @override
+  String get tournamentLimitTitle => 'போட்டித்தொடர் வரம்பு எட்டப்பட்டது';
+
+  @override
+  String tournamentLimitBody(int count) {
+    return '$count போட்டித்தொடர்களை இலவசமாக உருவாக்கலாம். 24 மணி நேரம் கூடுதலாக உருவாக்க சிறிய விளம்பரத்தைப் பாருங்கள்.';
+  }
+
+  @override
+  String get periodAllTime => 'எல்லா காலமும்';
+
+  @override
+  String get periodThisMonth => 'இந்த மாதம்';
+
+  @override
+  String get periodThisWeek => 'இந்த வாரம்';
+
+  @override
+  String get exportCsv => 'CSV ஆக ஏற்றுமதி';
+
+  @override
+  String get sudokuTitle => 'சுடோகு விளையாடு';
+
+  @override
+  String get sudokuSubtitle =>
+      '1 இலவச குறிப்பு · 3 உயிர்கள் · மேலும் பெற விளம்பரம் பாருங்கள்';
+
+  @override
+  String get sudokuHintFree => 'இலவச குறிப்பு';
+
+  @override
+  String get sudokuHintAd => 'குறிப்பு · விளம்பரம் பார்';
+
+  @override
+  String get sudokuNewGame => 'புதிய ஆட்டம்';
+
+  @override
+  String get sudokuEasy => 'எளிது';
+
+  @override
+  String get sudokuMedium => 'நடுத்தரம்';
+
+  @override
+  String get sudokuHard => 'கடினம்';
+
+  @override
+  String get sudokuGameOverTitle => 'உயிர்கள் தீர்ந்துவிட்டன';
+
+  @override
+  String get sudokuGameOverBody =>
+      'கூடுதல் உயிர் பெற்று தொடர சிறிய விளம்பரத்தைப் பாருங்கள், அல்லது புதிய ஆட்டம் தொடங்குங்கள்.';
+
+  @override
+  String get sudokuExtraLife => 'கூடுதல் உயிர் · விளம்பரம் பார்';
+
+  @override
+  String get sudokuSolvedTitle => 'தீர்த்துவிட்டீர்கள்!';
+
+  @override
+  String get sudokuSolvedBody => 'அருமை! புதிரை தீர்த்துவிட்டீர்கள்.';
+
+  @override
+  String get sudokuErase => 'அழி';
+
+  @override
+  String get sudokuLives => 'உயிர்கள்';
+
+  @override
+  String get sudokuPickCell => 'முதலில் ஒரு கட்டத்தைத் தொடுங்கள்';
 }

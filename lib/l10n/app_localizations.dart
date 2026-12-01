@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'VaraLive'**
+  /// **'ஓணப்பந்து'**
   String get appName;
 
   /// No description provided for @appTagline.
@@ -1203,6 +1203,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pts'**
   String get points;
+
+  /// No description provided for @watchAdUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch a short ad to unlock'**
+  String get watchAdUnlock;
+
+  /// No description provided for @removeAdsHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove ads for 1 hour'**
+  String get removeAdsHour;
+
+  /// No description provided for @adFreeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad-free for {minutes} more min'**
+  String adFreeActive(int minutes);
+
+  /// No description provided for @detailedStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed stats'**
+  String get detailedStats;
+
+  /// No description provided for @avgPointsPerMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg points / match'**
+  String get avgPointsPerMatch;
+
+  /// No description provided for @pointDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Point difference'**
+  String get pointDifference;
+
+  /// No description provided for @teamLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Team limit reached'**
+  String get teamLimitTitle;
+
+  /// No description provided for @teamLimitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep {count} teams for free. Watch a short ad to create more teams for 24 hours.'**
+  String teamLimitBody(int count);
+
+  /// No description provided for @adNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No ad is available right now. Please try again in a moment.'**
+  String get adNotAvailable;
+
+  /// No description provided for @unlockedThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocked. Thanks for supporting the app!'**
+  String get unlockedThanks;
+
+  /// No description provided for @tournamentLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tournament limit reached'**
+  String get tournamentLimitTitle;
+
+  /// No description provided for @tournamentLimitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can create {count} tournaments for free. Watch a short ad to create more for 24 hours.'**
+  String tournamentLimitBody(int count);
+
+  /// No description provided for @periodAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get periodAllTime;
+
+  /// No description provided for @periodThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get periodThisMonth;
+
+  /// No description provided for @periodThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get periodThisWeek;
+
+  /// No description provided for @exportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as CSV'**
+  String get exportCsv;
+
+  /// No description provided for @sudokuTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play Sudoku'**
+  String get sudokuTitle;
+
+  /// No description provided for @sudokuSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'1 free hint · 3 lives · watch an ad for more'**
+  String get sudokuSubtitle;
+
+  /// No description provided for @sudokuHintFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free hint'**
+  String get sudokuHintFree;
+
+  /// No description provided for @sudokuHintAd.
+  ///
+  /// In en, this message translates to:
+  /// **'Hint · watch ad'**
+  String get sudokuHintAd;
+
+  /// No description provided for @sudokuNewGame.
+  ///
+  /// In en, this message translates to:
+  /// **'New game'**
+  String get sudokuNewGame;
+
+  /// No description provided for @sudokuEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy'**
+  String get sudokuEasy;
+
+  /// No description provided for @sudokuMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get sudokuMedium;
+
+  /// No description provided for @sudokuHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard'**
+  String get sudokuHard;
+
+  /// No description provided for @sudokuGameOverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of lives'**
+  String get sudokuGameOverTitle;
+
+  /// No description provided for @sudokuGameOverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch a short ad to get an extra life and keep playing, or start a new game.'**
+  String get sudokuGameOverBody;
+
+  /// No description provided for @sudokuExtraLife.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra life · watch ad'**
+  String get sudokuExtraLife;
+
+  /// No description provided for @sudokuSolvedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Solved!'**
+  String get sudokuSolvedTitle;
+
+  /// No description provided for @sudokuSolvedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Great job! You solved the puzzle.'**
+  String get sudokuSolvedBody;
+
+  /// No description provided for @sudokuErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase'**
+  String get sudokuErase;
+
+  /// No description provided for @sudokuLives.
+  ///
+  /// In en, this message translates to:
+  /// **'Lives'**
+  String get sudokuLives;
+
+  /// No description provided for @sudokuPickCell.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a cell first'**
+  String get sudokuPickCell;
 }
 
 class _AppLocalizationsDelegate

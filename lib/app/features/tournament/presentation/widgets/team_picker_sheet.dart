@@ -11,7 +11,7 @@ import '../../../team/infra/providers/team_providers.dart';
 Future<TeamEntity?> showTeamPicker(BuildContext context, String uid) {
   return showModalBottomSheet<TeamEntity>(
     context: context,
-    backgroundColor: Colors.white,
+    backgroundColor: AppTheme.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -33,17 +33,17 @@ class _TeamPickerSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Pick a Team',
               style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF1A2E1A)),
+                  color: AppTheme.ink),
             ),
             const SizedBox(height: 12),
             Flexible(
               child: teamsAsync.when(
-                loading: () => const Padding(
+                loading: () => Padding(
                   padding: EdgeInsets.all(24),
                   child: Center(
                       child:
@@ -55,11 +55,11 @@ class _TeamPickerSheet extends ConsumerWidget {
                 ),
                 data: (teams) {
                   if (teams.isEmpty) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.all(16),
                       child: Text(
                         'No registered teams yet. You can type a name instead.',
-                        style: TextStyle(color: Color(0xFF6B7B6B)),
+                        style: TextStyle(color: AppTheme.muted),
                       ),
                     );
                   }
@@ -71,7 +71,7 @@ class _TeamPickerSheet extends ConsumerWidget {
                     itemBuilder: (_, i) {
                       final t = teams[i];
                       return ListTile(
-                        leading: const Icon(Icons.shield_rounded,
+                        leading: Icon(Icons.shield_rounded,
                             color: AppTheme.primary),
                         title: Text(t.name,
                             style:

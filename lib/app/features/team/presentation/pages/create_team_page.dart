@@ -10,6 +10,7 @@ import '../../../auth/infra/providers/auth_providers.dart';
 import '../../domain/entities/team_entity.dart';
 import '../../infra/providers/team_providers.dart';
 import '../widgets/player_picker_sheet.dart';
+import '../../../../core/widgets/broadcast_header.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -198,7 +199,7 @@ class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
     final l = AppLocalizations.of(context)!;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F7F0),
+      backgroundColor: AppTheme.bgLight,
       body: SafeArea(
         child: Column(
           children: [
@@ -249,14 +250,14 @@ class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
                   // Section label — starters
                   Row(
                     children: [
-                      const Icon(Icons.group_rounded,
-                          size: 16, color: Color(0xFF6B7B6B)),
+                      Icon(Icons.group_rounded,
+                          size: 16, color: AppTheme.muted),
                       const SizedBox(width: 6),
                       Text(
                         '${l.selectCaptain} · tap ⭐ to set',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF6B7B6B),
+                          color: AppTheme.muted,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -383,10 +384,8 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-      decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
+    return BroadcastHeader(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 44),
       child: Row(
         children: [
           GestureDetector(
@@ -460,7 +459,7 @@ class _TeamNameCardState extends State<_TeamNameCard> {
       duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: _focused
@@ -489,14 +488,14 @@ class _TeamNameCardState extends State<_TeamNameCard> {
                 decoration: BoxDecoration(
                   color: _focused
                       ? AppTheme.primary.withValues(alpha: 0.12)
-                      : const Color(0xFFF0F7F0),
+                      : AppTheme.bgLight,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(Icons.shield_rounded,
                     size: 16,
                     color: _focused
                         ? AppTheme.primary
-                        : const Color(0xFF9EAD9E)),
+                        : AppTheme.muted),
               ),
               const SizedBox(width: 10),
               Text(
@@ -507,7 +506,7 @@ class _TeamNameCardState extends State<_TeamNameCard> {
                   letterSpacing: 0.5,
                   color: _focused
                       ? AppTheme.primary
-                      : const Color(0xFF9EAD9E),
+                      : AppTheme.muted,
                 ),
               ),
             ],
@@ -521,15 +520,15 @@ class _TeamNameCardState extends State<_TeamNameCard> {
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
               fillColor: Colors.transparent,
-              hintStyle: const TextStyle(
-                  color: Color(0xFFB0C0B0), fontSize: 15),
+              hintStyle: TextStyle(
+                  color: AppTheme.faint, fontSize: 15),
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 0, vertical: 10),
             ),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1A2E1A),
+              color: AppTheme.ink,
             ),
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
@@ -566,11 +565,11 @@ class _ProgressBar extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 color: complete
                     ? AppTheme.primary
-                    : const Color(0xFF6B7B6B),
+                    : AppTheme.muted,
               ),
             ),
             if (complete)
-              const Row(
+              Row(
                 children: [
                   Icon(Icons.check_circle_rounded,
                       size: 14, color: AppTheme.primary),
@@ -594,7 +593,7 @@ class _ProgressBar extends StatelessWidget {
             builder: (_, val, __) => LinearProgressIndicator(
               value: val,
               minHeight: 8,
-              backgroundColor: const Color(0xFFDDE8DD),
+              backgroundColor: AppTheme.surfaceAlt,
               valueColor: AlwaysStoppedAnimation(
                 complete ? AppTheme.primary : AppTheme.primaryMid,
               ),
@@ -671,7 +670,7 @@ class _PlayerRowState extends State<_PlayerRow>
       duration: const Duration(milliseconds: 200),
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: widget.isCaptain
@@ -709,10 +708,10 @@ class _PlayerRowState extends State<_PlayerRow>
                     : widget.isSubstitute
                         ? (_filled
                             ? const Color(0xFFE8A020)
-                            : const Color(0xFFF5E8CC))
+                            : AppTheme.goldTint)
                         : _filled
                             ? AppTheme.primary
-                            : const Color(0xFFDDE8DD),
+                            : AppTheme.surfaceAlt,
               ),
               child: Center(
                 child: widget.isCaptain
@@ -735,7 +734,7 @@ class _PlayerRowState extends State<_PlayerRow>
                               fontWeight: FontWeight.w700,
                               color: _filled
                                   ? Colors.white
-                                  : const Color(0xFF9EAD9E),
+                                  : AppTheme.muted,
                             ),
                           ),
               ),
@@ -756,8 +755,8 @@ class _PlayerRowState extends State<_PlayerRow>
                         hintText: widget.isSubstitute
                             ? 'Sub ${widget.index - _kPlayersPerTeam + 1} (optional)'
                             : 'Player ${widget.index + 1}',
-                        hintStyle: const TextStyle(
-                            color: Color(0xFFB0C0B0), fontSize: 14),
+                        hintStyle: TextStyle(
+                            color: AppTheme.faint, fontSize: 14),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -767,16 +766,16 @@ class _PlayerRowState extends State<_PlayerRow>
                         suffixIcon: _filled
                             ? GestureDetector(
                                 onTap: widget.onClear,
-                                child: const Icon(Icons.close_rounded,
+                                child: Icon(Icons.close_rounded,
                                     size: 16,
-                                    color: Color(0xFFB0C0B0)),
+                                    color: AppTheme.faint),
                               )
                             : null,
                       ),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF1A2E1A),
+                        color: AppTheme.ink,
                       ),
                       textCapitalization: TextCapitalization.words,
                       textInputAction: widget.onNext != null
@@ -797,7 +796,7 @@ class _PlayerRowState extends State<_PlayerRow>
                     : Icons.star_border_rounded,
                 color: widget.isCaptain
                     ? const Color(0xFFF59E0B)
-                    : const Color(0xFFB0C0B0),
+                    : AppTheme.faint,
               ),
 
             // ── Pick from list button ──────────────────────
@@ -807,7 +806,7 @@ class _PlayerRowState extends State<_PlayerRow>
               icon: Icons.person_search_rounded,
               color: _fromRegistry
                   ? AppTheme.primary
-                  : const Color(0xFFB0C0B0),
+                  : AppTheme.faint,
             ),
           ],
         ),
@@ -839,12 +838,12 @@ class _RegistryChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.verified_user_rounded,
+              Icon(Icons.verified_user_rounded,
                   size: 12, color: AppTheme.primary),
               const SizedBox(width: 5),
               Text(
                 name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: AppTheme.primary,
@@ -856,8 +855,8 @@ class _RegistryChip extends StatelessWidget {
         const SizedBox(width: 4),
         GestureDetector(
           onTap: onRemove,
-          child: const Icon(Icons.close_rounded,
-              size: 16, color: Color(0xFFB0C0B0)),
+          child: Icon(Icons.close_rounded,
+              size: 16, color: AppTheme.faint),
         ),
       ],
     );
@@ -917,7 +916,7 @@ class _SaveBar extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(
           20, 12, 20, MediaQuery.paddingOf(context).bottom + 16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F7F0),
+        color: AppTheme.bgLight,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.06),
@@ -934,7 +933,7 @@ class _SaveBar extends StatelessWidget {
           child: Container(
             height: 56,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 colors: [AppTheme.primary, AppTheme.primaryMid],
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
@@ -997,7 +996,7 @@ class _ErrorBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFEBEB),
+        color: AppTheme.dangerTint,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.red.shade200),
       ),

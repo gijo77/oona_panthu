@@ -11,6 +11,7 @@ import '../../features/team/presentation/pages/edit_team_page.dart';
 import '../../features/team/presentation/pages/my_teams_page.dart';
 import '../../features/user_profile/presentation/pages/leaderboard_page.dart';
 import '../../features/team/presentation/pages/team_h2h_page.dart';
+import '../../features/sudoku/presentation/pages/sudoku_page.dart';
 import '../../features/tournament/presentation/pages/create_tournament_page.dart';
 import '../../features/tournament/presentation/pages/create_bracket_page.dart';
 import '../../features/tournament/presentation/pages/tournaments_page.dart';
@@ -165,6 +166,10 @@ GoRouter createAppRouter() {
           final b = s.uri.queryParameters['b'] ?? '';
           return _slidePage(s.pageKey, TeamH2HPage(teamAName: a, teamBName: b));
         },
+      ),
+      GoRoute(
+        path: '/sudoku',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const SudokuPage()),
       ),
       GoRoute(
         path: '/tournaments',

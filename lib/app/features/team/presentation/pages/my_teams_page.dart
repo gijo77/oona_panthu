@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/ads/reward_ui.dart';
+import '../../../../core/ads/rewards.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/shimmer.dart';
@@ -9,6 +11,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../auth/infra/providers/auth_providers.dart';
 import '../../domain/entities/team_entity.dart';
 import '../../infra/providers/team_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
 
 class MyTeamsPage extends ConsumerWidget {
   const MyTeamsPage({super.key});
@@ -26,17 +29,46 @@ class MyTeamsPage extends ConsumerWidget {
 
     final teamsAsync = ref.watch(myTeamsProvider(user.uid));
 
+    // Creating a team beyond the free limit needs a watched rewarded ad
+    // (unlocks more teams for 24 hours).
+    Future<void> openCreate() async {
+      final count = teamsAsync.valueOrNull?.length ?? 0;
+      final unlocked =
+          ref.read(rewardsProvider).contains(RewardKind.extraTeams);
+      if (count >= freeTeamLimit && !unlocked) {
+        final watch = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l.teamLimitTitle),
+            content: Text(l.teamLimitBody(freeTeamLimit)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l.cancel),
+              ),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(ctx, true),
+                icon: const Icon(Icons.play_circle_outline),
+                label: Text(l.watchAdUnlock),
+              ),
+            ],
+          ),
+        );
+        if (watch != true || !context.mounted) return;
+        final ok = await unlockWithAd(context, ref, RewardKind.extraTeams);
+        if (!ok || !context.mounted) return;
+      }
+      if (context.mounted) context.push('/create-team');
+    }
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F7F0),
+      backgroundColor: AppTheme.bgLight,
       body: SafeArea(
         child: Column(
           children: [
             // ── Header ─────────────────────────────────────────────
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-              decoration:
-                  const BoxDecoration(gradient: AppTheme.headerGradient),
+            BroadcastHeader(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 44),
               child: Row(
                 children: [
                   GestureDetector(
@@ -71,7 +103,7 @@ class MyTeamsPage extends ConsumerWidget {
                   ),
                   // FAB in header
                   GestureDetector(
-                    onTap: () => context.push('/create-team'),
+                    onTap: openCreate,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 9),
@@ -114,7 +146,7 @@ class MyTeamsPage extends ConsumerWidget {
                 data: (teams) {
                   if (teams.isEmpty) {
                     return _EmptyState(
-                      onCreateTap: () => context.push('/create-team'),
+                      onCreateTap: openCreate,
                     );
                   }
                   return ListView.builder(
@@ -281,8 +313,8 @@ class _TeamCardState extends ConsumerState<_TeamCard>
       context: context,
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: const EdgeInsets.all(20),
@@ -298,7 +330,7 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                   leading: CircleAvatar(
                     backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
                     child: Text(t.name[0].toUpperCase(),
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: AppTheme.primary,
                             fontWeight: FontWeight.w800)),
                   ),
@@ -328,7 +360,7 @@ class _TeamCardState extends ConsumerState<_TeamCard>
         child: Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppTheme.surface,
             borderRadius: BorderRadius.circular(18),
             boxShadow: [
               BoxShadow(
@@ -350,7 +382,7 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                     Container(
                       width: 44,
                       height: 44,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
                           colors: [AppTheme.primary, AppTheme.primaryMid],
@@ -381,17 +413,17 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                           _inlineEditing
                               ? TextField(
                                   controller: _renameCtrl,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF1A2E1A),
+                                    color: AppTheme.ink,
                                   ),
                                   decoration: InputDecoration(
                                     isDense: true,
                                     contentPadding: const EdgeInsets.symmetric(
                                         horizontal: 8, vertical: 6),
                                     filled: true,
-                                    fillColor: const Color(0xFFF0F7F0),
+                                    fillColor: AppTheme.bgLight,
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(8),
                                       borderSide: BorderSide.none,
@@ -403,20 +435,20 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                                   children: [
                                     Text(
                                       t.name,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFF1A2E1A),
+                                        color: AppTheme.ink,
                                       ),
                                     ),
                                     const SizedBox(width: 4),
                                     // P2-07: small pencil icon to enter edit mode
                                     GestureDetector(
                                       onTap: _enterEdit,
-                                      child: const Icon(
+                                      child: Icon(
                                         Icons.edit_rounded,
                                         size: 14,
-                                        color: Color(0xFF9EAD9E),
+                                        color: AppTheme.muted,
                                       ),
                                     ),
                                   ],
@@ -427,9 +459,9 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                                   style: TextStyle(fontSize: 11)),
                               Text(
                                 captain.name,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFF7A9A7A),
+                                  color: AppTheme.muted,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -452,7 +484,7 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                                 .withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.edit_rounded,
                             size: 16,
                             color: AppTheme.primary,
@@ -476,7 +508,7 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                 ),
               ),
 
-              const Divider(height: 1, color: Color(0xFFF5F7F5)),
+              Divider(height: 1, color: AppTheme.fill),
 
               // ── Players grid ──────────────────────────────
               Padding(
@@ -487,9 +519,9 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                         children: [
                           Text(
                             l.tapToSetCaptain,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF9EAD9E),
+                              color: AppTheme.muted,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -546,8 +578,8 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                       TextButton(
                         onPressed: _saving ? null : _cancelEdit,
                         child: Text(l.cancel,
-                            style: const TextStyle(
-                                color: Color(0xFF9EAD9E))),
+                            style: TextStyle(
+                                color: AppTheme.muted)),
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
@@ -587,7 +619,7 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 7),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0F7F0),
+                        color: AppTheme.bgLight,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                             color: AppTheme.primary.withValues(alpha: 0.2)),
@@ -595,12 +627,12 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.compare_arrows_rounded,
+                          Icon(Icons.compare_arrows_rounded,
                               size: 14, color: AppTheme.primary),
                           const SizedBox(width: 6),
                           Text(
                             AppLocalizations.of(context)!.headToHead,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: AppTheme.primary,
                               fontWeight: FontWeight.w600,
@@ -613,7 +645,7 @@ class _TeamCardState extends ConsumerState<_TeamCard>
                 ),
 
               // ── P2-06: Team stats section ─────────────────
-              const Divider(height: 1, color: Color(0xFFF5F7F5)),
+              Divider(height: 1, color: AppTheme.fill),
               statsAsync.when(
                 loading: () => Padding(
                   padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
@@ -684,7 +716,7 @@ class _MiniStatBox extends StatelessWidget {
           children: [
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
                 color: AppTheme.primary,
@@ -692,9 +724,9 @@ class _MiniStatBox extends StatelessWidget {
             ),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 9,
-                color: Color(0xFF6B7B6B),
+                color: AppTheme.muted,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -727,10 +759,10 @@ class _PlayerChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: isCaptain
-            ? const Color(0xFFFFF8E1)
+            ? AppTheme.goldTint
             : fromRegistry
                 ? AppTheme.primary.withValues(alpha: 0.07)
-                : const Color(0xFFF0F7F0),
+                : AppTheme.bgLight,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: highlighted
@@ -739,7 +771,7 @@ class _PlayerChip extends StatelessWidget {
                   ? const Color(0xFFF59E0B).withValues(alpha: 0.5)
                   : fromRegistry
                       ? AppTheme.primary.withValues(alpha: 0.2)
-                      : const Color(0xFFDDE8DD),
+                      : AppTheme.surfaceAlt,
           width: highlighted ? 2.0 : 1.0,
         ),
       ),
@@ -749,7 +781,7 @@ class _PlayerChip extends StatelessWidget {
           if (isCaptain)
             const Text('⭐ ', style: TextStyle(fontSize: 10))
           else if (fromRegistry)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(right: 4),
               child: Icon(Icons.verified_user_rounded,
                   size: 10, color: AppTheme.primary),
@@ -763,7 +795,7 @@ class _PlayerChip extends StatelessWidget {
                   ? const Color(0xFFB7791F)
                   : fromRegistry
                       ? AppTheme.primary
-                      : const Color(0xFF4A6A4A),
+                      : AppTheme.muted,
             ),
           ),
         ],
@@ -785,7 +817,7 @@ class _TeamCardSkeleton extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
@@ -848,23 +880,23 @@ class _EmptyState extends StatelessWidget {
               color: AppTheme.primary.withValues(alpha: 0.07),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.groups_rounded,
+            child: Icon(Icons.groups_rounded,
                 size: 52, color: AppTheme.primary),
           ),
           const SizedBox(height: 16),
           Text(
             l.noTeamsYet,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1A2E1A),
+              color: AppTheme.ink,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             l.createFirstTeam,
             style:
-                const TextStyle(fontSize: 13, color: Color(0xFF9EAD9E)),
+                TextStyle(fontSize: 13, color: AppTheme.muted),
           ),
           const SizedBox(height: 24),
           GestureDetector(
@@ -873,7 +905,7 @@ class _EmptyState extends StatelessWidget {
               padding: const EdgeInsets.symmetric(
                   horizontal: 24, vertical: 13),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   colors: [AppTheme.primary, AppTheme.primaryMid],
                 ),
                 borderRadius: BorderRadius.circular(14),

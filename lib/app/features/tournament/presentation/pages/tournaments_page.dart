@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/ads/ad_banner.dart';
+import '../../../../core/ads/reward_ui.dart';
+import '../../../../core/ads/rewards.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../auth/infra/providers/auth_providers.dart';
 import '../../domain/entities/tournament_entity.dart';
 import '../../infra/providers/tournament_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
 
 class TournamentsPage extends ConsumerStatefulWidget {
   const TournamentsPage({super.key});
@@ -32,10 +37,52 @@ class _TournamentsPageState extends ConsumerState<TournamentsPage>
 
   /// Two creation paths: a full registered-team tournament, or a quick
   /// bracket schedule (free-text / linked names + per-match date & time).
-  void _showCreateSheet(BuildContext context) {
+  Future<void> _showCreateSheet(BuildContext context) async {
+    // Beyond the free limit, creating a tournament needs a watched rewarded ad.
+    final uid = ref.read(currentUserProvider)?.uid;
+    final unlocked =
+        ref.read(rewardsProvider).contains(RewardKind.extraTournaments);
+    if (uid != null && !unlocked) {
+      try {
+        final all = await ref
+            .read(tournamentRepositoryProvider)
+            .watchTournaments()
+            .first;
+        final mine = all.where((t) => t.createdBy == uid).length;
+        if (mine >= freeTournamentLimit) {
+          if (!context.mounted) return;
+          final l = AppLocalizations.of(context)!;
+          final watch = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(l.tournamentLimitTitle),
+              content: Text(l.tournamentLimitBody(freeTournamentLimit)),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text(l.cancel),
+                ),
+                FilledButton.icon(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  icon: const Icon(Icons.play_circle_outline),
+                  label: Text(l.watchAdUnlock),
+                ),
+              ],
+            ),
+          );
+          if (watch != true || !context.mounted) return;
+          final ok =
+              await unlockWithAd(context, ref, RewardKind.extraTournaments);
+          if (!ok) return;
+        }
+      } catch (_) {
+        // If the count can't be read, never block creation.
+      }
+    }
+    if (!context.mounted) return;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -50,7 +97,7 @@ class _TournamentsPageState extends ConsumerState<TournamentsPage>
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDDE8DD),
+                  color: AppTheme.surfaceAlt,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -87,15 +134,13 @@ class _TournamentsPageState extends ConsumerState<TournamentsPage>
     final l = AppLocalizations.of(context)!;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F7F0),
+      backgroundColor: AppTheme.bgLight,
       body: SafeArea(
         child: Column(
           children: [
             // ── Header ────────────────────────────────────────────
-            Container(
-              decoration:
-                  const BoxDecoration(gradient: AppTheme.headerGradient),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            BroadcastHeader(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -156,6 +201,7 @@ class _TournamentsPageState extends ConsumerState<TournamentsPage>
                 ],
               ),
             ),
+            const AdBanner(),
           ],
         ),
       ),
@@ -184,7 +230,7 @@ class _TournamentList extends ConsumerWidget {
     final async = ref.watch(tournamentsProvider(status));
 
     return async.when(
-      loading: () => const Center(
+      loading: () => Center(
           child: CircularProgressIndicator(color: AppTheme.primary)),
       error: (e, _) => Center(child: Text('Error: $e')),
       data: (list) {
@@ -199,8 +245,8 @@ class _TournamentList extends ConsumerWidget {
                 const SizedBox(height: 12),
                 Text(
                   'No ${status.name} tournaments',
-                  style: const TextStyle(
-                      color: Color(0xFF6B7B6B), fontSize: 15),
+                  style: TextStyle(
+                      color: AppTheme.muted, fontSize: 15),
                 ),
               ],
             ),
@@ -227,7 +273,7 @@ class _TournamentCard extends StatelessWidget {
   Color get _statusColor => switch (tournament.status) {
         TournamentStatus.open => const Color(0xFF4CAF50),
         TournamentStatus.active => const Color(0xFF2196F3),
-        TournamentStatus.completed => const Color(0xFF9E9E9E),
+        TournamentStatus.completed => AppTheme.muted,
       };
 
   String get _statusLabel => switch (tournament.status) {
@@ -251,7 +297,7 @@ class _TournamentCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -269,10 +315,10 @@ class _TournamentCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     tournament.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF1A2E1A),
+                      color: AppTheme.ink,
                     ),
                   ),
                 ),
@@ -348,7 +394,7 @@ class _CreateOptionTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFFF5F9F5),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFDDE8DD)),
+          border: Border.all(color: AppTheme.surfaceAlt),
         ),
         child: Row(
           children: [
@@ -368,23 +414,23 @@ class _CreateOptionTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF1A2E1A),
+                      color: AppTheme.ink,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                        fontSize: 12, color: Color(0xFF6B7B6B)),
+                    style: TextStyle(
+                        fontSize: 12, color: AppTheme.muted),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded,
-                color: Color(0xFF9EAD9E)),
+            Icon(Icons.chevron_right_rounded,
+                color: AppTheme.muted),
           ],
         ),
       ),
@@ -402,7 +448,7 @@ class _InfoPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F7F0),
+        color: AppTheme.bgLight,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -412,10 +458,10 @@ class _InfoPill extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF4A6A4A)),
+                color: AppTheme.muted),
           ),
         ],
       ),

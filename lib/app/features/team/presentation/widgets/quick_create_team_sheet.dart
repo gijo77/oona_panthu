@@ -147,8 +147,8 @@ class _QuickCreateTeamSheetState extends ConsumerState<_QuickCreateTeamSheet> {
       maxChildSize: 0.95,
       expand: false,
       builder: (_, scrollCtrl) => Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFFF0F7F0),
+        decoration: BoxDecoration(
+          color: AppTheme.bgLight,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
@@ -159,7 +159,7 @@ class _QuickCreateTeamSheetState extends ConsumerState<_QuickCreateTeamSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDDE8DD),
+                  color: AppTheme.surfaceAlt,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -170,16 +170,16 @@ class _QuickCreateTeamSheetState extends ConsumerState<_QuickCreateTeamSheet> {
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
               child: Row(
                 children: [
-                  const Icon(Icons.group_add_rounded,
+                  Icon(Icons.group_add_rounded,
                       color: AppTheme.primary, size: 22),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Create Team',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF1A2E1A),
+                        color: AppTheme.ink,
                       ),
                     ),
                   ),
@@ -190,7 +190,7 @@ class _QuickCreateTeamSheetState extends ConsumerState<_QuickCreateTeamSheet> {
                       fontWeight: FontWeight.w700,
                       color: _filledCount == _kPlayersPerTeam
                           ? AppTheme.primary
-                          : const Color(0xFF9EAD9E),
+                          : AppTheme.muted,
                     ),
                   ),
                 ],
@@ -208,7 +208,7 @@ class _QuickCreateTeamSheetState extends ConsumerState<_QuickCreateTeamSheet> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 11),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFEBEB),
+                        color: AppTheme.dangerTint,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: Colors.red.shade200),
                       ),
@@ -232,32 +232,32 @@ class _QuickCreateTeamSheetState extends ConsumerState<_QuickCreateTeamSheet> {
                       controller: _teamNameCtrl,
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'e.g. Royal Strikers',
-                        hintStyle: TextStyle(color: Color(0xFFB0C0B0)),
+                        hintStyle: TextStyle(color: AppTheme.faint),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         isDense: true,
                         contentPadding: EdgeInsets.symmetric(vertical: 8),
                       ),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A2E1A),
+                        color: AppTheme.ink,
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
 
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(horizontal: 4),
                     child: Text(
                       'Players (⭐ captain · 🔍 pick registered user)',
                       style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF6B7B6B)),
+                          color: AppTheme.muted),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -284,7 +284,7 @@ class _QuickCreateTeamSheetState extends ConsumerState<_QuickCreateTeamSheet> {
               padding: EdgeInsets.fromLTRB(
                   20, 12, 20, MediaQuery.paddingOf(context).bottom + 16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0F7F0),
+                color: AppTheme.bgLight,
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.05),
@@ -301,7 +301,7 @@ class _QuickCreateTeamSheetState extends ConsumerState<_QuickCreateTeamSheet> {
                   child: Container(
                     height: 54,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         colors: [AppTheme.primary, AppTheme.primaryMid],
                       ),
                       borderRadius: BorderRadius.circular(16),
@@ -362,7 +362,7 @@ class _LabeledCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -377,11 +377,11 @@ class _LabeledCard extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.5,
-              color: Color(0xFF9EAD9E),
+              color: AppTheme.muted,
             ),
           ),
           child,
@@ -421,7 +421,7 @@ class _PlayerRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isCaptain
@@ -448,7 +448,7 @@ class _PlayerRow extends StatelessWidget {
                   ? const Color(0xFFF59E0B)
                   : filled
                       ? AppTheme.primary
-                      : const Color(0xFFDDE8DD),
+                      : AppTheme.surfaceAlt,
             ),
             child: Center(
               child: isCaptain
@@ -459,7 +459,7 @@ class _PlayerRow extends StatelessWidget {
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color:
-                            filled ? Colors.white : const Color(0xFF9EAD9E),
+                            filled ? Colors.white : AppTheme.muted,
                       ),
                     ),
             ),
@@ -476,8 +476,8 @@ class _PlayerRow extends StatelessWidget {
                         : TextInputAction.next,
                     decoration: InputDecoration(
                       hintText: 'Player ${index + 1}',
-                      hintStyle: const TextStyle(
-                          color: Color(0xFFB0C0B0), fontSize: 14),
+                      hintStyle: TextStyle(
+                          color: AppTheme.faint, fontSize: 14),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
@@ -486,15 +486,15 @@ class _PlayerRow extends StatelessWidget {
                       suffixIcon: filled
                           ? GestureDetector(
                               onTap: onClear,
-                              child: const Icon(Icons.close_rounded,
-                                  size: 16, color: Color(0xFFB0C0B0)),
+                              child: Icon(Icons.close_rounded,
+                                  size: 16, color: AppTheme.faint),
                             )
                           : null,
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF1A2E1A),
+                      color: AppTheme.ink,
                     ),
                   ),
           ),
@@ -507,7 +507,7 @@ class _PlayerRow extends StatelessWidget {
                 size: 22,
                 color: isCaptain
                     ? const Color(0xFFF59E0B)
-                    : const Color(0xFFB0C0B0),
+                    : AppTheme.faint,
               ),
             ),
           ),
@@ -520,7 +520,7 @@ class _PlayerRow extends StatelessWidget {
                 size: 22,
                 color: fromRegistry
                     ? AppTheme.primary
-                    : const Color(0xFFB0C0B0),
+                    : AppTheme.faint,
               ),
             ),
           ),
@@ -551,14 +551,14 @@ class _RegistryChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.verified_user_rounded,
+                Icon(Icons.verified_user_rounded,
                     size: 12, color: AppTheme.primary),
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(
                     name,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.primary,
@@ -572,8 +572,8 @@ class _RegistryChip extends StatelessWidget {
         const SizedBox(width: 4),
         GestureDetector(
           onTap: onRemove,
-          child: const Icon(Icons.close_rounded,
-              size: 16, color: Color(0xFFB0C0B0)),
+          child: Icon(Icons.close_rounded,
+              size: 16, color: AppTheme.faint),
         ),
       ],
     );

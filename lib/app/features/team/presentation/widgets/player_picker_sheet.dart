@@ -60,8 +60,8 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
       maxChildSize: 0.92,
       expand: false,
       builder: (_, scrollCtrl) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
@@ -72,7 +72,7 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDDE8DD),
+                  color: AppTheme.surfaceAlt,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -83,15 +83,15 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: [
-                  const Icon(Icons.people_rounded,
+                  Icon(Icons.people_rounded,
                       color: AppTheme.primary, size: 22),
                   const SizedBox(width: 10),
                   Text(
                     l.registeredUsers,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF1A2E1A),
+                      color: AppTheme.ink,
                     ),
                   ),
                 ],
@@ -103,21 +103,21 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0F7F0),
+                  color: AppTheme.bgLight,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: TextField(
                   controller: _searchCtrl,
                   decoration: InputDecoration(
                     hintText: l.searchPlayers,
-                    prefixIcon: const Icon(Icons.search_rounded,
-                        size: 20, color: Color(0xFF9EAD9E)),
+                    prefixIcon: Icon(Icons.search_rounded,
+                        size: 20, color: AppTheme.muted),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                    hintStyle: const TextStyle(
-                        color: Color(0xFFB0C0B0), fontSize: 14),
+                    hintStyle: TextStyle(
+                        color: AppTheme.faint, fontSize: 14),
                     fillColor: Colors.transparent,
                   ),
                   style: const TextStyle(fontSize: 14),
@@ -126,11 +126,11 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
             ),
             const SizedBox(height: 12),
 
-            const Divider(height: 1, color: Color(0xFFF0F0F0)),
+            Divider(height: 1, color: AppTheme.fill),
 
             Expanded(
               child: usersAsync.when(
-                loading: () => const Center(
+                loading: () => Center(
                   child: CircularProgressIndicator(
                       color: AppTheme.primary, strokeWidth: 2.5),
                 ),
@@ -156,8 +156,8 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                               size: 44, color: Colors.grey.shade300),
                           const SizedBox(height: 10),
                           Text(l.noUsersFound,
-                              style: const TextStyle(
-                                  color: Color(0xFF9EAD9E), fontSize: 14)),
+                              style: TextStyle(
+                                  color: AppTheme.muted, fontSize: 14)),
                         ],
                       ),
                     );
@@ -223,13 +223,13 @@ class _UserTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: alreadyPicked
-                ? const Color(0xFFF5F7F5)
-                : const Color(0xFFF8FBF8),
+                ? AppTheme.fill
+                : AppTheme.fill,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: alreadyPicked
                   ? Colors.transparent
-                  : const Color(0xFFE8F0E8),
+                  : AppTheme.fill,
             ),
           ),
           child: Row(
@@ -269,8 +269,8 @@ class _UserTile extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: alreadyPicked
-                            ? const Color(0xFF9EAD9E)
-                            : const Color(0xFF1A2E1A),
+                            ? AppTheme.muted
+                            : AppTheme.ink,
                       ),
                     ),
                     if (user.location.isNotEmpty)
@@ -279,16 +279,16 @@ class _UserTile extends StatelessWidget {
                           Icon(Icons.location_on_rounded,
                               size: 10,
                               color: alreadyPicked
-                                  ? const Color(0xFFB0C0B0)
-                                  : const Color(0xFF9EAD9E)),
+                                  ? AppTheme.faint
+                                  : AppTheme.muted),
                           const SizedBox(width: 2),
                           Text(
                             user.location,
                             style: TextStyle(
                               fontSize: 11,
                               color: alreadyPicked
-                                  ? const Color(0xFFB0C0B0)
-                                  : const Color(0xFF9EAD9E),
+                                  ? AppTheme.faint
+                                  : AppTheme.muted,
                             ),
                           ),
                         ],
@@ -301,19 +301,19 @@ class _UserTile extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE8E8E8),
+                    color: AppTheme.fill,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Added',
                     style: TextStyle(
                         fontSize: 10,
-                        color: Color(0xFF9EAD9E),
+                        color: AppTheme.muted,
                         fontWeight: FontWeight.w600),
                   ),
                 )
               else
-                const Icon(Icons.add_circle_outline_rounded,
+                Icon(Icons.add_circle_outline_rounded,
                     size: 20, color: AppTheme.primary),
             ],
           ),

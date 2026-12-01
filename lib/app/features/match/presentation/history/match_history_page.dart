@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/ads/ad_banner.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../domain/entities/match_entity.dart';
 import '../../infra/providers/match_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
 
 class MatchHistoryPage extends ConsumerWidget {
   const MatchHistoryPage({super.key});
@@ -20,12 +22,8 @@ class MatchHistoryPage extends ConsumerWidget {
         child: Column(
           children: [
             // ── Header ─────────────────────────────────────────────
-            Container(
-              width: double.infinity,
-              padding:
-                  const EdgeInsets.fromLTRB(20, 20, 20, 22),
-              decoration:
-                  const BoxDecoration(gradient: AppTheme.headerGradient),
+            BroadcastHeader(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 44),
               child: Row(
                 children: [
                   GestureDetector(
@@ -82,7 +80,7 @@ class MatchHistoryPage extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF9EAD9E),
+                              color: AppTheme.muted,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -90,7 +88,7 @@ class MatchHistoryPage extends ConsumerWidget {
                             l.createMatchToStart,
                             style: TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFFB0C0B0)),
+                                color: AppTheme.faint),
                           ),
                         ],
                       ),
@@ -116,6 +114,7 @@ class MatchHistoryPage extends ConsumerWidget {
                     Center(child: Text('Error: $e')),
               ),
             ),
+            const AdBanner(),
           ],
         ),
       ),
@@ -233,7 +232,7 @@ class _MatchCardContentState extends State<_MatchCardContent>
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppTheme.surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -252,10 +251,10 @@ class _MatchCardContentState extends State<_MatchCardContent>
                   children: [
                     Text(
                       '${m.teamA.name}  vs  ${m.teamB.name}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A2E1A),
+                        color: AppTheme.ink,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -265,11 +264,11 @@ class _MatchCardContentState extends State<_MatchCardContent>
                           score: m.teamAScore,
                           isWinner: m.winnerTeamId == 'teamA',
                         ),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(horizontal: 8),
                           child: Text('—',
                               style: TextStyle(
-                                  color: Color(0xFF9EAD9E),
+                                  color: AppTheme.muted,
                                   fontSize: 14)),
                         ),
                         _ScorePill(
@@ -282,8 +281,8 @@ class _MatchCardContentState extends State<_MatchCardContent>
                       const SizedBox(height: 6),
                       Text(
                         widget.dateStr,
-                        style: const TextStyle(
-                            fontSize: 11, color: Color(0xFFB0C0B0)),
+                        style: TextStyle(
+                            fontSize: 11, color: AppTheme.faint),
                       ),
                     ],
                   ],
@@ -299,14 +298,14 @@ class _MatchCardContentState extends State<_MatchCardContent>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0F7F0),
+                        color: AppTheme.bgLight,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                             color: AppTheme.primary.withValues(alpha: 0.3)),
                       ),
                       child: Text(
                         '🏆 ${widget.winnerName!}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppTheme.primary,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -314,8 +313,8 @@ class _MatchCardContentState extends State<_MatchCardContent>
                       ),
                     ),
                   const SizedBox(height: 8),
-                  const Icon(Icons.arrow_forward_ios_rounded,
-                      size: 14, color: Color(0xFFB0C0B0)),
+                  Icon(Icons.arrow_forward_ios_rounded,
+                      size: 14, color: AppTheme.faint),
                 ],
               ),
             ],
@@ -335,7 +334,7 @@ class _MatchCardSkeleton extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -395,13 +394,13 @@ class _ScorePill extends StatelessWidget {
       decoration: BoxDecoration(
         color: isWinner
             ? AppTheme.primary
-            : const Color(0xFFF5F7F5),
+            : AppTheme.fill,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         '$score',
         style: TextStyle(
-          color: isWinner ? Colors.white : const Color(0xFF6B7B6B),
+          color: isWinner ? Colors.white : AppTheme.muted,
           fontSize: 13,
           fontWeight: FontWeight.w700,
         ),

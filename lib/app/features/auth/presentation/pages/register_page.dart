@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/result/result.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/press_scale.dart';
 import '../../domain/entities/auth_user.dart';
 import '../../infra/providers/auth_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
@@ -72,11 +73,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
             child: Column(
               children: [
                 // ── Header ───────────────────────────────────────────
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
-                  decoration:
-                      const BoxDecoration(gradient: AppTheme.headerGradient),
+                BroadcastHeader(
+                  padding: const EdgeInsets.fromLTRB(24, 40, 24, 54),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -103,7 +101,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Join VaraLive and start scoring',
+                        'Join ஓணப்பந்து and start scoring',
                         style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.82),
                             fontSize: 14),
@@ -194,9 +192,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('Already have an account?  ',
+                            Text('Already have an account?  ',
                                 style: TextStyle(
-                                    color: Color(0xFF6B7B6B), fontSize: 14)),
+                                    color: AppTheme.muted, fontSize: 14)),
                             GestureDetector(
                               onTap: () => context.go('/login'),
                               child: Text(

@@ -23,6 +23,7 @@ import '../../domain/entities/fixture_entity.dart';
 import '../../domain/entities/tournament_entity.dart';
 import '../../infra/providers/tournament_providers.dart';
 import '../widgets/team_picker_sheet.dart';
+import '../../../../core/widgets/broadcast_header.dart';
 
 /// Team count that drives [BracketPlan]: bracket schedules seed from free-text
 /// [TournamentEntity.teamNames]; knockout/round-robin use registered [teamIds].
@@ -74,7 +75,7 @@ Future<void> _awardWalkover(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              children: const [
+              children: [
                 Icon(Icons.flag_rounded, color: AppTheme.primary, size: 20),
                 SizedBox(width: 8),
                 Text(
@@ -82,14 +83,14 @@ Future<void> _awardWalkover(
                   style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF1A2E1A)),
+                      color: AppTheme.ink),
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'The other team forfeits. Who advances?',
-              style: TextStyle(fontSize: 13, color: Color(0xFF6B7B6B)),
+              style: TextStyle(fontSize: 13, color: AppTheme.muted),
             ),
             const SizedBox(height: 16),
             _WalkoverChoice(
@@ -136,26 +137,26 @@ class _WalkoverChoice extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF0F7F0),
+          color: AppTheme.bgLight,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFDDE8DD)),
+          border: Border.all(color: AppTheme.surfaceAlt),
         ),
         child: Row(
           children: [
-            const Icon(Icons.emoji_events_rounded,
+            Icon(Icons.emoji_events_rounded,
                 size: 18, color: AppTheme.primary),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 name,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF1A2E1A)),
+                    color: AppTheme.ink),
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Color(0xFF9EAD9E)),
+            Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
           ],
         ),
       ),
@@ -222,8 +223,8 @@ class TournamentDetailPage extends ConsumerWidget {
     final tournamentAsync = ref.watch(tournamentDetailProvider(tournamentId));
 
     return tournamentAsync.when(
-      loading: () => const Scaffold(
-        backgroundColor: Color(0xFFF0F7F0),
+      loading: () => Scaffold(
+        backgroundColor: AppTheme.bgLight,
         body:
             Center(child: CircularProgressIndicator(color: AppTheme.primary)),
       ),
@@ -309,15 +310,13 @@ class _TournamentDetailBodyState extends ConsumerState<_TournamentDetailBody>
         : [const Tab(text: 'Fixtures'), Tab(text: l.standings)];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F7F0),
+      backgroundColor: AppTheme.bgLight,
       body: SafeArea(
         child: Column(
           children: [
             // ── Header ──────────────────────────────────────
-            Container(
-              decoration:
-                  const BoxDecoration(gradient: AppTheme.headerGradient),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            BroadcastHeader(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -435,11 +434,11 @@ class _PrizeBanner extends StatelessWidget {
   const _PrizeBanner({required this.ranking});
   final List<String> ranking;
 
-  static const _medals = [
+  static final _medals = [
     (label: '1st', color: Color(0xFFFFD700), icon: Icons.emoji_events_rounded),
     (label: '2nd', color: Color(0xFFC0C0C0), icon: Icons.emoji_events_rounded),
     (label: '3rd', color: Color(0xFFCD7F32), icon: Icons.workspace_premium_rounded),
-    (label: '4th', color: Color(0xFF6B7B6B), icon: Icons.military_tech_rounded),
+    (label: '4th', color: AppTheme.muted, icon: Icons.military_tech_rounded),
   ];
 
   @override
@@ -450,7 +449,7 @@ class _PrizeBanner extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            const Color(0xFFFFF8E1),
+            AppTheme.goldTint,
             const Color(0xFFFFE0B2).withValues(alpha: 0.6),
           ],
         ),
@@ -508,10 +507,10 @@ class _PrizeBanner extends StatelessWidget {
                     child: Text(
                       ranking[i],
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A2E1A),
+                        color: AppTheme.ink,
                       ),
                     ),
                   ),
@@ -539,7 +538,7 @@ class _MatchesTab extends ConsumerWidget {
 
     return fixturesAsync.when(
       loading: () =>
-          const Center(child: CircularProgressIndicator(color: AppTheme.primary)),
+          Center(child: CircularProgressIndicator(color: AppTheme.primary)),
       error: (e, _) => Center(child: Text('Error: $e')),
       data: (fixtures) {
         if (fixtures.isEmpty) {
@@ -665,9 +664,9 @@ class _StageHeader extends StatelessWidget {
         const SizedBox(width: 10),
         Text(
           subtitle,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
-            color: Color(0xFF6B7B6B),
+            color: AppTheme.muted,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -700,7 +699,7 @@ class _MatchCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(14),
         border: completed
             ? Border.all(color: AppTheme.primary.withValues(alpha: 0.4))
@@ -728,8 +727,8 @@ class _MatchCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
-                const Expanded(
-                    child: Divider(height: 1, color: Color(0xFFF0F0F0))),
+                Expanded(
+                    child: Divider(height: 1, color: AppTheme.fill)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Text(
@@ -739,13 +738,13 @@ class _MatchCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       color: completed
                           ? AppTheme.primary
-                          : const Color(0xFFB0C0B0),
+                          : AppTheme.faint,
                       letterSpacing: 0.5,
                     ),
                   ),
                 ),
-                const Expanded(
-                    child: Divider(height: 1, color: Color(0xFFF0F0F0))),
+                Expanded(
+                    child: Divider(height: 1, color: AppTheme.fill)),
               ],
             ),
           ),
@@ -814,11 +813,11 @@ class _SeriesChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.repeat_rounded, size: 13, color: AppTheme.primary),
+            Icon(Icons.repeat_rounded, size: 13, color: AppTheme.primary),
             const SizedBox(width: 6),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                   color: AppTheme.primary),
@@ -845,16 +844,16 @@ class _ScheduleLine extends StatelessWidget {
         if (label != null)
           Row(
             children: [
-              const Icon(Icons.event_rounded,
+              Icon(Icons.event_rounded,
                   size: 14, color: AppTheme.primary),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF4A6A4A)),
+                      color: AppTheme.muted),
                 ),
               ),
             ],
@@ -864,10 +863,10 @@ class _ScheduleLine extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               notes,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 11,
                   fontStyle: FontStyle.italic,
-                  color: Color(0xFF8A9A8A)),
+                  color: AppTheme.muted),
             ),
           ),
       ],
@@ -904,16 +903,16 @@ class _SlotRow extends StatelessWidget {
               fontSize: compact ? 12 : 14,
               fontWeight: isWinner ? FontWeight.w800 : FontWeight.w600,
               color: !isReady
-                  ? const Color(0xFFB0C0B0)
+                  ? AppTheme.faint
                   : isWinner
                       ? AppTheme.primary
                       : strikethrough
-                          ? const Color(0xFF9EAD9E)
-                          : const Color(0xFF1A2E1A),
+                          ? AppTheme.muted
+                          : AppTheme.ink,
               fontStyle: !isReady ? FontStyle.italic : FontStyle.normal,
               decoration:
                   strikethrough ? TextDecoration.lineThrough : null,
-              decorationColor: const Color(0xFF9EAD9E),
+              decorationColor: AppTheme.muted,
               decorationThickness: 2,
             ),
           ),
@@ -1064,10 +1063,10 @@ class _MatchActionRowState extends ConsumerState<_MatchActionRow> {
           const SizedBox(width: 4),
           Text(
             'Winner: ${fixture.winnerTeamName ?? '—'}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF6B7B6B),
+              color: AppTheme.muted,
             ),
           ),
         ],
@@ -1136,7 +1135,7 @@ class _MatchActionRowState extends ConsumerState<_MatchActionRow> {
                       ? null
                       : () => _continueMatch(fixture.matchId!),
                   icon: _loading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 14,
                           height: 14,
                           child: CircularProgressIndicator(
@@ -1146,7 +1145,7 @@ class _MatchActionRowState extends ConsumerState<_MatchActionRow> {
                   label: Text(continueLabel),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppTheme.primary,
-                    side: const BorderSide(color: AppTheme.primary),
+                    side: BorderSide(color: AppTheme.primary),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
                   ),
@@ -1183,7 +1182,7 @@ class _MatchActionRowState extends ConsumerState<_MatchActionRow> {
               icon: const Icon(Icons.flag_rounded, size: 15),
               label: const Text('Walkover'),
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF8A9A8A),
+                foregroundColor: AppTheme.muted,
                 visualDensity: VisualDensity.compact,
               ),
             ),
@@ -1218,17 +1217,17 @@ class _LockedRoundBanner extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.lock_outline_rounded,
-              size: 14, color: Color(0xFF6B7B8B)),
+          Icon(Icons.lock_outline_rounded,
+              size: 14, color: AppTheme.muted),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
               'Finish all $prevRoundLabel matches first',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF6B7B8B),
+                color: AppTheme.muted,
               ),
             ),
           ),
@@ -1254,7 +1253,7 @@ class _EmptyState extends StatelessWidget {
           Text(
             text,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFF6B7B6B), fontSize: 14),
+            style: TextStyle(color: AppTheme.muted, fontSize: 14),
           ),
         ],
       ),
@@ -1354,7 +1353,7 @@ class _BracketTabState extends ConsumerState<_BracketTab> {
 
     return fixturesAsync.when(
       loading: () =>
-          const Center(child: CircularProgressIndicator(color: AppTheme.primary)),
+          Center(child: CircularProgressIndicator(color: AppTheme.primary)),
       error: (e, _) => Center(child: Text('Error: $e')),
       data: (fixtures) {
         if (fixtures.isEmpty) {
@@ -1467,15 +1466,15 @@ class _BracketTabState extends ConsumerState<_BracketTab> {
                       _editable
                           ? 'Tap a match to edit teams & set date/time'
                           : 'Tap a ready match to start it',
-                      style: const TextStyle(
-                          fontSize: 12, color: Color(0xFF6B7B6B)),
+                      style: TextStyle(
+                          fontSize: 12, color: AppTheme.muted),
                     ),
                   ),
                   TextButton.icon(
                     key: _shareButtonKey,
                     onPressed: _sharing ? null : _share,
                     icon: _sharing
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 14,
                             height: 14,
                             child: CircularProgressIndicator(
@@ -1498,7 +1497,7 @@ class _BracketTabState extends ConsumerState<_BracketTab> {
                   child: RepaintBoundary(
                     key: _boundaryKey,
                     child: Container(
-                      color: const Color(0xFFF0F7F0),
+                      color: AppTheme.bgLight,
                       child: SizedBox(
                         width: diagramWidth,
                         height: diagramHeight,
@@ -1583,12 +1582,12 @@ class _RoundChip extends StatelessWidget {
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: selected ? AppTheme.primary : Colors.white,
+              color: selected ? AppTheme.primary : AppTheme.surface,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: selected
                     ? AppTheme.primary
-                    : const Color(0xFFDDE8DD),
+                    : AppTheme.surfaceAlt,
               ),
             ),
             child: Text(
@@ -1596,7 +1595,7 @@ class _RoundChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : const Color(0xFF4A6A4A),
+                color: selected ? Colors.white : AppTheme.muted,
               ),
             ),
           ),
@@ -1855,7 +1854,7 @@ class _BracketCardState extends ConsumerState<_BracketCard> {
       onTap: _loading ? null : _onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.surface,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: completed
@@ -1887,7 +1886,7 @@ class _BracketCardState extends ConsumerState<_BracketCard> {
               strikethrough:
                   completed && fixture.loserTeamName == fixture.teamAName,
             ),
-            const Divider(height: 6, color: Color(0xFFF0F0F0)),
+            Divider(height: 6, color: AppTheme.fill),
             _SlotRow(
               name: fixture.teamBName,
               score: fixture.teamBScore,
@@ -1924,7 +1923,7 @@ class _BracketScheduleChip extends StatelessWidget {
       children: [
         Icon(scheduled ? Icons.event_rounded : Icons.add_alarm_rounded,
             size: 12,
-            color: scheduled ? AppTheme.primary : const Color(0xFFB0C0B0)),
+            color: scheduled ? AppTheme.primary : AppTheme.faint),
         const SizedBox(width: 4),
         Expanded(
           child: Text(
@@ -1934,8 +1933,8 @@ class _BracketScheduleChip extends StatelessWidget {
               fontSize: 10,
               fontWeight: scheduled ? FontWeight.w700 : FontWeight.w500,
               color: scheduled
-                  ? const Color(0xFF4A6A4A)
-                  : const Color(0xFFB0C0B0),
+                  ? AppTheme.muted
+                  : AppTheme.faint,
             ),
           ),
         ),
@@ -1959,7 +1958,7 @@ Future<void> showFixtureEditSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: AppTheme.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -2207,16 +2206,16 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDDE8DD),
+                    color: AppTheme.surfaceAlt,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-              const Text('Edit Match',
+              Text('Edit Match',
                   style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF1A2E1A))),
+                      color: AppTheme.ink)),
               const SizedBox(height: 14),
 
               _SheetLabel('Team 1'),
@@ -2292,13 +2291,13 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
                       onPressed: _saving ? null : _save,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.primary,
-                        side: const BorderSide(color: AppTheme.primary),
+                        side: BorderSide(color: AppTheme.primary),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12)),
                       ),
                       child: _saving
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
@@ -2346,17 +2345,17 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.lock_outline_rounded,
-                          size: 14, color: Color(0xFF6B7B8B)),
+                      Icon(Icons.lock_outline_rounded,
+                          size: 14, color: AppTheme.muted),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           'Finish all ${BracketPlan.compute(_planTeamCount(widget.tournament)).roundLabel(fixture.round - 1)} matches before starting this round',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF6B7B8B)),
+                              color: AppTheme.muted),
                         ),
                       ),
                     ],
@@ -2376,7 +2375,7 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
                     icon: const Icon(Icons.flag_rounded, size: 16),
                     label: const Text('Walkover (opponent didn’t show)'),
                     style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF8A9A8A)),
+                        foregroundColor: AppTheme.muted),
                   ),
                 ),
             ],
@@ -2390,7 +2389,7 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
 InputDecoration _sheetInput(String hint) => InputDecoration(
       hintText: hint,
       filled: true,
-      fillColor: const Color(0xFFF5F7F5),
+      fillColor: AppTheme.fill,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -2406,10 +2405,10 @@ class _SheetLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Text(text,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF6B7B6B))),
+                color: AppTheme.muted)),
       );
 }
 
@@ -2435,7 +2434,7 @@ class _TeamField extends StatelessWidget {
             onChanged: (_) => onChanged(),
             decoration: _sheetInput('Team name').copyWith(
               prefixIcon: linked
-                  ? const Icon(Icons.link_rounded,
+                  ? Icon(Icons.link_rounded,
                       size: 18, color: AppTheme.primary)
                   : null,
               prefixIconConstraints:
@@ -2452,7 +2451,7 @@ class _TeamField extends StatelessWidget {
               color: AppTheme.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.groups_rounded,
+            child: Icon(Icons.groups_rounded,
                 size: 20, color: AppTheme.primary),
           ),
         ),
@@ -2475,7 +2474,7 @@ class _PickerTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF5F7F5),
+          color: AppTheme.fill,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -2485,8 +2484,8 @@ class _PickerTile extends StatelessWidget {
             Expanded(
               child: Text(label,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 13, color: Color(0xFF1A2E1A))),
+                  style: TextStyle(
+                      fontSize: 13, color: AppTheme.ink)),
             ),
           ],
         ),
@@ -2510,7 +2509,7 @@ class _StandingsTab extends ConsumerWidget {
 
     return async.when(
       loading: () =>
-          const Center(child: CircularProgressIndicator(color: AppTheme.primary)),
+          Center(child: CircularProgressIndicator(color: AppTheme.primary)),
       error: (e, _) => Center(child: Text('Error: $e')),
       data: (rows) {
         if (rows.isEmpty) {
@@ -2559,7 +2558,7 @@ class _StandingsTab extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: isTop
                       ? AppTheme.primary.withValues(alpha: 0.08)
-                      : Colors.white,
+                      : AppTheme.surface,
                   borderRadius: BorderRadius.circular(12),
                   border: isTop
                       ? Border.all(
@@ -2584,7 +2583,7 @@ class _StandingsTab extends ConsumerWidget {
                           fontWeight: FontWeight.w700,
                           color: isTop
                               ? AppTheme.primary
-                              : const Color(0xFF9EAD9E),
+                              : AppTheme.muted,
                         ),
                       ),
                     ),
@@ -2597,7 +2596,7 @@ class _StandingsTab extends ConsumerWidget {
                           fontSize: 14,
                           color: isTop
                               ? AppTheme.primary
-                              : const Color(0xFF1A2E1A),
+                              : AppTheme.ink,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -2652,7 +2651,7 @@ class _DataCell extends StatelessWidget {
         style: TextStyle(
           fontSize: 13,
           fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
-          color: color ?? const Color(0xFF4A6A4A),
+          color: color ?? AppTheme.muted,
         ),
       ),
     );

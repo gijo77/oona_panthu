@@ -12,6 +12,7 @@ import '../../../user_profile/domain/entities/user_profile_entity.dart';
 import '../../domain/entities/player.dart';
 import '../../domain/entities/team.dart';
 import '../../infra/providers/match_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Page
@@ -239,16 +240,13 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
     final isTeamA = _step == 0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F7F0),
+      backgroundColor: AppTheme.bgLight,
       body: SafeArea(
         child: Column(
           children: [
             // ── Header ─────────────────────────────────────────────
-            Container(
-              decoration:
-                  const BoxDecoration(gradient: AppTheme.headerGradient),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            BroadcastHeader(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 42),
               child: Row(
                 children: [
                   GestureDetector(
@@ -300,7 +298,7 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
 
             // ── Step indicator ────────────────────────────────────
             Container(
-              color: Colors.white,
+              color: AppTheme.surface,
               padding:
                   const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               child: _StepIndicator(step: _step),
@@ -350,7 +348,7 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
 
             // ── Bottom bar ────────────────────────────────────────
             Container(
-              color: Colors.white,
+              color: AppTheme.surface,
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               child: Column(
                 children: [
@@ -426,10 +424,10 @@ class _TeamForm extends StatelessWidget {
         // ── Section title ──────────────────────────────────
         Text(
           '$teamLabel Details',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF2D3D2D),
+            color: AppTheme.ink,
           ),
         ),
         const SizedBox(height: 14),
@@ -446,17 +444,17 @@ class _TeamForm extends StatelessWidget {
         // ── Players section header ─────────────────────────
         Row(
           children: [
-            const Icon(Icons.group_rounded,
-                size: 15, color: Color(0xFF6B7B6B)),
+            Icon(Icons.group_rounded,
+                size: 15, color: AppTheme.muted),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 'Players · 7 starters, 2 subs · tap 👤 to pick',
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF6B7B6B),
+                  color: AppTheme.muted,
                 ),
               ),
             ),
@@ -574,7 +572,7 @@ class _TeamNameRowState extends State<_TeamNameRow> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppTheme.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: _focused
@@ -603,14 +601,14 @@ class _TeamNameRowState extends State<_TeamNameRow> {
                     decoration: BoxDecoration(
                       color: _focused
                           ? AppTheme.primary.withValues(alpha: 0.10)
-                          : const Color(0xFFF0F7F0),
+                          : AppTheme.bgLight,
                       borderRadius: BorderRadius.circular(7),
                     ),
                     child: Icon(Icons.shield_rounded,
                         size: 14,
                         color: _focused
                             ? AppTheme.primary
-                            : const Color(0xFF9EAD9E)),
+                            : AppTheme.muted),
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -621,7 +619,7 @@ class _TeamNameRowState extends State<_TeamNameRow> {
                       letterSpacing: 0.4,
                       color: _focused
                           ? AppTheme.primary
-                          : const Color(0xFF9EAD9E),
+                          : AppTheme.muted,
                     ),
                   ),
                 ],
@@ -629,21 +627,21 @@ class _TeamNameRowState extends State<_TeamNameRow> {
               TextField(
                 controller: widget.ctrl,
                 focusNode: _focus,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Enter team name',
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
                   fillColor: Colors.transparent,
                   hintStyle: TextStyle(
-                      color: Color(0xFFB0C0B0), fontSize: 15),
+                      color: AppTheme.faint, fontSize: 15),
                   contentPadding:
                       EdgeInsets.symmetric(horizontal: 0, vertical: 10),
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF1A2E1A),
+                  color: AppTheme.ink,
                 ),
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
@@ -668,7 +666,7 @@ class _TeamNameRowState extends State<_TeamNameRow> {
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: const [
+              children: [
                 Icon(Icons.groups_rounded,
                     size: 16, color: AppTheme.primary),
                 SizedBox(width: 8),
@@ -748,7 +746,7 @@ class _PlayerRowState extends State<_PlayerRow> {
       margin: const EdgeInsets.only(bottom: 9),
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: _focused
@@ -775,10 +773,10 @@ class _PlayerRowState extends State<_PlayerRow> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: widget.isSubstitute
-                  ? (_filled ? const Color(0xFFE8A020) : const Color(0xFFF5E8CC))
+                  ? (_filled ? const Color(0xFFE8A020) : AppTheme.goldTint)
                   : _filled
                       ? AppTheme.primary
-                      : const Color(0xFFDDE8DD),
+                      : AppTheme.surfaceAlt,
             ),
             child: Center(
               child: widget.isSubstitute
@@ -795,7 +793,7 @@ class _PlayerRowState extends State<_PlayerRow> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: _filled ? Colors.white : const Color(0xFF9EAD9E),
+                        color: _filled ? Colors.white : AppTheme.muted,
                       ),
                     ),
             ),
@@ -817,8 +815,8 @@ class _PlayerRowState extends State<_PlayerRow> {
                       hintText: widget.isSubstitute
                           ? 'Sub ${widget.index - AppConstants.playersPerTeam + 1} (optional)'
                           : 'Player ${widget.index + 1}',
-                      hintStyle: const TextStyle(
-                          color: Color(0xFFB0C0B0), fontSize: 13),
+                      hintStyle: TextStyle(
+                          color: AppTheme.faint, fontSize: 13),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
@@ -828,16 +826,16 @@ class _PlayerRowState extends State<_PlayerRow> {
                       suffixIcon: _filled
                           ? GestureDetector(
                               onTap: widget.onClear,
-                              child: const Icon(Icons.close_rounded,
+                              child: Icon(Icons.close_rounded,
                                   size: 15,
-                                  color: Color(0xFFB0C0B0)),
+                                  color: AppTheme.faint),
                             )
                           : null,
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF1A2E1A),
+                      color: AppTheme.ink,
                     ),
                     textCapitalization: TextCapitalization.words,
                     textInputAction: widget.isLast
@@ -857,7 +855,7 @@ class _PlayerRowState extends State<_PlayerRow> {
                 size: 20,
                 color: _fromRegistry
                     ? AppTheme.primary
-                    : const Color(0xFFB0C0B0),
+                    : AppTheme.faint,
               ),
             ),
           ),
@@ -891,14 +889,14 @@ class _RegistryChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.verified_user_rounded,
+                Icon(Icons.verified_user_rounded,
                     size: 11, color: AppTheme.primary),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
                     name,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.primary,
@@ -912,8 +910,8 @@ class _RegistryChip extends StatelessWidget {
         const SizedBox(width: 4),
         GestureDetector(
           onTap: onRemove,
-          child: const Icon(Icons.close_rounded,
-              size: 15, color: Color(0xFFB0C0B0)),
+          child: Icon(Icons.close_rounded,
+              size: 15, color: AppTheme.faint),
         ),
       ],
     );
@@ -940,8 +938,8 @@ class _TeamPickerSheet extends ConsumerWidget {
       maxChildSize: 0.9,
       expand: false,
       builder: (_, scrollCtrl) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
@@ -953,7 +951,7 @@ class _TeamPickerSheet extends ConsumerWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDDE8DD),
+                  color: AppTheme.surfaceAlt,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -961,7 +959,7 @@ class _TeamPickerSheet extends ConsumerWidget {
             const SizedBox(height: 16),
 
             // Title
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: [
@@ -973,27 +971,27 @@ class _TeamPickerSheet extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF1A2E1A),
+                      color: AppTheme.ink,
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 6),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                 'Tap a team to fill all players automatically',
-                style: TextStyle(fontSize: 12, color: Color(0xFF9EAD9E)),
+                style: TextStyle(fontSize: 12, color: AppTheme.muted),
               ),
             ),
             const SizedBox(height: 14),
-            const Divider(height: 1, color: Color(0xFFF0F0F0)),
+            Divider(height: 1, color: AppTheme.fill),
 
             // Teams list
             Expanded(
               child: teamsAsync.when(
-                loading: () => const Center(
+                loading: () => Center(
                     child: CircularProgressIndicator(
                         color: AppTheme.primary, strokeWidth: 2.5)),
                 error: (e, _) => Center(child: Text('Error: $e')),
@@ -1006,16 +1004,16 @@ class _TeamPickerSheet extends ConsumerWidget {
                           Icon(Icons.groups_outlined,
                               size: 44, color: Colors.grey.shade300),
                           const SizedBox(height: 10),
-                          const Text(
+                          Text(
                             'No teams yet',
                             style: TextStyle(
-                                color: Color(0xFF9EAD9E), fontSize: 14),
+                                color: AppTheme.muted, fontSize: 14),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'Create a team first from My Teams',
                             style: TextStyle(
-                                color: Color(0xFFB0C0B0), fontSize: 12),
+                                color: AppTheme.faint, fontSize: 12),
                           ),
                         ],
                       ),
@@ -1073,11 +1071,11 @@ class _TeamTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: alreadyUsed
               ? const Color(0xFFF2F2F2)
-              : const Color(0xFFF8FBF8),
+              : AppTheme.fill,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: alreadyUsed
-                ? const Color(0xFFE0E0E0)
+                ? AppTheme.fill
                 : const Color(0xFFE0EDE0),
           ),
         ),
@@ -1123,8 +1121,8 @@ class _TeamTile extends StatelessWidget {
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: alreadyUsed
-                          ? const Color(0xFF9EAD9E)
-                          : const Color(0xFF1A2E1A),
+                          ? AppTheme.muted
+                          : AppTheme.ink,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -1134,18 +1132,18 @@ class _TeamTile extends StatelessWidget {
                           style: TextStyle(fontSize: 10)),
                       Text(
                         team.captain.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF7A9A7A),
+                            color: AppTheme.muted,
                             fontWeight: FontWeight.w600),
                       ),
-                      const Text('  ·  ',
+                      Text('  ·  ',
                           style: TextStyle(
-                              fontSize: 11, color: Color(0xFFB0C0B0))),
+                              fontSize: 11, color: AppTheme.faint)),
                       Text(
                         '${team.players.length} players',
-                        style: const TextStyle(
-                            fontSize: 11, color: Color(0xFF9EAD9E)),
+                        style: TextStyle(
+                            fontSize: 11, color: AppTheme.muted),
                       ),
                     ],
                   ),
@@ -1166,7 +1164,7 @@ class _TeamTile extends StatelessWidget {
                               ),
                               child: Text(
                                 p.name,
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 10,
                                     color: AppTheme.primary,
                                     fontWeight: FontWeight.w500),
@@ -1179,14 +1177,14 @@ class _TeamTile extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEEF3EE),
+                                  color: AppTheme.fill,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
                                   '+${team.players.length - 4} more',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 10,
-                                      color: Color(0xFF9EAD9E)),
+                                      color: AppTheme.muted),
                                 ),
                               )
                             ]
@@ -1201,21 +1199,21 @@ class _TeamTile extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(
                     horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8E8E8),
+                  color: AppTheme.fill,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
+                child: Text(
                   'In use',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF9EAD9E),
+                    color: AppTheme.muted,
                   ),
                 ),
               )
             else
-              const Icon(Icons.arrow_forward_ios_rounded,
-                  size: 14, color: Color(0xFFB0C0B0)),
+              Icon(Icons.arrow_forward_ios_rounded,
+                  size: 14, color: AppTheme.faint),
           ],
         ),
       ),
@@ -1264,8 +1262,8 @@ class _PlayerPickerSheetState
       maxChildSize: 0.92,
       expand: false,
       builder: (_, scrollCtrl) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
@@ -1276,13 +1274,13 @@ class _PlayerPickerSheetState
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDDE8DD),
+                  color: AppTheme.surfaceAlt,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: [
@@ -1294,7 +1292,7 @@ class _PlayerPickerSheetState
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF1A2E1A),
+                      color: AppTheme.ink,
                     ),
                   ),
                 ],
@@ -1305,21 +1303,21 @@ class _PlayerPickerSheetState
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0F7F0),
+                  color: AppTheme.bgLight,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: TextField(
                   controller: _searchCtrl,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'Search players…',
                     prefixIcon: Icon(Icons.search_rounded,
-                        size: 20, color: Color(0xFF9EAD9E)),
+                        size: 20, color: AppTheme.muted),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(vertical: 13),
                     hintStyle: TextStyle(
-                        color: Color(0xFFB0C0B0), fontSize: 14),
+                        color: AppTheme.faint, fontSize: 14),
                     fillColor: Colors.transparent,
                   ),
                   style: const TextStyle(fontSize: 14),
@@ -1327,10 +1325,10 @@ class _PlayerPickerSheetState
               ),
             ),
             const SizedBox(height: 12),
-            const Divider(height: 1, color: Color(0xFFF0F0F0)),
+            Divider(height: 1, color: AppTheme.fill),
             Expanded(
               child: usersAsync.when(
-                loading: () => const Center(
+                loading: () => Center(
                     child: CircularProgressIndicator(
                         color: AppTheme.primary, strokeWidth: 2.5)),
                 error: (e, _) =>
@@ -1352,9 +1350,9 @@ class _PlayerPickerSheetState
                               size: 44,
                               color: Colors.grey.shade300),
                           const SizedBox(height: 10),
-                          const Text('No players found',
+                          Text('No players found',
                               style: TextStyle(
-                                  color: Color(0xFF9EAD9E),
+                                  color: AppTheme.muted,
                                   fontSize: 14)),
                         ],
                       ),
@@ -1426,9 +1424,9 @@ class _UserTile extends StatelessWidget {
           padding:
               const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FBF8),
+            color: AppTheme.fill,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE8F0E8)),
+            border: Border.all(color: AppTheme.fill),
           ),
           child: Row(
             children: [
@@ -1463,23 +1461,23 @@ class _UserTile extends StatelessWidget {
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: alreadyPicked
-                                ? const Color(0xFF9EAD9E)
-                                : const Color(0xFF1A2E1A))),
+                                ? AppTheme.muted
+                                : AppTheme.ink)),
                     if (user.location.isNotEmpty)
                       Row(
                         children: [
                           Icon(Icons.location_on_rounded,
                               size: 10,
                               color: alreadyPicked
-                                  ? const Color(0xFFB0C0B0)
-                                  : const Color(0xFF9EAD9E)),
+                                  ? AppTheme.faint
+                                  : AppTheme.muted),
                           const SizedBox(width: 2),
                           Text(user.location,
                               style: TextStyle(
                                   fontSize: 11,
                                   color: alreadyPicked
-                                      ? const Color(0xFFB0C0B0)
-                                      : const Color(0xFF9EAD9E))),
+                                      ? AppTheme.faint
+                                      : AppTheme.muted)),
                         ],
                       ),
                   ],
@@ -1490,17 +1488,17 @@ class _UserTile extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE8E8E8),
+                    color: AppTheme.fill,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text('Added',
+                  child: Text('Added',
                       style: TextStyle(
                           fontSize: 10,
-                          color: Color(0xFF9EAD9E),
+                          color: AppTheme.muted,
                           fontWeight: FontWeight.w600)),
                 )
               else
-                const Icon(Icons.add_circle_outline_rounded,
+                Icon(Icons.add_circle_outline_rounded,
                     size: 20, color: AppTheme.primary),
             ],
           ),
@@ -1528,7 +1526,7 @@ class _StepIndicator extends StatelessWidget {
             height: 2,
             color: step > 0
                 ? AppTheme.primary
-                : const Color(0xFFDDE8DD),
+                : AppTheme.surfaceAlt,
           ),
         ),
         _StepDot(index: 1, current: step, label: 'Team B'),
@@ -1560,7 +1558,7 @@ class _StepDot extends StatelessWidget {
             shape: BoxShape.circle,
             color: done || active
                 ? AppTheme.primary
-                : const Color(0xFFDDE8DD),
+                : AppTheme.surfaceAlt,
           ),
           child: Center(
             child: done
@@ -1571,7 +1569,7 @@ class _StepDot extends StatelessWidget {
                     style: TextStyle(
                       color: active
                           ? Colors.white
-                          : const Color(0xFF9EAD9E),
+                          : AppTheme.muted,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1587,7 +1585,7 @@ class _StepDot extends StatelessWidget {
                 active ? FontWeight.w700 : FontWeight.normal,
             color: active
                 ? AppTheme.primary
-                : const Color(0xFF9EAD9E),
+                : AppTheme.muted,
           ),
         ),
       ],
@@ -1614,7 +1612,7 @@ class _PlayerProgress extends StatelessWidget {
               ? Icons.people_rounded
               : Icons.people_outline_rounded,
           size: 18,
-          color: complete ? AppTheme.primary : const Color(0xFF9EAD9E),
+          color: complete ? AppTheme.primary : AppTheme.muted,
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -1622,7 +1620,7 @@ class _PlayerProgress extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: filled / total,
-              backgroundColor: const Color(0xFFDDE8DD),
+              backgroundColor: AppTheme.surfaceAlt,
               color:
                   complete ? AppTheme.primary : AppTheme.primaryMid,
               minHeight: 6,
@@ -1637,7 +1635,7 @@ class _PlayerProgress extends StatelessWidget {
             fontWeight: FontWeight.w600,
             color: complete
                 ? AppTheme.primary
-                : const Color(0xFF9EAD9E),
+                : AppTheme.muted,
           ),
         ),
       ],
