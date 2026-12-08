@@ -11,13 +11,19 @@ import '../../features/team/presentation/pages/edit_team_page.dart';
 import '../../features/team/presentation/pages/my_teams_page.dart';
 import '../../features/user_profile/presentation/pages/leaderboard_page.dart';
 import '../../features/team/presentation/pages/team_h2h_page.dart';
+import '../../features/sudoku/presentation/pages/sudoku_page.dart';
+import '../../features/search/presentation/pages/search_page.dart';
+import '../../features/settings/presentation/pages/info_pages.dart';
+import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/tournament/presentation/pages/create_tournament_page.dart';
 import '../../features/tournament/presentation/pages/create_bracket_page.dart';
 import '../../features/tournament/presentation/pages/tournaments_page.dart';
 import '../../features/tournament/presentation/pages/tournament_detail_page.dart';
+import '../../features/notifications/presentation/notifications_page.dart';
 
-final GlobalKey<NavigatorState> _rootNavigatorKey =
-    GlobalKey<NavigatorState>(debugLabel: 'root');
+final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
+  debugLabel: 'root',
+);
 
 CustomTransitionPage<void> _slidePage(LocalKey key, Widget child) {
   return CustomTransitionPage<void>(
@@ -30,17 +36,16 @@ CustomTransitionPage<void> _slidePage(LocalKey key, Widget child) {
         begin: const Offset(1.0, 0),
         end: Offset.zero,
       ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
-      final slideBack = Tween<Offset>(
-        begin: Offset.zero,
-        end: const Offset(-0.15, 0),
-      ).animate(
-          CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeIn));
+      final slideBack =
+          Tween<Offset>(
+            begin: Offset.zero,
+            end: const Offset(-0.15, 0),
+          ).animate(
+            CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeIn),
+          );
       return SlideTransition(
         position: slide,
-        child: SlideTransition(
-          position: slideBack,
-          child: child,
-        ),
+        child: SlideTransition(position: slideBack, child: child),
       );
     },
   );
@@ -53,10 +58,9 @@ CustomTransitionPage<void> _fadePage(LocalKey key, Widget child) {
     transitionDuration: const Duration(milliseconds: 400),
     transitionsBuilder: (context, animation, secondaryAnimation, child) =>
         FadeTransition(
-      opacity:
-          CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-      child: child,
-    ),
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+          child: child,
+        ),
   );
 }
 
@@ -104,8 +108,7 @@ GoRouter createAppRouter() {
       ),
       GoRoute(
         path: '/create-match',
-        pageBuilder: (c, s) =>
-            _slidePage(s.pageKey, const CreateMatchPage()),
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const CreateMatchPage()),
       ),
       GoRoute(
         path: '/match/:matchId/toss',
@@ -136,9 +139,40 @@ GoRouter createAppRouter() {
         },
       ),
       GoRoute(
+        path: '/notifications',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const NotificationsPage()),
+      ),
+      GoRoute(
+        path: '/search',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const SearchPage()),
+      ),
+      GoRoute(
+        path: '/settings',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const SettingsPage()),
+      ),
+      GoRoute(
+        path: '/rules',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const RulesPage()),
+      ),
+      GoRoute(
+        path: '/game-method',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const GameMethodPage()),
+      ),
+      GoRoute(
+        path: '/help',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const HelpPage()),
+      ),
+      GoRoute(
+        path: '/about',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const AboutPage()),
+      ),
+      GoRoute(
+        path: '/matches',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const MatchesPage()),
+      ),
+      GoRoute(
         path: '/history',
-        pageBuilder: (c, s) =>
-            _slidePage(s.pageKey, const MatchHistoryPage()),
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const MatchHistoryPage()),
       ),
       GoRoute(
         path: '/player/:uid',
@@ -167,6 +201,10 @@ GoRouter createAppRouter() {
         },
       ),
       GoRoute(
+        path: '/sudoku',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const SudokuPage()),
+      ),
+      GoRoute(
         path: '/tournaments',
         pageBuilder: (c, s) => _slidePage(s.pageKey, const TournamentsPage()),
       ),
@@ -177,8 +215,7 @@ GoRouter createAppRouter() {
       ),
       GoRoute(
         path: '/create-bracket',
-        pageBuilder: (c, s) =>
-            _slidePage(s.pageKey, const CreateBracketPage()),
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const CreateBracketPage()),
       ),
       GoRoute(
         path: '/tournament/:id',

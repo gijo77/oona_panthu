@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../sponsor/sponsor.dart';
 
 import '../../../../../l10n/app_localizations.dart';
 
@@ -19,6 +20,7 @@ import '../../domain/entities/match_status.dart';
 import '../../domain/entities/player.dart';
 import '../../domain/point_progress.dart';
 import '../../infra/providers/match_providers.dart';
+import '../../../../core/share/whatsapp_share.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Palette
@@ -30,7 +32,6 @@ const _kGreenDk = Color(0xFF16A34A);
 const _kRed = Color(0xFFEF4444);
 const _kGold = Color(0xFFF59E0B);
 const _kSlate = Color(0xFF94A3B8);
-const _kBodyBg = Color(0xFFF0F4EF);
 const _kCard = Colors.white;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -181,7 +182,7 @@ class _BodyState extends ConsumerState<_Body> with SingleTickerProviderStateMixi
 
   /// Marks the match public and shares the read-only web live-score URL —
   /// the link anyone (no app, no sign-in) can open to watch the score update.
-  Future<void> _shareLiveLink() async {
+  Future<void> _shareLiveLink({bool whatsApp = false}) async {
     if (_isSharing) return;
     setState(() => _isSharing = true);
     final box = context.findRenderObject() as RenderBox?;
@@ -191,11 +192,17 @@ class _BodyState extends ConsumerState<_Body> with SingleTickerProviderStateMixi
     try {
       await ref.read(matchRepositoryProvider).setMatchPublic(widget.matchId);
       final url = AppConstants.liveScoreUrl(widget.matchId);
-      await Share.share(
-        'Watch ${widget.match.teamA.name} vs ${widget.match.teamB.name} live:\n$url',
-        subject: 'Live score',
-        sharePositionOrigin: origin,
-      );
+      final text =
+          'Watch ${widget.match.teamA.name} vs ${widget.match.teamB.name} live:\n$url';
+      if (whatsApp) {
+        await shareOnWhatsApp(text);
+      } else {
+        await Share.share(
+          text,
+          subject: 'Live score',
+          sharePositionOrigin: origin,
+        );
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -248,7 +255,7 @@ class _BodyState extends ConsumerState<_Body> with SingleTickerProviderStateMixi
     final spectatorCount = ref.watch(spectatorCountProvider(widget.matchId)).valueOrNull ?? 0;
 
     return Scaffold(
-      backgroundColor: _kBodyBg,
+      backgroundColor: AppTheme.bgLight,
       body: SafeArea(
         child: Column(
           children: [
@@ -260,6 +267,7 @@ class _BodyState extends ConsumerState<_Body> with SingleTickerProviderStateMixi
               isPaused: isPaused,
               spectatorCount: spectatorCount,
               onShareLink: _shareLiveLink,
+              onShareWhatsApp: () => _shareLiveLink(whatsApp: true),
               onShareImage: _shareScorecard,
               isSharing: _isSharing,
               tab: _tab,
@@ -276,6 +284,7 @@ class _BodyState extends ConsumerState<_Body> with SingleTickerProviderStateMixi
                 ],
               ),
             ),
+            const SponsorStrip(margin: EdgeInsets.fromLTRB(12, 0, 12, 8)),
           ],
         ),
       ),
@@ -295,6 +304,7 @@ class _Header extends StatelessWidget {
     required this.isPaused,
     required this.spectatorCount,
     required this.onShareLink,
+    required this.onShareWhatsApp,
     required this.onShareImage,
     required this.isSharing,
     required this.tab,
@@ -306,6 +316,7 @@ class _Header extends StatelessWidget {
   final bool isPaused;
   final int spectatorCount;
   final VoidCallback onShareLink;
+  final VoidCallback onShareWhatsApp;
   final VoidCallback onShareImage;
   final bool isSharing;
   final TabController tab;
@@ -359,7 +370,7 @@ class _Header extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'OONA PANTHU',
+                        'ஓணப்பந்து',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 10,
@@ -387,14 +398,24 @@ class _Header extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12)),
                   onSelected: (val) {
                     if (val == 'link') onShareLink();
+                    if (val == 'whatsapp') onShareWhatsApp();
                     if (val == 'image') onShareImage();
                   },
-                  itemBuilder: (_) => const [
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'whatsapp',
+                      child: Row(children: [
+                        Icon(Icons.chat_rounded,
+                            size: 18, color: Colors.green.shade700),
+                        const SizedBox(width: 8),
+                        const Text('Share on WhatsApp'),
+                      ]),
+                    ),
                     PopupMenuItem(
                       value: 'link',
                       child: Row(children: [
                         Icon(Icons.public_rounded,
-                            size: 18, color: Color(0xFF2D3D2D)),
+                            size: 18, color: AppTheme.ink),
                         SizedBox(width: 8),
                         Text('Share live link'),
                       ]),
@@ -403,7 +424,7 @@ class _Header extends StatelessWidget {
                       value: 'image',
                       child: Row(children: [
                         Icon(Icons.image_outlined,
-                            size: 18, color: Color(0xFF2D3D2D)),
+                            size: 18, color: AppTheme.ink),
                         SizedBox(width: 8),
                         Text('Share scorecard image'),
                       ]),
@@ -812,6 +833,8 @@ class _ScorecardTab extends StatelessWidget {
 
         // ── Legend ───────────────────────────────────────────────
         _Legend(),
+        // Sponsor appears in the shared scorecard image too.
+        const SponsorStrip(margin: EdgeInsets.only(top: 14)),
       ],
     );
   }
@@ -906,10 +929,10 @@ class _ScorecardCard extends StatelessWidget {
                     children: [
                       Text(
                         teamName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF1A2E1A),
+                          color: AppTheme.ink,
                         ),
                       ),
                       Text(
@@ -977,7 +1000,7 @@ class _ScorecardCard extends StatelessWidget {
             // ── Column header row ──────────────────────────────────
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              color: const Color(0xFFF8FAF8),
+              color: AppTheme.fill,
               child: Row(
                 children: const [
                   SizedBox(
@@ -1025,13 +1048,13 @@ class _ScorecardCard extends StatelessWidget {
               child: Row(
                 children: [
                   const SizedBox(width: 26),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'TOTAL',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF1A2E1A),
+                        color: AppTheme.ink,
                       ),
                     ),
                   ),
@@ -1098,8 +1121,8 @@ class _ScorecardRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: isLast
             ? null
-            : const Border(
-                bottom: BorderSide(color: Color(0xFFF0F4F0))),
+            : Border(
+                bottom: BorderSide(color: AppTheme.fill)),
         color: s.isStriker
             ? _kGreenDk.withValues(alpha: 0.04)
             : Colors.transparent,
@@ -1142,7 +1165,7 @@ class _ScorecardRow extends StatelessWidget {
                     fontWeight: s.isStriker ? FontWeight.w700 : FontWeight.w500,
                     color: s.isWaiting
                         ? _kSlate
-                        : const Color(0xFF1A2E1A),
+                        : AppTheme.ink,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1329,10 +1352,10 @@ class _StrikerCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         player.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF1A2E1A),
+                          color: AppTheme.ink,
                         ),
                       ),
                     ),
@@ -1669,7 +1692,7 @@ class _PlayerDot extends StatelessWidget {
       bg = AppTheme.primary.withValues(alpha: 0.08);
       border = AppTheme.primary.withValues(alpha: 0.25);
       textColor = AppTheme.primary;
-      badge = const Icon(Icons.check_rounded, size: 8, color: AppTheme.primary);
+      badge = Icon(Icons.check_rounded, size: 8, color: AppTheme.primary);
     }
 
     final initials = s.player.name.isNotEmpty
@@ -1920,7 +1943,7 @@ class _PointBallRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: isLast
             ? null
-            : const Border(bottom: BorderSide(color: Color(0xFFF0F4F0))),
+            : Border(bottom: BorderSide(color: AppTheme.fill)),
       ),
       child: Row(
         children: [
@@ -1942,10 +1965,10 @@ class _PointBallRow extends StatelessWidget {
                 Text(
                   ball.playerName,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF1A2E1A)),
+                      color: AppTheme.ink),
                 ),
                 Text(
                   outcome,
@@ -2232,7 +2255,7 @@ class _Legend extends StatelessWidget {
       decoration: BoxDecoration(
         color: _kCard,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFF0F4F0)),
+        border: Border.all(color: AppTheme.fill),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2288,7 +2311,7 @@ class _LegendItem extends StatelessWidget {
         ),
         const SizedBox(width: 5),
         Text(label,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF4A6A4A))),
+            style: TextStyle(fontSize: 11, color: AppTheme.muted)),
       ],
     );
   }
@@ -2347,9 +2370,9 @@ class _PulsingLiveBadgeState extends State<_PulsingLiveBadge>
             Container(
               width: 6,
               height: 6,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white,
+                color: AppTheme.surface,
               ),
             ),
             const SizedBox(width: 5),
@@ -2551,7 +2574,7 @@ class _StatCell extends StatelessWidget {
           fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
           color: dim
               ? _kSlate.withValues(alpha: 0.4)
-              : color ?? const Color(0xFF1A2E1A),
+              : color ?? AppTheme.ink,
         ),
       ),
     );
@@ -2578,7 +2601,7 @@ class _TotalCell extends StatelessWidget {
         style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w800,
-          color: highlight ? _kGold : const Color(0xFF1A2E1A),
+          color: highlight ? _kGold : AppTheme.ink,
         ),
       ),
     );
@@ -2593,7 +2616,7 @@ class _EmptyFeed extends StatelessWidget {
       decoration: BoxDecoration(
         color: _kCard,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFF0F4F0)),
+        border: Border.all(color: AppTheme.fill),
       ),
       child: const Center(
         child: Text(
@@ -2729,12 +2752,12 @@ class _Loader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _kBodyBg,
+      backgroundColor: AppTheme.bgLight,
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(color: AppTheme.primary),
+            CircularProgressIndicator(color: AppTheme.primary),
             const SizedBox(height: 16),
             Text(
               'Loading live score…',

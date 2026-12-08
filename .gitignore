@@ -55,3 +55,6 @@ create_jira_stories.py
 
 # Firebase deploy cache
 .firebase/
+
+# Android build output
+android/build/

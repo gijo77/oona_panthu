@@ -2,6 +2,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../domain/entities/ball_event.dart';
 import '../../domain/entities/match_entity.dart';
+import '../../domain/entities/match_format.dart';
 import '../../domain/entities/player.dart';
 import '../../domain/entities/team.dart';
 import '../../domain/repositories/match_repository.dart';
@@ -27,6 +28,10 @@ class MatchRepositoryImpl implements MatchRepository {
     String? tournamentId,
     String? fixtureId,
     bool cleanSweepRuleEnabled = false,
+    MatchFormat format = MatchFormat.pattam,
+    int? muraiCount,
+    BallType? ballType,
+    DateTime? scheduledAt,
   }) async {
     final id = _uuid.v4();
     final model = MatchModel(
@@ -41,6 +46,10 @@ class MatchRepositoryImpl implements MatchRepository {
       tournamentId: tournamentId,
       fixtureId: fixtureId,
       cleanSweepRuleEnabled: cleanSweepRuleEnabled,
+      format: format.name,
+      muraiCount: format == MatchFormat.murai ? muraiCount : null,
+      ballType: ballType?.name,
+      scheduledAt: scheduledAt,
     );
     await _dataSource.createMatch(model);
     return model.toEntity();
@@ -107,6 +116,15 @@ class MatchRepositoryImpl implements MatchRepository {
   @override
   Stream<List<MatchEntity>> watchLiveMatches() =>
       _dataSource.watchLiveMatches().map((list) => list.map((m) => m.toEntity()).toList());
+
+  @override
+  Stream<List<MatchEntity>> watchAllMatches({int limit = 200}) => _dataSource
+      .watchAllMatches(limit: limit)
+      .map((list) => list.map((m) => m.toEntity()).toList());
+
+  @override
+  Future<void> cancelMatch(String matchId, String reason) =>
+      _dataSource.cancelMatch(matchId, reason);
 
   @override
   Future<void> pauseMatch(String matchId) => _dataSource.pauseMatch(matchId);

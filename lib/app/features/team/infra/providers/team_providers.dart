@@ -7,6 +7,7 @@ import '../../../user_profile/domain/entities/user_profile_entity.dart';
 import '../../../user_profile/data/models/user_profile_model.dart';
 import '../../../match/infra/providers/match_providers.dart';
 import '../../data/data_sources/team_remote_data_source_impl.dart';
+import '../../data/models/team_model.dart';
 import '../../data/repositories/team_repository_impl.dart';
 import '../../domain/entities/team_entity.dart';
 import '../../domain/repositories/team_repository.dart';
@@ -41,6 +42,16 @@ final registeredUsersProvider =
   return snap.docs
       .map((d) => UserProfileModel.fromJson(d.id, d.data()).toEntity())
       .toList();
+});
+
+/// All teams (for global search). Teams are readable by any signed-in user.
+final allTeamsProvider =
+    FutureProvider.autoDispose<List<TeamEntity>>((ref) async {
+  final snap =
+      await ref.watch(_firestoreProvider).collection('teams').limit(500).get();
+  final teams = snap.docs.map((d) => TeamModel.fromDoc(d).toEntity()).toList();
+  teams.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  return teams;
 });
 
 /// Fetches a single team by ID

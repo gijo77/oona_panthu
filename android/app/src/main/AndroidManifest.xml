@@ -2,10 +2,19 @@
     <!-- READ_MEDIA_IMAGES / READ_EXTERNAL_STORAGE not required:
          image_picker 1.x uses the Android Photo Picker on API 33+ and the
          system media intent on older versions — no broad storage permission needed. -->
+    <!-- Advertising ID for AdMob (required on Android 13+ / API 33+; matches
+         the Play Console advertising ID declaration). -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
+    <!-- Android 13+ runtime permission for push notifications (FCM). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
-        android:label="VaraLive"
+        android:label="ஓணப்பந்து"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
+        <!-- Real AdMob App ID. Debug builds use test ad units (see AdsIds). -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-7702388842063678~5140411842"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

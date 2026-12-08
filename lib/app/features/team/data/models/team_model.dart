@@ -33,10 +33,12 @@ class TeamModel {
     required this.captainIndex,
     required this.createdBy,
     this.createdAt,
+    this.shortName,
   });
 
   final String id;
   final String name;
+  final String? shortName;
   final List<TeamPlayerModel> players;
   final int captainIndex;
   final String createdBy;
@@ -48,6 +50,7 @@ class TeamModel {
     return TeamModel(
       id: doc.id,
       name: (json['name'] as String?) ?? '',
+      shortName: json['shortName'] as String?,
       players: rawPlayers
           .map((e) => TeamPlayerModel.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -59,6 +62,7 @@ class TeamModel {
 
   Map<String, dynamic> toJson() => {
         'name': name,
+        if (shortName != null && shortName!.isNotEmpty) 'shortName': shortName,
         'players': players.map((p) => p.toJson()).toList(),
         'captainIndex': captainIndex,
         'createdBy': createdBy,
@@ -74,6 +78,7 @@ class TeamModel {
         captainIndex: captainIndex,
         createdBy: createdBy,
         createdAt: createdAt,
+        shortName: shortName,
       );
 
   static TeamModel fromEntity(TeamEntity e) => TeamModel(
@@ -83,5 +88,6 @@ class TeamModel {
         captainIndex: e.captainIndex,
         createdBy: e.createdBy,
         createdAt: e.createdAt,
+        shortName: e.shortName,
       );
 }
