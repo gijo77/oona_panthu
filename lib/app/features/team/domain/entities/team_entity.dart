@@ -27,6 +27,7 @@ class TeamEntity extends Equatable {
     required this.captainIndex,
     required this.createdBy,
     this.createdAt,
+    this.shortName,
   });
 
   final String id;
@@ -41,12 +42,25 @@ class TeamEntity extends Equatable {
   final String createdBy;
   final DateTime? createdAt;
 
+  /// Short code shown on cards, e.g. "KA". Null = derive from [name].
+  final String? shortName;
+
+  String get displayShortName {
+    final s = shortName?.trim();
+    if (s != null && s.isNotEmpty) return s;
+    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    if (words.isEmpty) return '?';
+    final initials = words.map((w) => w[0]).take(3).join();
+    return initials.toUpperCase();
+  }
+
   TeamPlayer get captain => players[captainIndex];
 
   TeamEntity copyWith({
     String? name,
     List<TeamPlayer>? players,
     int? captainIndex,
+    String? shortName,
   }) =>
       TeamEntity(
         id: id,
@@ -55,8 +69,9 @@ class TeamEntity extends Equatable {
         captainIndex: captainIndex ?? this.captainIndex,
         createdBy: createdBy,
         createdAt: createdAt,
+        shortName: shortName ?? this.shortName,
       );
 
   @override
-  List<Object?> get props => [id, name, players, captainIndex, createdBy, createdAt];
+  List<Object?> get props => [id, name, players, captainIndex, createdBy, createdAt, shortName];
 }

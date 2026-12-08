@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/ads/ad_banner.dart';
+import '../../../../core/ads/reward_ui.dart';
+import '../../../../core/ads/rewards.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../infra/providers/user_profile_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
 
 class LeaderboardPage extends ConsumerStatefulWidget {
   const LeaderboardPage({super.key});
@@ -36,14 +40,13 @@ class _LeaderboardPageState extends ConsumerState<LeaderboardPage>
     final leaderAsync = ref.watch(leaderboardProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F7F0),
+      backgroundColor: AppTheme.bgLight,
       body: SafeArea(
         child: Column(
           children: [
             // ── Header ─────────────────────────────────────────────
-            Container(
-              decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            BroadcastHeader(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 22),
               child: Column(
                 children: [
                   Row(
@@ -116,6 +119,9 @@ class _LeaderboardPageState extends ConsumerState<LeaderboardPage>
               ),
             ),
 
+            // ── Period filter (week / month unlocked by a rewarded ad) ──
+            _PeriodFilter(),
+
             // ── Content ────────────────────────────────────────────
             Expanded(
               child: leaderAsync.when(
@@ -127,7 +133,7 @@ class _LeaderboardPageState extends ConsumerState<LeaderboardPage>
                       margin: const EdgeInsets.only(bottom: 10),
                       height: 64,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppTheme.surface,
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
@@ -144,8 +150,8 @@ class _LeaderboardPageState extends ConsumerState<LeaderboardPage>
                               size: 56, color: Colors.amber),
                           const SizedBox(height: 12),
                           Text(l.noLeaderboardData,
-                              style: const TextStyle(
-                                  color: Color(0xFF9EAD9E), fontSize: 15)),
+                              style: TextStyle(
+                                  color: AppTheme.muted, fontSize: 15)),
                         ],
                       ),
                     );
@@ -174,6 +180,7 @@ class _LeaderboardPageState extends ConsumerState<LeaderboardPage>
                 },
               ),
             ),
+            const AdBanner(),
           ],
         ),
       ),
@@ -194,127 +201,289 @@ class _LeaderList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = entries.take(20).toList();
-    return ListView.builder(
+    final podium = top.take(3).toList();
+    final rest = top.skip(3).toList();
+    return ListView(
       padding: const EdgeInsets.all(16),
-      itemCount: top.length,
-      itemBuilder: (_, i) {
-        final e = top[i];
-        final rank = i + 1;
-        final Color rankColor = rank == 1
-            ? Colors.amber
-            : rank == 2
-                ? const Color(0xFFB0BEC5)
-                : rank == 3
-                    ? const Color(0xFFBF9000)
-                    : const Color(0xFF9EAD9E);
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+      children: [
+        if (podium.isNotEmpty)
+          _Podium(entries: podium, label: label, getValue: getValue),
+        if (rest.isNotEmpty) const SizedBox(height: 16),
+        for (var i = 0; i < rest.length; i++)
+          _LeaderRow(
+            rank: i + 4,
+            entry: rest[i],
+            label: label,
+            value: getValue(rest[i]),
           ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 32,
-                child: Text(
-                  '#$rank',
+      ],
+    );
+  }
+}
+
+/// Top three as a broadcast-style podium: 2nd · 1st · 3rd.
+class _Podium extends StatelessWidget {
+  const _Podium({
+    required this.entries,
+    required this.label,
+    required this.getValue,
+  });
+  final List<LeaderboardEntry> entries;
+  final String label;
+  final int Function(LeaderboardEntry) getValue;
+
+  @override
+  Widget build(BuildContext context) {
+    // Display order 2, 1, 3 (only those that exist).
+    final order = [1, 0, 2].where((i) => i < entries.length).toList();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (final i in order)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: _PodiumSlot(
+                rank: i + 1,
+                entry: entries[i],
+                label: label,
+                value: getValue(entries[i]),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _PodiumSlot extends StatelessWidget {
+  const _PodiumSlot({
+    required this.rank,
+    required this.entry,
+    required this.label,
+    required this.value,
+  });
+  final int rank;
+  final LeaderboardEntry entry;
+  final String label;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    final first = rank == 1;
+    final blockHeight = first ? 98.0 : (rank == 2 ? 70.0 : 52.0);
+    final initial =
+        entry.playerName.isNotEmpty ? entry.playerName[0].toUpperCase() : '?';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: first ? 60 : 52,
+          height: first ? 60 : 52,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: first ? AppTheme.lime : AppTheme.surfaceAlt,
+            border: first ? Border.all(color: AppTheme.ink, width: 3) : null,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            initial,
+            style: AppTheme.display(
+              size: first ? 26 : 22,
+              color: first ? AppTheme.onLime : AppTheme.ink,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          entry.playerName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.ink,
+          ),
+        ),
+        const SizedBox(height: 6),
+        ClipPath(
+          clipper: const _PodiumClipper(12),
+          child: Container(
+            width: double.infinity,
+            height: blockHeight,
+            color: first ? AppTheme.pitch : AppTheme.surfaceAlt,
+            alignment: Alignment.center,
+            child: Text(
+              '$rank',
+              style: AppTheme.display(
+                size: first ? 46 : 32,
+                color: first ? AppTheme.lime : AppTheme.ink,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '$value $label',
+          style: TextStyle(fontSize: 12, color: AppTheme.muted),
+        ),
+      ],
+    );
+  }
+}
+
+class _PodiumClipper extends CustomClipper<Path> {
+  const _PodiumClipper(this.cut);
+  final double cut;
+
+  @override
+  Path getClip(Size size) => Path()
+    ..moveTo(0, 0)
+    ..lineTo(size.width - cut, 0)
+    ..lineTo(size.width, cut)
+    ..lineTo(size.width, size.height)
+    ..lineTo(0, size.height)
+    ..close();
+
+  @override
+  bool shouldReclip(_PodiumClipper old) => old.cut != cut;
+}
+
+class _LeaderRow extends StatelessWidget {
+  const _LeaderRow({
+    required this.rank,
+    required this.entry,
+    required this.label,
+    required this.value,
+  });
+  final int rank;
+  final LeaderboardEntry entry;
+  final String label;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial =
+        entry.playerName.isNotEmpty ? entry.playerName[0].toUpperCase() : '?';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.lineLight),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 34,
+            child: Text(
+              '$rank',
+              textAlign: TextAlign.center,
+              style: AppTheme.display(size: 22, color: AppTheme.muted),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppTheme.surfaceAlt,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              initial,
+              style: AppTheme.display(size: 18, color: AppTheme.ink),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry.playerName,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: rankColor,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.ink,
                   ),
+                  overflow: TextOverflow.ellipsis,
                 ),
+                Text(
+                  'Win rate: ${entry.winRate.toStringAsFixed(0)}%',
+                  style: TextStyle(fontSize: 11, color: AppTheme.muted),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$value',
+                style: AppTheme.display(size: 26, color: AppTheme.primary),
               ),
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    colors: [AppTheme.primary, AppTheme.primaryMid],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    e.playerName.isNotEmpty
-                        ? e.playerName[0].toUpperCase()
-                        : '?',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      e.playerName,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A2E1A),
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      'Win rate: ${e.winRate.toStringAsFixed(0)}%',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF9EAD9E),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      '${getValue(e)}',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        color: AppTheme.primary,
-                      ),
-                    ),
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        fontSize: 9,
-                        color: Color(0xFF6B7B6B),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 9,
+                  color: AppTheme.muted,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
-        );
-      },
+        ],
+      ),
+    );
+  }
+}
+
+
+class _PeriodFilter extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
+    final selected = ref.watch(leaderboardPeriodProvider);
+    final unlocked =
+        ref.watch(rewardsProvider).contains(RewardKind.leaderboardFilters);
+
+    Widget chip(LeaderPeriod p, String label) {
+      final locked = p != LeaderPeriod.allTime && !unlocked;
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: ChoiceChip(
+          selected: selected == p,
+          avatar: locked
+              ? const Icon(Icons.lock_outline_rounded, size: 16)
+              : null,
+          label: Text(label),
+          onSelected: (_) async {
+            if (locked) {
+              final ok = await unlockWithAd(
+                  context, ref, RewardKind.leaderboardFilters);
+              if (!ok) return;
+            }
+            ref.read(leaderboardPeriodProvider.notifier).state = p;
+          },
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            chip(LeaderPeriod.allTime, l.periodAllTime),
+            chip(LeaderPeriod.thisMonth, l.periodThisMonth),
+            chip(LeaderPeriod.thisWeek, l.periodThisWeek),
+          ],
+        ),
+      ),
     );
   }
 }

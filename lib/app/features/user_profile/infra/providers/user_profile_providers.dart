@@ -90,10 +90,24 @@ class LeaderboardEntry {
   double get winRate => matchesPlayed == 0 ? 0 : wins / matchesPlayed * 100;
 }
 
+enum LeaderPeriod { allTime, thisMonth, thisWeek }
+
+final leaderboardPeriodProvider =
+    StateProvider<LeaderPeriod>((ref) => LeaderPeriod.allTime);
+
 final leaderboardProvider =
     FutureProvider.autoDispose<List<LeaderboardEntry>>((ref) async {
-  final matches =
+  final period = ref.watch(leaderboardPeriodProvider);
+  var matches =
       await ref.read(matchRepositoryProvider).getCompletedMatches(limit: 200);
+  if (period != LeaderPeriod.allTime) {
+    final cutoff = DateTime.now().subtract(
+      Duration(days: period == LeaderPeriod.thisWeek ? 7 : 30),
+    );
+    matches = matches
+        .where((m) => m.createdAt != null && m.createdAt!.isAfter(cutoff))
+        .toList();
+  }
 
   // Accumulate per-uid stats
   final Map<String, LeaderboardEntry> stats = {};

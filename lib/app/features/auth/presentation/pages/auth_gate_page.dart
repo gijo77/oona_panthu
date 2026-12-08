@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_theme.dart';
 import '../../infra/providers/auth_providers.dart';
 import '../../../user_profile/infra/providers/user_profile_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
 
 class AuthGatePage extends ConsumerWidget {
   const AuthGatePage({super.key});
@@ -59,8 +59,8 @@ class _SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
+      body: BroadcastHeader(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 42),
         child: const Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -68,7 +68,7 @@ class _SplashScreen extends StatelessWidget {
               Icon(Icons.sports_cricket, size: 64, color: Colors.white),
               SizedBox(height: 16),
               Text(
-                'VaraLive',
+                'ஓணப்பந்து',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 28,

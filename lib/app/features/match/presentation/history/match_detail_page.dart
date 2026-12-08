@@ -8,13 +8,17 @@ import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/ads/reward_ui.dart';
+import '../../../../core/ads/rewards.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/shimmer.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../../domain/entities/ball_event.dart';
 import '../../domain/entities/match_entity.dart';
 import '../../domain/entities/team.dart';
 import '../../infra/providers/match_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
 
 class MatchDetailPage extends ConsumerWidget {
   const MatchDetailPage({super.key, required this.matchId});
@@ -109,6 +113,49 @@ class _DetailBodyState extends State<_DetailBody>
     }
   }
 
+  String _csvEscape(String v) =>
+      (v.contains(',') || v.contains('"') || v.contains('\n'))
+          ? '"${v.replaceAll('"', '""')}"'
+          : v;
+
+  /// Builds a CSV of the match summary, rosters and every recorded ball.
+  Future<void> _exportCsv() async {
+    final m = widget.match;
+    final rows = <List<String>>[
+      ['Match', '${m.teamA.name} vs ${m.teamB.name}'],
+      ['Score', '${m.teamA.name} ${m.teamAScore} - ${m.teamBScore} ${m.teamB.name}'],
+      [
+        'Winner',
+        m.winnerTeamId == null
+            ? ''
+            : (m.winnerTeamId == 'teamA' ? m.teamA.name : m.teamB.name)
+      ],
+      if (m.createdAt != null) ['Date', m.createdAt!.toIso8601String()],
+      [],
+      ['Team', 'Player #', 'Player'],
+      for (final entry in [(m.teamA, m.teamA.name), (m.teamB, m.teamB.name)])
+        for (var i = 0; i < entry.$1.players.length; i++)
+          [entry.$2, '${i + 1}', entry.$1.players[i].name],
+      [],
+      ['Ball #', 'Innings', 'Striker #', 'Outcome', 'Out', 'Team point', 'Time'],
+      for (var i = 0; i < widget.events.length; i++)
+        [
+          '${widget.events[i].ballIndex ?? i + 1}',
+          '${widget.events[i].innings ?? ''}',
+          '${widget.events[i].strikerPlayerIndex + 1}',
+          widget.events[i].outcomeNotDefended ? 'not defended' : 'defended',
+          widget.events[i].out ? 'yes' : 'no',
+          widget.events[i].teamPointAwarded ? 'yes' : 'no',
+          widget.events[i].timestamp?.toIso8601String() ?? '',
+        ],
+    ];
+    final csv = rows.map((r) => r.map(_csvEscape).join(',')).join('\n');
+    final temp = await getTemporaryDirectory();
+    final file = File('${temp.path}/match_${m.id}.csv');
+    await file.writeAsString(csv);
+    await Share.shareXFiles([XFile(file.path)], text: 'Match export');
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = widget.match;
@@ -121,11 +168,8 @@ class _DetailBodyState extends State<_DetailBody>
         child: Column(
           children: [
             // ── Header ─────────────────────────────────────────────
-            Container(
-              width: double.infinity,
-              decoration:
-                  const BoxDecoration(gradient: AppTheme.headerGradient),
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+            BroadcastHeader(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 44),
               child: Row(
                 children: [
                   GestureDetector(
@@ -161,6 +205,32 @@ class _DetailBodyState extends State<_DetailBody>
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
+                    ),
+                  ),
+                  // Export as CSV — needs a watched rewarded ad.
+                  Consumer(
+                    builder: (ctx, ref, _) => Tooltip(
+                      message: AppLocalizations.of(ctx)!.exportCsv,
+                      child: GestureDetector(
+                        onTap: () async {
+                          final ok = ref
+                                  .read(rewardsProvider)
+                                  .contains(RewardKind.exportMatch) ||
+                              await unlockWithAd(
+                                  ctx, ref, RewardKind.exportMatch);
+                          if (ok && mounted) await _exportCsv();
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.download_rounded,
+                              color: Colors.white, size: 20),
+                        ),
+                      ),
                     ),
                   ),
                   GestureDetector(
@@ -311,9 +381,9 @@ class _DetailBodyState extends State<_DetailBody>
                   ),
                   const SizedBox(height: 10),
                   if (widget.events.isEmpty)
-                    const Text('No events recorded',
+                    Text('No events recorded',
                         style: TextStyle(
-                            color: Color(0xFF9EAD9E), fontSize: 13))
+                            color: AppTheme.muted, fontSize: 13))
                   else
                     ...widget.events.map((e) => _BallRow(event: e, match: m)),
                 ],
@@ -440,7 +510,7 @@ class _TieBannerState extends ConsumerState<_TieBanner> {
                 ? 'The clean-sweep chase levelled the scores. Start the rematch from the tournament bracket — this game doesn’t count.'
                 : 'The clean-sweep chase levelled the scores. Play a rematch to decide it.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7B6B)),
+            style: TextStyle(fontSize: 12.5, color: AppTheme.muted),
           ),
           if (!isTournament) ...[
             const SizedBox(height: 14),
@@ -487,7 +557,7 @@ class _FinalScoreCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isWinner ? AppTheme.primary : Colors.white,
+        color: isWinner ? AppTheme.primary : AppTheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -505,7 +575,7 @@ class _FinalScoreCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: isWinner ? Colors.white : const Color(0xFF1A2E1A),
+              color: isWinner ? Colors.white : AppTheme.ink,
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -515,7 +585,7 @@ class _FinalScoreCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 40,
               fontWeight: FontWeight.w900,
-              color: isWinner ? Colors.white : const Color(0xFF2D3D2D),
+              color: isWinner ? Colors.white : AppTheme.ink,
               height: 1,
             ),
           ),
@@ -525,7 +595,7 @@ class _FinalScoreCard extends StatelessWidget {
               fontSize: 13,
               color: isWinner
                   ? Colors.white.withValues(alpha: 0.65)
-                  : const Color(0xFF9EAD9E),
+                  : AppTheme.muted,
             ),
           ),
           if (isWinner) ...[
@@ -566,7 +636,7 @@ class _TeamRoster extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -574,13 +644,13 @@ class _TeamRoster extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.shield_outlined,
+              Icon(Icons.shield_outlined,
                   size: 14, color: AppTheme.primary),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   team.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.primary,
@@ -597,7 +667,7 @@ class _TeamRoster extends StatelessWidget {
                 ),
                 child: Text(
                   '$totalPts pts',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.primary,
@@ -617,9 +687,9 @@ class _TeamRoster extends StatelessWidget {
                     width: 18,
                     child: Text(
                       '${e.key + 1}.',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF9EAD9E),
+                          color: AppTheme.muted,
                           fontWeight: FontWeight.w600),
                     ),
                   ),
@@ -627,9 +697,9 @@ class _TeamRoster extends StatelessWidget {
                   Expanded(
                     child: Text(
                       e.value.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF2D3D2D),
+                          color: AppTheme.ink,
                           fontWeight: FontWeight.w500),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -682,11 +752,11 @@ class _BallRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 7),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: nd
-              ? const Color(0xFFDDE8DD)
+              ? AppTheme.surfaceAlt
               : const Color(0xFFFFCDD2),
         ),
       ),
@@ -700,13 +770,13 @@ class _BallRow extends StatelessWidget {
               shape: BoxShape.circle,
               color: nd
                   ? AppTheme.primary.withValues(alpha: 0.1)
-                  : const Color(0xFFEF5350).withValues(alpha: 0.1),
+                  : AppTheme.live.withValues(alpha: 0.1),
             ),
             child: Center(
               child: Icon(
                 nd ? Icons.check_rounded : Icons.shield_rounded,
                 size: 17,
-                color: nd ? AppTheme.primary : const Color(0xFFEF5350),
+                color: nd ? AppTheme.primary : AppTheme.live,
               ),
             ),
           ),
@@ -719,10 +789,10 @@ class _BallRow extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF1A2E1A),
+                    color: AppTheme.ink,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -733,7 +803,7 @@ class _BallRow extends StatelessWidget {
                     fontSize: 11,
                     color: nd
                         ? AppTheme.primaryMid
-                        : const Color(0xFFEF5350),
+                        : AppTheme.live,
                   ),
                 ),
               ],
@@ -747,7 +817,7 @@ class _BallRow extends StatelessWidget {
               if (inningsNum != null)
                 _MiniTag(
                   label: 'I$inningsNum',
-                  color: const Color(0xFF9EAD9E),
+                  color: AppTheme.muted,
                 ),
               if (event.teamPointAwarded) ...[
                 const SizedBox(width: 5),
@@ -755,7 +825,7 @@ class _BallRow extends StatelessWidget {
               ],
               if (event.out) ...[
                 const SizedBox(width: 5),
-                const _MiniTag(label: 'OUT', color: Color(0xFFEF5350)),
+                _MiniTag(label: 'OUT', color: AppTheme.live),
               ],
             ],
           ),
@@ -796,10 +866,10 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
-        color: Color(0xFF6B7B6B),
+        color: AppTheme.muted,
         letterSpacing: 0.3,
       ),
     );
@@ -837,7 +907,7 @@ class _MatchDetailSkeleton extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppTheme.surface,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(
@@ -871,7 +941,7 @@ class _MatchDetailSkeleton extends StatelessWidget {
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppTheme.surface,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(

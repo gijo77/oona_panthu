@@ -32,12 +32,12 @@ class SeriesSettingsCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Match Rules',
           style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF6B7B6B)),
+              color: AppTheme.muted),
         ),
         const SizedBox(height: 8),
 
@@ -67,12 +67,12 @@ class SeriesSettingsCard extends StatelessWidget {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               'Best of $seriesLength — first to ${seriesLength ~/ 2 + 1} game-wins advances.',
-              style: const TextStyle(fontSize: 11, color: Color(0xFF6B7B6B)),
+              style: TextStyle(fontSize: 11, color: AppTheme.muted),
             ),
           ),
         ],
 
-        const Divider(height: 24, color: Color(0xFFEEF2EE)),
+        Divider(height: 24, color: AppTheme.lineLight),
 
         _ToggleRow(
           title: 'Clean-sweep rematch rule',
@@ -110,15 +110,15 @@ class _ToggleRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF1A2E1A)),
+                    color: AppTheme.ink),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(fontSize: 11, color: Color(0xFF6B7B6B)),
+                style: TextStyle(fontSize: 11, color: AppTheme.muted),
               ),
             ],
           ),
@@ -149,10 +149,10 @@ class _LengthChip extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? AppTheme.primary : const Color(0xFFF5F7F5),
+          color: selected ? AppTheme.primary : AppTheme.fill,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? AppTheme.primary : const Color(0xFFDDE8DD),
+            color: selected ? AppTheme.primary : AppTheme.surfaceAlt,
           ),
         ),
         child: Center(
@@ -161,7 +161,7 @@ class _LengthChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : const Color(0xFF4A6A4A),
+              color: selected ? Colors.white : AppTheme.muted,
             ),
           ),
         ),

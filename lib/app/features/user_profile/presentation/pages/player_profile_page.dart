@@ -4,11 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/ads/reward_ui.dart';
+import '../../../../core/ads/rewards.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../auth/infra/providers/auth_providers.dart';
 import '../../infra/providers/user_profile_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
+import '../../../follow/domain/follow_entity.dart';
+import '../../../follow/infra/follow_providers.dart';
+import '../../../follow/presentation/follow_button.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Public Player Profile Page (P2-04)
@@ -27,15 +33,13 @@ class PlayerProfilePage extends ConsumerWidget {
     final l = AppLocalizations.of(context)!;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F7F0),
+      backgroundColor: AppTheme.bgLight,
       body: SafeArea(
         child: Column(
           children: [
             // ── Gradient header ─────────────────────────────
-            Container(
-              decoration:
-                  const BoxDecoration(gradient: AppTheme.headerGradient),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            BroadcastHeader(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 46),
               child: Column(
                 children: [
                   Row(
@@ -165,6 +169,29 @@ class PlayerProfilePage extends ConsumerWidget {
                               ],
                             ),
                           ],
+                          if (!isMe) ...[
+                            const SizedBox(height: 10),
+                            FollowButton(
+                              targetId: uid,
+                              targetName: profile.playerName,
+                              type: FollowType.player,
+                              onDark: true,
+                            ),
+                          ],
+                          Consumer(builder: (context, ref, _) {
+                            final n =
+                                ref.watch(followerCountProvider(uid)).valueOrNull;
+                            if (n == null) return const SizedBox.shrink();
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                '$n follower${n == 1 ? '' : 's'}',
+                                style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.82),
+                                    fontSize: 12),
+                              ),
+                            );
+                          }),
                         ],
                       );
                     },
@@ -182,12 +209,12 @@ class PlayerProfilePage extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.bar_chart_rounded,
+                        Icon(Icons.bar_chart_rounded,
                             size: 16, color: AppTheme.primary),
                         const SizedBox(width: 6),
                         Text(
                           l.myStats,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: AppTheme.primary,
@@ -226,8 +253,8 @@ class PlayerProfilePage extends ConsumerWidget {
                                   const SizedBox(height: 10),
                                   Text(
                                     l.noMatchesYet2,
-                                    style: const TextStyle(
-                                      color: Color(0xFF9EAD9E),
+                                    style: TextStyle(
+                                      color: AppTheme.muted,
                                       fontSize: 14,
                                     ),
                                   ),
@@ -236,21 +263,28 @@ class PlayerProfilePage extends ConsumerWidget {
                             ),
                           );
                         }
-                        return Row(
+                        return Column(
                           children: [
-                            _ProfileStatBox(
-                                label: l.matchesPlayed,
-                                value: '${stats.matchesPlayed}'),
-                            _ProfileStatBox(
-                                label: l.won, value: '${stats.matchesWon}'),
-                            _ProfileStatBox(
-                              label: l.winRate,
-                              value:
-                                  '${stats.winRate.toStringAsFixed(0)}%',
+                            Row(
+                              children: [
+                                _ProfileStatBox(
+                                    label: l.matchesPlayed,
+                                    value: '${stats.matchesPlayed}'),
+                                _ProfileStatBox(
+                                    label: l.won,
+                                    value: '${stats.matchesWon}'),
+                                _ProfileStatBox(
+                                  label: l.winRate,
+                                  value:
+                                      '${stats.winRate.toStringAsFixed(0)}%',
+                                ),
+                                _ProfileStatBox(
+                                    label: l.pointsFor,
+                                    value: '${stats.totalPointsFor}'),
+                              ],
                             ),
-                            _ProfileStatBox(
-                                label: l.pointsFor,
-                                value: '${stats.totalPointsFor}'),
+                            const SizedBox(height: 12),
+                            _DetailedStats(stats: stats),
                           ],
                         );
                       },
@@ -301,6 +335,80 @@ class _InitialsBg extends StatelessWidget {
   }
 }
 
+/// Extra stats, unlocked for 24h by watching a rewarded ad.
+class _DetailedStats extends ConsumerWidget {
+  const _DetailedStats({required this.stats});
+  final PlayerStats stats;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
+    final unlocked =
+        ref.watch(rewardsProvider).contains(RewardKind.detailedStats);
+
+    if (unlocked) {
+      final avg = stats.matchesPlayed == 0
+          ? 0.0
+          : stats.totalPointsFor / stats.matchesPlayed;
+      final diff = stats.totalPointsFor - stats.totalPointsAgainst;
+      return Row(
+        children: [
+          _ProfileStatBox(
+              label: l.pointsAgainst, value: '${stats.totalPointsAgainst}'),
+          _ProfileStatBox(
+              label: l.avgPointsPerMatch, value: avg.toStringAsFixed(1)),
+          _ProfileStatBox(
+              label: l.pointDifference,
+              value: diff > 0 ? '+$diff' : '$diff'),
+        ],
+      );
+    }
+
+    return Material(
+      color: AppTheme.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => unlockWithAd(context, ref, RewardKind.detailedStats),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          child: Row(
+            children: [
+              Icon(Icons.lock_outline_rounded,
+                  size: 20, color: AppTheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.detailedStats,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: AppTheme.ink,
+                      ),
+                    ),
+                    Text(
+                      l.watchAdUnlock,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.play_circle_outline,
+                  color: AppTheme.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ProfileStatBox extends StatelessWidget {
   const _ProfileStatBox({required this.label, required this.value});
   final String label;
@@ -313,7 +421,7 @@ class _ProfileStatBox extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.surface,
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
@@ -327,7 +435,7 @@ class _ProfileStatBox extends StatelessWidget {
           children: [
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: AppTheme.primary,
@@ -336,9 +444,9 @@ class _ProfileStatBox extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
-                color: Color(0xFF6B7B6B),
+                color: AppTheme.muted,
                 fontWeight: FontWeight.w600,
               ),
               textAlign: TextAlign.center,

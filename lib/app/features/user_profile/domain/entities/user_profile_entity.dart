@@ -1,3 +1,17 @@
+/// Hitting style of a player. Used for Best Hand / Best Leg Hitter awards.
+enum PlayerRole {
+  allRounder,
+  hand,
+  leg;
+
+  static PlayerRole fromString(String? s) {
+    for (final r in PlayerRole.values) {
+      if (r.name == s) return r;
+    }
+    return PlayerRole.allRounder;
+  }
+}
+
 class UserProfileEntity {
   const UserProfileEntity({
     required this.uid,
@@ -6,6 +20,7 @@ class UserProfileEntity {
     required this.location,
     this.avatarUrl,
     this.createdAt,
+    this.role = PlayerRole.allRounder,
   });
 
   final String uid;
@@ -15,12 +30,14 @@ class UserProfileEntity {
   /// Firebase Storage download URL for the profile photo. Null if not set.
   final String? avatarUrl;
   final DateTime? createdAt;
+  final PlayerRole role;
 
   UserProfileEntity copyWith({
     String? playerName,
     String? mobileNumber,
     String? location,
     String? avatarUrl,
+    PlayerRole? role,
   }) {
     return UserProfileEntity(
       uid: uid,
@@ -29,6 +46,7 @@ class UserProfileEntity {
       location: location ?? this.location,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       createdAt: createdAt,
+      role: role ?? this.role,
     );
   }
 }

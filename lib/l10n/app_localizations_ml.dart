@@ -9,7 +9,7 @@ class AppLocalizationsMl extends AppLocalizations {
   AppLocalizationsMl([String locale = 'ml']) : super(locale);
 
   @override
-  String get appName => 'VaraLive';
+  String get appName => 'ஓணப்பந்து';
 
   @override
   String get appTagline => '7 പേർ കളിക്കുന്ന ഗെയിം സ്കോറർ';
@@ -596,4 +596,236 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get points => 'പോയിന്റ്';
+
+  @override
+  String get watchAdUnlock => 'ചെറിയ പരസ്യം കണ്ട് അൺലോക്ക് ചെയ്യൂ';
+
+  @override
+  String get removeAdsHour => '1 മണിക്കൂർ പരസ്യങ്ങൾ ഒഴിവാക്കൂ';
+
+  @override
+  String adFreeActive(int minutes) {
+    return 'ഇനി $minutes മിനിറ്റ് പരസ്യമില്ല';
+  }
+
+  @override
+  String get detailedStats => 'വിശദമായ സ്റ്റാറ്റ്സ്';
+
+  @override
+  String get avgPointsPerMatch => 'മത്സരത്തിന് ശരാശരി പോയിന്റ്';
+
+  @override
+  String get pointDifference => 'പോയിന്റ് വ്യത്യാസം';
+
+  @override
+  String get teamLimitTitle => 'ടീം പരിധി എത്തി';
+
+  @override
+  String teamLimitBody(int count) {
+    return '$count ടീമുകൾ സൗജന്യമായി സൂക്ഷിക്കാം. 24 മണിക്കൂർ കൂടുതൽ ടീമുകൾ ഉണ്ടാക്കാൻ ചെറിയ പരസ്യം കാണൂ.';
+  }
+
+  @override
+  String get adNotAvailable =>
+      'ഇപ്പോൾ പരസ്യം ലഭ്യമല്ല. അല്പസമയം കഴിഞ്ഞ് ശ്രമിക്കൂ.';
+
+  @override
+  String get unlockedThanks => 'അൺലോക്ക് ചെയ്തു. പിന്തുണയ്ക്ക് നന്ദി!';
+
+  @override
+  String get tournamentLimitTitle => 'ടൂർണമെന്റ് പരിധി എത്തി';
+
+  @override
+  String tournamentLimitBody(int count) {
+    return '$count ടൂർണമെന്റുകൾ സൗജന്യമായി ഉണ്ടാക്കാം. 24 മണിക്കൂർ കൂടുതൽ ഉണ്ടാക്കാൻ ചെറിയ പരസ്യം കാണൂ.';
+  }
+
+  @override
+  String get periodAllTime => 'എല്ലാ കാലവും';
+
+  @override
+  String get periodThisMonth => 'ഈ മാസം';
+
+  @override
+  String get periodThisWeek => 'ഈ ആഴ്ച';
+
+  @override
+  String get exportCsv => 'CSV ആയി എക്സ്പോർട്ട്';
+
+  @override
+  String get sudokuTitle => 'സുഡോകു കളിക്കൂ';
+
+  @override
+  String get sudokuSubtitle => '1 സൗജന്യ സൂചന · 3 ജീവൻ · കൂടുതലിന് പരസ്യം കാണൂ';
+
+  @override
+  String get sudokuHintFree => 'സൗജന്യ സൂചന';
+
+  @override
+  String get sudokuHintAd => 'സൂചന · പരസ്യം കാണൂ';
+
+  @override
+  String get sudokuNewGame => 'പുതിയ ഗെയിം';
+
+  @override
+  String get sudokuEasy => 'എളുപ്പം';
+
+  @override
+  String get sudokuMedium => 'ഇടത്തരം';
+
+  @override
+  String get sudokuHard => 'കഠിനം';
+
+  @override
+  String get sudokuExtraHard => 'അതികഠിനം';
+
+  @override
+  String get sudokuExpert => 'വിദഗ്ധൻ';
+
+  @override
+  String get sudokuExtreme => 'അതിതീവ്രം';
+
+  @override
+  String get walletTitle => 'നാണയങ്ങൾ';
+
+  @override
+  String get dailyCheckin => 'ദിവസേനയുള്ള ചെക്ക്-ഇൻ';
+
+  @override
+  String claimCoins(int n) {
+    return '+$n നാണയം നേടുക';
+  }
+
+  @override
+  String claimDouble(int n) {
+    return '×2 നേടുക (+$n) · പരസ്യം കാണുക';
+  }
+
+  @override
+  String get claimedToday => 'നേടി · നാളെ വരൂ';
+
+  @override
+  String get moreCoins => 'കൂടുതൽ നാണയങ്ങൾ നേടുക';
+
+  @override
+  String watchForCoins(int n) {
+    return 'പരസ്യം കാണുക · +$n നാണയം';
+  }
+
+  @override
+  String adsLeftToday(int n) {
+    return 'ഇന്ന് $n ബാക്കി';
+  }
+
+  @override
+  String get coinsEarnHint =>
+      'ദിവസേനയുള്ള ചെക്ക്-ഇൻ, സുഡോകു, ഓപ്ഷണൽ പരസ്യങ്ങൾ എന്നിവയിലൂടെ നാണയം നേടുക. പരസ്യമില്ലാതെ സൗകര്യങ്ങൾ തുറക്കാൻ ചെലവഴിക്കുക.';
+
+  @override
+  String coinsEarned(int n) {
+    return '+$n നാണയം';
+  }
+
+  @override
+  String get unlockChooseTitle => 'ഇത് തുറക്കുക';
+
+  @override
+  String unlockChooseBody(int n) {
+    return 'ചെറിയ പരസ്യം കാണുക അല്ലെങ്കിൽ നാണയം ചെലവഴിക്കുക (നിങ്ങളുടെ പക്കൽ $n).';
+  }
+
+  @override
+  String unlockNotEnoughCoins(int cost, int balance) {
+    return 'ചെറിയ പരസ്യം കാണുക അല്ലെങ്കിൽ നാണയം നേടുക: ആവശ്യം $cost, ഉള്ളത് $balance.';
+  }
+
+  @override
+  String spendCoins(int n) {
+    return '$n നാണയം';
+  }
+
+  @override
+  String get watchAd => 'പരസ്യം കാണുക';
+
+  @override
+  String get sudokuDaily => 'ദിവസേന';
+
+  @override
+  String get sudokuDailyDone => 'ദിവസേന കഴിഞ്ഞു';
+
+  @override
+  String sudokuStreak(int n) {
+    return 'തുടർച്ച: $n';
+  }
+
+  @override
+  String sudokuStash(int h, int l) {
+    return 'സേവ്: $h സൂചന, $l ജീവൻ';
+  }
+
+  @override
+  String get sudokuBonus => 'ബോണസ് · പരസ്യം കാണുക';
+
+  @override
+  String sudokuDailySolvedBody(int n) {
+    return 'ദിവസേനയുള്ള ചലഞ്ച് പൂർത്തിയായി! തുടർച്ച: $n. 2 സൂചനയും 1 ജീവനും സേവ് ചെയ്യാൻ പരസ്യം കാണുക.';
+  }
+
+  @override
+  String sudokuHintSaved(int n) {
+    return 'സേവ് ചെയ്ത സൂചന ($n)';
+  }
+
+  @override
+  String get sponsorPresented => 'അവതരിപ്പിക്കുന്നത്';
+
+  @override
+  String get themeColors => 'ആപ്പ് നിറങ്ങൾ';
+
+  @override
+  String get themeColorsBody =>
+      'ഹെഡറിന് ഏതെങ്കിലും രണ്ട് നിറങ്ങൾ തിരഞ്ഞെടുത്ത് സൗജന്യമായി കാണുക; പ്രയോഗിക്കാൻ ചെറിയ പരസ്യം കാണുക. ഓരോ നിറം മാറ്റത്തിനും പരസ്യം ആവശ്യമാണ്.';
+
+  @override
+  String get themeColorsUnlock => 'നിറങ്ങൾ പ്രയോഗിക്കാൻ പരസ്യം കാണുക';
+
+  @override
+  String get themeColorFirst => 'നിറം 1 (ഇരുണ്ടത്)';
+
+  @override
+  String get themeColorSecond => 'നിറം 2 (തെളിച്ചം)';
+
+  @override
+  String get themePresets => 'പ്രീസെറ്റുകൾ';
+
+  @override
+  String get themeApply => 'പ്രയോഗിക്കുക';
+
+  @override
+  String get themeReset => 'പച്ചയിലേക്ക് മടങ്ങുക';
+
+  @override
+  String get sudokuGameOverTitle => 'ജീവൻ തീർന്നു';
+
+  @override
+  String get sudokuGameOverBody =>
+      'ഒരു അധിക ജീവൻ നേടി തുടരാൻ ചെറിയ പരസ്യം കാണൂ, അല്ലെങ്കിൽ പുതിയ ഗെയിം തുടങ്ങൂ.';
+
+  @override
+  String get sudokuExtraLife => 'അധിക ജീവൻ · പരസ്യം കാണൂ';
+
+  @override
+  String get sudokuSolvedTitle => 'പരിഹരിച്ചു!';
+
+  @override
+  String get sudokuSolvedBody => 'കൊള്ളാം! നിങ്ങൾ പസിൽ പരിഹരിച്ചു.';
+
+  @override
+  String get sudokuErase => 'മായ്ക്കൂ';
+
+  @override
+  String get sudokuLives => 'ജീവൻ';
+
+  @override
+  String get sudokuPickCell => 'ആദ്യം ഒരു കള്ളി തൊടൂ';
 }

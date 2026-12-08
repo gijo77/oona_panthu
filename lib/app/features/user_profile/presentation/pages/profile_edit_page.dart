@@ -14,6 +14,8 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../auth/infra/providers/auth_providers.dart';
 import '../../domain/entities/user_profile_entity.dart';
 import '../../infra/providers/user_profile_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
+import '../widgets/player_role_selector.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Entry — loads existing profile then hands off to the form
@@ -65,6 +67,7 @@ class _EditFormState extends ConsumerState<_EditForm>
   late final TextEditingController _locationCtrl;
 
   bool _loading = false;
+  PlayerRole _role = PlayerRole.allRounder;
   bool _saved = false;
   String? _error;
   int _activeField = -1;
@@ -97,6 +100,7 @@ class _EditFormState extends ConsumerState<_EditForm>
         text: widget.existingProfile?.mobileNumber ?? '');
     _locationCtrl = TextEditingController(
         text: widget.existingProfile?.location ?? '');
+    _role = widget.existingProfile?.role ?? PlayerRole.allRounder;
 
     // ── Stagger ─────────────────────────────────────────────
     _staggerCtrl = AnimationController(
@@ -174,7 +178,8 @@ class _EditFormState extends ConsumerState<_EditForm>
     if (_pendingAvatarUrl != null) return true;
     return _nameCtrl.text.trim() != p.playerName ||
         _mobileCtrl.text.trim() != p.mobileNumber ||
-        _locationCtrl.text.trim() != p.location;
+        _locationCtrl.text.trim() != p.location ||
+        _role != p.role;
   }
 
   Future<void> _save() async {
@@ -193,6 +198,7 @@ class _EditFormState extends ConsumerState<_EditForm>
       location: _locationCtrl.text.trim(),
       avatarUrl: _pendingAvatarUrl ?? widget.existingProfile?.avatarUrl,
       createdAt: widget.existingProfile?.createdAt, // preserve original date
+      role: _role,
     );
 
     final result =
@@ -280,7 +286,7 @@ class _EditFormState extends ConsumerState<_EditForm>
     final size = MediaQuery.sizeOf(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F7F0),
+      backgroundColor: AppTheme.bgLight,
       body: Stack(
         children: [
           // ── Background circles ───────────────────────────────
@@ -299,10 +305,8 @@ class _EditFormState extends ConsumerState<_EditForm>
             child: Column(
               children: [
                 // ── Gradient header ──────────────────────────────
-                Container(
-                  decoration:
-                      const BoxDecoration(gradient: AppTheme.headerGradient),
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+                BroadcastHeader(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 42),
                   child: Column(
                     children: [
                       // Nav row
@@ -548,6 +552,12 @@ class _EditFormState extends ConsumerState<_EditForm>
                                 ),
                               ),
 
+                              const SizedBox(height: 14),
+                              PlayerRoleSelector(
+                                value: _role,
+                                onChanged: (r) => setState(() => _role = r),
+                              ),
+
                               SizedBox(height: size.height * 0.04),
                             ],
                           ),
@@ -566,7 +576,7 @@ class _EditFormState extends ConsumerState<_EditForm>
                     MediaQuery.paddingOf(context).bottom + 16,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0F7F0),
+                    color: AppTheme.bgLight,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.06),
@@ -787,15 +797,15 @@ InputDecoration _fieldDecoration(String hint) => InputDecoration(
       enabledBorder: InputBorder.none,
       focusedBorder: InputBorder.none,
       fillColor: Colors.transparent,
-      hintStyle: const TextStyle(color: Color(0xFFB0C0B0), fontSize: 15),
+      hintStyle: TextStyle(color: AppTheme.faint, fontSize: 15),
       contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 10),
     );
 
-const _fieldTextStyle = TextStyle(
-  fontSize: 15,
-  fontWeight: FontWeight.w600,
-  color: Color(0xFF1A2E1A),
-);
+TextStyle get _fieldTextStyle => TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      color: AppTheme.ink,
+    );
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Avatar circle — shows photo, initials fallback, upload spinner + edit badge
@@ -899,7 +909,7 @@ class _AvatarCircle extends StatelessWidget {
               height: 20,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white,
+                color: AppTheme.surface,
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.2),
@@ -907,7 +917,7 @@ class _AvatarCircle extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.camera_alt_rounded,
                 size: 12,
                 color: AppTheme.primary,
@@ -967,7 +977,7 @@ class _FieldCard extends StatelessWidget {
       curve: Curves.easeOut,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isActive
@@ -996,14 +1006,14 @@ class _FieldCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isActive
                       ? AppTheme.primary.withValues(alpha: 0.12)
-                      : const Color(0xFFF0F7F0),
+                      : AppTheme.bgLight,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(icon,
                     size: 16,
                     color: isActive
                         ? AppTheme.primary
-                        : const Color(0xFF9EAD9E)),
+                        : AppTheme.muted),
               ),
               const SizedBox(width: 10),
               Text(
@@ -1012,7 +1022,7 @@ class _FieldCard extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color:
-                      isActive ? AppTheme.primary : const Color(0xFF9EAD9E),
+                      isActive ? AppTheme.primary : AppTheme.muted,
                   letterSpacing: 0.6,
                 ),
               ),
@@ -1041,10 +1051,10 @@ class _CountryPrefix extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F7F0),
+        color: AppTheme.bgLight,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text('🇮🇳', style: TextStyle(fontSize: 14)),
@@ -1054,7 +1064,7 @@ class _CountryPrefix extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1A2E1A),
+              color: AppTheme.ink,
             ),
           ),
         ],
@@ -1073,7 +1083,7 @@ class _ErrorBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFEBEB),
+        color: AppTheme.dangerTint,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.red.shade200),
       ),
@@ -1156,8 +1166,8 @@ class _LoadingDotsState extends State<_LoadingDots>
               margin: const EdgeInsets.symmetric(horizontal: 4),
               width: 8,
               height: 8,
-              decoration: const BoxDecoration(
-                  color: Colors.white, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                  color: AppTheme.surface, shape: BoxShape.circle),
             ),
           ),
         );
@@ -1171,8 +1181,8 @@ class _LoadingScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xFFF0F7F0),
+    return Scaffold(
+      backgroundColor: AppTheme.bgLight,
       body: Center(child: CircularProgressIndicator(color: AppTheme.primary)),
     );
   }
@@ -1194,7 +1204,7 @@ class _StatsCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
@@ -1209,12 +1219,12 @@ class _StatsCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.bar_chart_rounded,
+              Icon(Icons.bar_chart_rounded,
                   size: 16, color: AppTheme.primary),
               const SizedBox(width: 6),
               Text(
                 l.myStats,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: AppTheme.primary,
@@ -1243,9 +1253,9 @@ class _StatsCard extends ConsumerWidget {
                 return Center(
                   child: Text(
                     l.noMatchesYet2,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF9EAD9E),
+                      color: AppTheme.muted,
                     ),
                   ),
                 );
@@ -1288,7 +1298,7 @@ class _StatBox extends StatelessWidget {
           children: [
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: AppTheme.primary,
@@ -1297,9 +1307,9 @@ class _StatBox extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
-                color: Color(0xFF6B7B6B),
+                color: AppTheme.muted,
                 fontWeight: FontWeight.w600,
               ),
               textAlign: TextAlign.center,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_theme.dart';
 
 /// A shimmer animation that sweeps a highlight across its child.
 ///
@@ -45,11 +46,11 @@ class _AppShimmerState extends State<AppShimmer>
             return LinearGradient(
               begin: Alignment(shimmerX - 1, 0),
               end: Alignment(shimmerX + 1, 0),
-              colors: const [
+              colors: [
                 Color(0xFFEEEEEE),
-                Color(0xFFF5F5F5),
+                AppTheme.fill,
                 Color(0xFFFFFFFF),
-                Color(0xFFF5F5F5),
+                AppTheme.fill,
                 Color(0xFFEEEEEE),
               ],
               stops: const [0.0, 0.3, 0.5, 0.7, 1.0],
@@ -81,7 +82,7 @@ class ShimmerBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: const Color(0xFFE0E0E0),
+        color: AppTheme.fill,
         borderRadius: BorderRadius.circular(radius),
       ),
     );
@@ -90,12 +91,7 @@ class ShimmerBox extends StatelessWidget {
 
 /// Full-width shimmer block shorthand.
 class ShimmerLine extends StatelessWidget {
-  const ShimmerLine({
-    super.key,
-    this.width,
-    this.height = 14,
-    this.radius = 6,
-  });
+  const ShimmerLine({super.key, this.width, this.height = 14, this.radius = 6});
   final double? width;
   final double height;
   final double radius;

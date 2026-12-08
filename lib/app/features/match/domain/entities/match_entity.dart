@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'match_format.dart';
 import 'match_status.dart';
 import 'team.dart';
 
@@ -31,6 +32,11 @@ class MatchEntity extends Equatable {
     this.cleanSweepRuleEnabled = false,
     this.sweepClinchedTeamId,
     this.isTie = false,
+    this.format = MatchFormat.pattam,
+    this.muraiCount,
+    this.ballType,
+    this.scheduledAt,
+    this.cancelReason,
   });
 
   final String id;
@@ -71,6 +77,20 @@ class MatchEntity extends Equatable {
   /// needs a rematch (this game does not count).
   final bool isTie;
 
+  /// Pattam (first to 7) or Murai (fixed number of innings, most points wins).
+  final MatchFormat format;
+
+  /// Number of Murai each team bats (3–7). Only meaningful for [MatchFormat.murai].
+  final int? muraiCount;
+
+  final BallType? ballType;
+
+  /// When the match is scheduled to start. Null = start now / unscheduled.
+  final DateTime? scheduledAt;
+
+  /// Reason shown when the match status is cancelled.
+  final String? cancelReason;
+
   int get pointsToWin => 7;
 
   Team teamAOrB(String id) => id == 'teamA' ? teamA : teamB;
@@ -108,6 +128,11 @@ class MatchEntity extends Equatable {
     bool? cleanSweepRuleEnabled,
     String? sweepClinchedTeamId,
     bool? isTie,
+    MatchFormat? format,
+    int? muraiCount,
+    BallType? ballType,
+    DateTime? scheduledAt,
+    String? cancelReason,
   }) {
     return MatchEntity(
       id: id ?? this.id,
@@ -140,6 +165,11 @@ class MatchEntity extends Equatable {
           cleanSweepRuleEnabled ?? this.cleanSweepRuleEnabled,
       sweepClinchedTeamId: sweepClinchedTeamId ?? this.sweepClinchedTeamId,
       isTie: isTie ?? this.isTie,
+      format: format ?? this.format,
+      muraiCount: muraiCount ?? this.muraiCount,
+      ballType: ballType ?? this.ballType,
+      scheduledAt: scheduledAt ?? this.scheduledAt,
+      cancelReason: cancelReason ?? this.cancelReason,
     );
   }
 
@@ -171,5 +201,10 @@ class MatchEntity extends Equatable {
         cleanSweepRuleEnabled,
         sweepClinchedTeamId,
         isTie,
+        format,
+        muraiCount,
+        ballType,
+        scheduledAt,
+        cancelReason,
       ];
 }

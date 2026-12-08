@@ -131,6 +131,25 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
   }
 
   @override
+  Stream<List<MatchModel>> watchAllMatches({int limit = 200}) {
+    return _matches
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map((snap) => snap.docs
+            .map((d) => MatchModel.fromJson({...d.data(), 'id': d.id}))
+            .toList());
+  }
+
+  @override
+  Future<void> cancelMatch(String matchId, String reason) async {
+    await _matches.doc(matchId).update({
+      'status': 'cancelled',
+      'cancelReason': reason,
+    });
+  }
+
+  @override
   Future<void> setPublic(String matchId, bool value) async {
     await _matches.doc(matchId).update({'public': value});
   }

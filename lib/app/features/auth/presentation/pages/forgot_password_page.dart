@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/result/result.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/press_scale.dart';
 import '../../infra/providers/auth_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class ForgotPasswordPage extends ConsumerStatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -68,11 +69,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
             child: Column(
               children: [
                 // ── Header ───────────────────────────────────────────
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(24, 48, 24, 40),
-                  decoration:
-                      const BoxDecoration(gradient: AppTheme.headerGradient),
+                BroadcastHeader(
+                  padding: const EdgeInsets.fromLTRB(24, 48, 24, 62),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -178,9 +176,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('Remember your password?  ',
+                            Text('Remember your password?  ',
                                 style: TextStyle(
-                                    color: Color(0xFF6B7B6B), fontSize: 14)),
+                                    color: AppTheme.muted, fontSize: 14)),
                             GestureDetector(
                               onTap: () => context.go('/login'),
                               child: Text(
@@ -218,14 +216,14 @@ class _SuccessCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.green.shade50,
+            color: AppTheme.primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.green.shade200),
+            border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3)),
           ),
           child: Column(
             children: [
               Icon(Icons.mark_email_read_outlined,
-                  size: 48, color: Colors.green.shade600),
+                  size: 48, color: AppTheme.primary),
               const SizedBox(height: 16),
               const Text(
                 'Check your inbox',
@@ -236,8 +234,8 @@ class _SuccessCard extends StatelessWidget {
               Text(
                 'A password reset link has been sent to\n$email',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 14, color: Color(0xFF6B7B6B)),
+                style: TextStyle(
+                    fontSize: 14, color: AppTheme.muted),
               ),
             ],
           ),
