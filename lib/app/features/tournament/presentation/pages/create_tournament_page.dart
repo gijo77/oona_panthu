@@ -11,6 +11,10 @@ import '../../domain/bracket/bracket_plan.dart';
 import '../../domain/entities/tournament_entity.dart';
 import '../../infra/providers/tournament_providers.dart';
 import '../widgets/series_settings_card.dart';
+import '../../../../core/widgets/broadcast_header.dart';
+import '../../../match/domain/entities/match_format.dart';
+import '../../data/tournament_image_uploader.dart';
+import '../widgets/tournament_details_form.dart';
 
 const _minTeamSelection = 8;
 const _maxTeamSelection = 32;
@@ -34,10 +38,12 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
   bool _cleanSweep = false;
   DateTime? _startDate;
   bool _creating = false;
+  final _details = TournamentDetailsController();
 
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _details.dispose();
     super.dispose();
   }
 
@@ -49,6 +55,39 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
     if (picked != null) setState(() => _startDate = picked);
+  }
+
+  /// Uploads the optional banner/logo after the tournament exists (its id is
+  /// part of the Storage path), then saves the URLs. Image failures never
+  /// block creating the tournament.
+  Future<void> _uploadImages(TournamentEntity t, String uid) async {
+    try {
+      String? banner;
+      String? logo;
+      if (_details.bannerBytes != null) {
+        banner = await uploadTournamentImage(
+            ownerUid: uid,
+            tournamentId: t.id,
+            kind: 'banner',
+            bytes: _details.bannerBytes!);
+      }
+      if (_details.logoBytes != null) {
+        logo = await uploadTournamentImage(
+            ownerUid: uid,
+            tournamentId: t.id,
+            kind: 'logo',
+            bytes: _details.logoBytes!);
+      }
+      if (banner == null && logo == null) return;
+      await ref
+          .read(tournamentRepositoryProvider)
+          .updateTournament(t.copyWith(bannerUrl: banner, logoUrl: logo));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Tournament created, but image upload failed: $e')));
+      }
+    }
   }
 
   /// First validation error, or null if the form is OK.
@@ -98,8 +137,19 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               seriesLength: _seriesEnabled ? _seriesLength : 1,
               cleanSweepRule: _cleanSweep,
               startDate: _startDate,
+              endDate: _details.endDate,
+              groundName: _details.groundCtrl.text.trim(),
+              location: _details.locationCtrl.text.trim(),
+              coordinatorName: _details.coordNameCtrl.text.trim(),
+              coordinatorPhone: _details.coordPhoneCtrl.text.trim(),
+              ballType: _details.ball,
+              matchFormat: _details.matchFormat,
+              muraiCount: _details.matchFormat == MatchFormat.murai
+                  ? _details.muraiCount
+                  : null,
             ),
           );
+      await _uploadImages(tournament, user.uid);
       if (!mounted) return;
       context.go('/tournament/${tournament.id}');
     } catch (e) {
@@ -163,13 +213,12 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F7F0),
+      backgroundColor: AppTheme.bgLight,
       body: SafeArea(
         child: Column(
           children: [
-            Container(
-              decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            BroadcastHeader(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 46),
               child: Row(
                 children: [
                   GestureDetector(
@@ -214,7 +263,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                           decoration: InputDecoration(
                             hintText: 'e.g. Summer Cup 2026',
                             filled: true,
-                            fillColor: const Color(0xFFF5F7F5),
+                            fillColor: AppTheme.fill,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                               borderSide: BorderSide.none,
@@ -247,17 +296,43 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                                     () => _format = TournamentFormat.knockout),
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: _FormatChip(
-                                label: l.roundRobin,
+                                label: 'League',
                                 selected:
                                     _format == TournamentFormat.roundRobin,
                                 onTap: () => setState(() =>
                                     _format = TournamentFormat.roundRobin),
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _FormatChip(
+                                label: 'League + KO',
+                                selected: _format ==
+                                    TournamentFormat.leagueKnockout,
+                                onTap: () => setState(() => _format =
+                                    TournamentFormat.leagueKnockout),
+                              ),
+                            ),
                           ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Tournament profile (all optional)
+                  _FormCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _FieldLabel('Tournament details (optional)'),
+                        const SizedBox(height: 12),
+                        TournamentDetailsForm(
+                          controller: _details,
+                          startDate: _startDate,
                         ),
                       ],
                     ),
@@ -271,10 +346,10 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                       children: [
                         const _FieldLabel('Prizes (Trophy count)'),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           '1 = Winner only • 2 = + Runner-up • 3 = + 3rd place • 4 = + 4th place',
                           style: TextStyle(
-                              fontSize: 11, color: Color(0xFF6B7B6B)),
+                              fontSize: 11, color: AppTheme.muted),
                         ),
                         const SizedBox(height: 10),
                         Row(
@@ -302,7 +377,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                         ),
                         if (_prizeCount >= 3 &&
                             _format == TournamentFormat.knockout)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(top: 10),
                             child: Text(
                               'A 3rd-place playoff will be added between the semi-final losers.',
@@ -345,12 +420,12 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 14),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF5F7F5),
+                              color: AppTheme.fill,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.calendar_today_rounded,
+                                Icon(Icons.calendar_today_rounded,
                                     size: 18, color: AppTheme.primary),
                                 const SizedBox(width: 10),
                                 Text(
@@ -359,8 +434,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                                       : '${_startDate!.day}/${_startDate!.month}/${_startDate!.year}',
                                   style: TextStyle(
                                     color: _startDate == null
-                                        ? const Color(0xFF9EAD9E)
-                                        : const Color(0xFF1A2E1A),
+                                        ? AppTheme.muted
+                                        : AppTheme.ink,
                                     fontSize: 14,
                                   ),
                                 ),
@@ -411,15 +486,15 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                         else
                           teamsAsync.when(
                             loading: () =>
-                                const CircularProgressIndicator(
+                                CircularProgressIndicator(
                                     color: AppTheme.primary),
                             error: (e, _) => Text('Error: $e'),
                             data: (teams) {
                               if (teams.isEmpty) {
-                                return const Text(
+                                return Text(
                                   'No teams yet — tap "Create Team" above to add your first one.',
                                   style: TextStyle(
-                                      color: Color(0xFF9EAD9E), fontSize: 13),
+                                      color: AppTheme.muted, fontSize: 13),
                                 );
                               }
                               return Wrap(
@@ -437,13 +512,13 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                                       decoration: BoxDecoration(
                                         color: selected
                                             ? AppTheme.primary
-                                            : const Color(0xFFF0F7F0),
+                                            : AppTheme.bgLight,
                                         borderRadius:
                                             BorderRadius.circular(20),
                                         border: Border.all(
                                           color: selected
                                               ? AppTheme.primary
-                                              : const Color(0xFFDDE8DD),
+                                              : AppTheme.surfaceAlt,
                                         ),
                                       ),
                                       child: Text(
@@ -453,7 +528,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                                           fontWeight: FontWeight.w600,
                                           color: selected
                                               ? Colors.white
-                                              : const Color(0xFF4A6A4A),
+                                              : AppTheme.muted,
                                         ),
                                       ),
                                     ),
@@ -480,7 +555,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                       duration: const Duration(milliseconds: 200),
                       height: 54,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           colors: [AppTheme.primary, AppTheme.primaryMid],
                         ),
                         borderRadius: BorderRadius.circular(16),
@@ -599,15 +674,15 @@ class _PreviewLine extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: highlight ? FontWeight.w700 : FontWeight.w600,
-                color: const Color(0xFF1A2E1A),
+                color: AppTheme.ink,
               ),
             ),
           ),
           Text(
             detail,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: Color(0xFF6B7B6B),
+              color: AppTheme.muted,
             ),
           ),
         ],
@@ -635,7 +710,7 @@ class _CreateTeamButton extends StatelessWidget {
             style: BorderStyle.solid,
           ),
         ),
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.group_add_rounded, color: AppTheme.primary, size: 20),
             SizedBox(width: 10),
@@ -676,7 +751,7 @@ class _SelectionProgressBar extends StatelessWidget {
         builder: (_, value, __) => LinearProgressIndicator(
           value: value,
           minHeight: 6,
-          backgroundColor: const Color(0xFFE8F0E8),
+          backgroundColor: AppTheme.fill,
           valueColor: AlwaysStoppedAnimation(
             met ? AppTheme.primary : const Color(0xFFFFB300),
           ),
@@ -695,7 +770,7 @@ class _FormCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -718,10 +793,10 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
-        color: Color(0xFF6B7B6B),
+        color: AppTheme.muted,
       ),
     );
   }
@@ -745,10 +820,10 @@ class _FormatChip extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: selected ? AppTheme.primary : const Color(0xFFF5F7F5),
+          color: selected ? AppTheme.primary : AppTheme.fill,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? AppTheme.primary : const Color(0xFFDDE8DD),
+            color: selected ? AppTheme.primary : AppTheme.surfaceAlt,
           ),
         ),
         child: Center(
@@ -757,7 +832,7 @@ class _FormatChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : const Color(0xFF4A6A4A),
+              color: selected ? Colors.white : AppTheme.muted,
             ),
           ),
         ),
@@ -788,11 +863,11 @@ class _PrizeCountChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = disabled
-        ? const Color(0xFFF0F0F0)
-        : (selected ? AppTheme.primary : const Color(0xFFF5F7F5));
+        ? AppTheme.fill
+        : (selected ? AppTheme.primary : AppTheme.fill);
     final fg = disabled
-        ? const Color(0xFFB0B0B0)
-        : (selected ? Colors.white : const Color(0xFF4A6A4A));
+        ? AppTheme.faint
+        : (selected ? Colors.white : AppTheme.muted);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -803,8 +878,8 @@ class _PrizeCountChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: disabled
-                ? const Color(0xFFE0E0E0)
-                : (selected ? AppTheme.primary : const Color(0xFFDDE8DD)),
+                ? AppTheme.fill
+                : (selected ? AppTheme.primary : AppTheme.surfaceAlt),
           ),
         ),
         child: Column(
@@ -814,7 +889,7 @@ class _PrizeCountChip extends StatelessWidget {
               _trophyForCount[count] ?? Icons.emoji_events_rounded,
               size: 18,
               color: disabled
-                  ? const Color(0xFFB0B0B0)
+                  ? AppTheme.faint
                   : (selected ? Colors.white : AppTheme.primary),
             ),
             const SizedBox(height: 4),

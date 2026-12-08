@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'VaraLive';
+  String get appName => 'ஓணப்பந்து';
 
   @override
   String get appTagline => '7-a-side ball game scorer';
@@ -592,4 +592,236 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get points => 'Pts';
+
+  @override
+  String get watchAdUnlock => 'Watch a short ad to unlock';
+
+  @override
+  String get removeAdsHour => 'Remove ads for 1 hour';
+
+  @override
+  String adFreeActive(int minutes) {
+    return 'Ad-free for $minutes more min';
+  }
+
+  @override
+  String get detailedStats => 'Detailed stats';
+
+  @override
+  String get avgPointsPerMatch => 'Avg points / match';
+
+  @override
+  String get pointDifference => 'Point difference';
+
+  @override
+  String get teamLimitTitle => 'Team limit reached';
+
+  @override
+  String teamLimitBody(int count) {
+    return 'You can keep $count teams for free. Watch a short ad to create more teams for 24 hours.';
+  }
+
+  @override
+  String get adNotAvailable =>
+      'No ad is available right now. Please try again in a moment.';
+
+  @override
+  String get unlockedThanks => 'Unlocked. Thanks for supporting the app!';
+
+  @override
+  String get tournamentLimitTitle => 'Tournament limit reached';
+
+  @override
+  String tournamentLimitBody(int count) {
+    return 'You can create $count tournaments for free. Watch a short ad to create more for 24 hours.';
+  }
+
+  @override
+  String get periodAllTime => 'All time';
+
+  @override
+  String get periodThisMonth => 'This month';
+
+  @override
+  String get periodThisWeek => 'This week';
+
+  @override
+  String get exportCsv => 'Export as CSV';
+
+  @override
+  String get sudokuTitle => 'Play Sudoku';
+
+  @override
+  String get sudokuSubtitle => '1 free hint · 3 lives · watch an ad for more';
+
+  @override
+  String get sudokuHintFree => 'Free hint';
+
+  @override
+  String get sudokuHintAd => 'Hint · watch ad';
+
+  @override
+  String get sudokuNewGame => 'New game';
+
+  @override
+  String get sudokuEasy => 'Easy';
+
+  @override
+  String get sudokuMedium => 'Medium';
+
+  @override
+  String get sudokuHard => 'Hard';
+
+  @override
+  String get sudokuExtraHard => 'Extra hard';
+
+  @override
+  String get sudokuExpert => 'Expert';
+
+  @override
+  String get sudokuExtreme => 'Extreme';
+
+  @override
+  String get walletTitle => 'coins';
+
+  @override
+  String get dailyCheckin => 'Daily check-in';
+
+  @override
+  String claimCoins(int n) {
+    return 'Claim +$n coins';
+  }
+
+  @override
+  String claimDouble(int n) {
+    return 'Claim ×2 (+$n) · watch ad';
+  }
+
+  @override
+  String get claimedToday => 'Claimed · come back tomorrow';
+
+  @override
+  String get moreCoins => 'Earn more coins';
+
+  @override
+  String watchForCoins(int n) {
+    return 'Watch ad · +$n coins';
+  }
+
+  @override
+  String adsLeftToday(int n) {
+    return '$n left today';
+  }
+
+  @override
+  String get coinsEarnHint =>
+      'Earn coins from daily check-in, solving Sudoku and optional ads. Spend them to unlock extras without an ad.';
+
+  @override
+  String coinsEarned(int n) {
+    return '+$n coins';
+  }
+
+  @override
+  String get unlockChooseTitle => 'Unlock this';
+
+  @override
+  String unlockChooseBody(int n) {
+    return 'Watch a short ad or spend coins (you have $n).';
+  }
+
+  @override
+  String unlockNotEnoughCoins(int cost, int balance) {
+    return 'Watch a short ad, or earn coins: you need $cost, you have $balance.';
+  }
+
+  @override
+  String spendCoins(int n) {
+    return '$n coins';
+  }
+
+  @override
+  String get watchAd => 'Watch ad';
+
+  @override
+  String get sudokuDaily => 'Daily';
+
+  @override
+  String get sudokuDailyDone => 'Daily done';
+
+  @override
+  String sudokuStreak(int n) {
+    return 'Streak: $n';
+  }
+
+  @override
+  String sudokuStash(int h, int l) {
+    return 'Saved: $h hints, $l lives';
+  }
+
+  @override
+  String get sudokuBonus => 'Bonus · watch ad';
+
+  @override
+  String sudokuDailySolvedBody(int n) {
+    return 'Daily challenge complete! Streak: $n. Watch an ad to save 2 hints and 1 life for later.';
+  }
+
+  @override
+  String sudokuHintSaved(int n) {
+    return 'Use saved hint ($n)';
+  }
+
+  @override
+  String get sponsorPresented => 'Presented by';
+
+  @override
+  String get themeColors => 'App colours';
+
+  @override
+  String get themeColorsBody =>
+      'Pick any two colours for the header gradient, preview them free, then watch a short ad to apply. Each colour change needs an ad.';
+
+  @override
+  String get themeColorsUnlock => 'Watch ad to apply colours';
+
+  @override
+  String get themeColorFirst => 'Colour 1 (dark end)';
+
+  @override
+  String get themeColorSecond => 'Colour 2 (bright end)';
+
+  @override
+  String get themePresets => 'Presets';
+
+  @override
+  String get themeApply => 'Apply';
+
+  @override
+  String get themeReset => 'Reset to green';
+
+  @override
+  String get sudokuGameOverTitle => 'Out of lives';
+
+  @override
+  String get sudokuGameOverBody =>
+      'Watch a short ad to get an extra life and keep playing, or start a new game.';
+
+  @override
+  String get sudokuExtraLife => 'Extra life · watch ad';
+
+  @override
+  String get sudokuSolvedTitle => 'Solved!';
+
+  @override
+  String get sudokuSolvedBody => 'Great job! You solved the puzzle.';
+
+  @override
+  String get sudokuErase => 'Erase';
+
+  @override
+  String get sudokuLives => 'Lives';
+
+  @override
+  String get sudokuPickCell => 'Tap a cell first';
 }

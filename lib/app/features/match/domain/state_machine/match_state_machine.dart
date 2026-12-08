@@ -2,6 +2,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../entities/ball_event.dart';
 import '../entities/ball_outcome.dart';
 import '../entities/match_entity.dart';
+import '../entities/match_format.dart';
 import '../entities/match_status.dart';
 
 /// Result of applying one ball: new match state and the event to persist.
@@ -20,6 +21,130 @@ class ApplyBallResult {
 ///   - Game ends only when a team reaches [AppConstants.pointsToWin] points (no innings limit)
 ///   - Status alternates innings1 ↔ innings2 each half so routing stays correct
 ApplyBallResult applyBall(MatchEntity current, BallOutcome outcome) {
+  final core = current.format == MatchFormat.murai
+      ? _applyMuraiBall(current, outcome)
+      : _applyPattamBall(current, outcome);
+
+  // Per-player tallies, credited to the striker of the team that was batting.
+  final e = core.event;
+  final key = '${current.battingTeamId}:${e.strikerPlayerIndex}';
+  Map<String, int> bump(Map<String, int> m, bool when) =>
+      when ? {...m, key: (m[key] ?? 0) + 1} : m;
+  return ApplyBallResult(
+    match: core.match.copyWith(
+      playerBalls: bump(current.playerBalls, true),
+      playerPoints: bump(current.playerPoints, e.teamPointAwarded),
+      playerOuts: bump(current.playerOuts, e.out),
+    ),
+    event: e,
+  );
+}
+
+/// Murai format: each team bats [MatchEntity.muraiCount] innings (one Murai =
+/// one innings, ended when all 7 players are out). There is no points target;
+/// after the last innings the team with more total points wins and a level
+/// score is a draw (`isTie`). Scores carry across innings.
+ApplyBallResult _applyMuraiBall(MatchEntity current, BallOutcome outcome) {
+  final isNotDefended = outcome.type == BallOutcomeType.notDefended;
+  final battingId = current.battingTeamId!;
+  final defendingId = current.defendingTeamId!;
+  final strikerIdx = current.currentStrikerIndex;
+  var outsCount = current.outsCount;
+  var teamAScore = current.teamAScore;
+  var teamBScore = current.teamBScore;
+  final consecutive =
+      Map<int, int>.from(current.consecutiveNotDefendedByPlayerIndex);
+  final totalConsecutive =
+      Map<int, int>.from(current.totalConsecutiveByPlayerIndex);
+  var nextStrikerIdx = strikerIdx;
+  var pointAwarded = false;
+  var out = false;
+
+  if (isNotDefended) {
+    consecutive[strikerIdx] = (consecutive[strikerIdx] ?? 0) + 1;
+    totalConsecutive[strikerIdx] = (totalConsecutive[strikerIdx] ?? 0) + 1;
+    if (consecutive[strikerIdx]! >= AppConstants.consecutiveForPoint) {
+      pointAwarded = true;
+      consecutive[strikerIdx] = 0;
+      if (battingId == 'teamA') {
+        teamAScore += 1;
+      } else {
+        teamBScore += 1;
+      }
+    }
+  } else {
+    consecutive[strikerIdx] = 0;
+    out = true;
+    outsCount += 1;
+    nextStrikerIdx = strikerIdx + 1;
+  }
+
+  final event = BallEvent(
+    strikerPlayerIndex: strikerIdx,
+    outcomeNotDefended: isNotDefended,
+    teamPointAwarded: pointAwarded,
+    out: out,
+    timestamp: DateTime.now(),
+    innings: current.innings,
+  );
+
+  final inningsOver = out && outsCount >= AppConstants.playersPerTeam;
+  if (!inningsOver) {
+    return ApplyBallResult(
+      match: current.copyWith(
+        teamAScore: teamAScore,
+        teamBScore: teamBScore,
+        currentStrikerIndex: nextStrikerIdx,
+        outsCount: outsCount,
+        consecutiveNotDefendedByPlayerIndex: consecutive,
+        totalConsecutiveByPlayerIndex: totalConsecutive,
+      ),
+      event: event,
+    );
+  }
+
+  // Final innings of the final Murai → decide the match.
+  if (current.innings >= current.totalMuraiInnings) {
+    final draw = teamAScore == teamBScore;
+    return ApplyBallResult(
+      match: current.copyWith(
+        status: const MatchStatus(MatchStatusEnum.completed),
+        teamAScore: teamAScore,
+        teamBScore: teamBScore,
+        currentStrikerIndex: nextStrikerIdx,
+        outsCount: outsCount,
+        consecutiveNotDefendedByPlayerIndex: consecutive,
+        totalConsecutiveByPlayerIndex: totalConsecutive,
+        winnerTeamId: draw ? null : (teamAScore > teamBScore ? 'teamA' : 'teamB'),
+        isTie: draw,
+      ),
+      event: event,
+    );
+  }
+
+  // Next Murai: teams swap, counters reset, scores carry forward.
+  final nextInnings = current.innings + 1;
+  return ApplyBallResult(
+    match: current.copyWith(
+      status: nextInnings.isOdd
+          ? const MatchStatus(MatchStatusEnum.innings1)
+          : const MatchStatus(MatchStatusEnum.innings2),
+      innings: nextInnings,
+      battingTeamId: defendingId,
+      defendingTeamId: battingId,
+      teamAScore: teamAScore,
+      teamBScore: teamBScore,
+      currentStrikerIndex: 0,
+      outsCount: 0,
+      consecutiveNotDefendedByPlayerIndex: {},
+      defendedCountByPlayerIndex: {},
+      totalConsecutiveByPlayerIndex: {},
+    ),
+    event: event,
+  );
+}
+
+ApplyBallResult _applyPattamBall(MatchEntity current, BallOutcome outcome) {
   final isNotDefended = outcome.type == BallOutcomeType.notDefended;
   final battingId = current.battingTeamId!;
   final defendingId = current.defendingTeamId!;

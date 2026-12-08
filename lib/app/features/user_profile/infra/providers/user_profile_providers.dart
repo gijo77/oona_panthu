@@ -82,18 +82,40 @@ class LeaderboardEntry {
     required this.uid,
     required this.matchesPlayed,
     required this.wins,
+    this.points = 0,
+    this.balls = 0,
+    this.outs = 0,
   });
   final String playerName;
   final String uid;
   final int matchesPlayed;
   final int wins;
+
+  /// Team points the player's own streaks earned (Performance ranking).
+  final int points;
+  final int balls;
+  final int outs;
   double get winRate => matchesPlayed == 0 ? 0 : wins / matchesPlayed * 100;
 }
 
+enum LeaderPeriod { allTime, thisMonth, thisWeek }
+
+final leaderboardPeriodProvider =
+    StateProvider<LeaderPeriod>((ref) => LeaderPeriod.allTime);
+
 final leaderboardProvider =
     FutureProvider.autoDispose<List<LeaderboardEntry>>((ref) async {
-  final matches =
+  final period = ref.watch(leaderboardPeriodProvider);
+  var matches =
       await ref.read(matchRepositoryProvider).getCompletedMatches(limit: 200);
+  if (period != LeaderPeriod.allTime) {
+    final cutoff = DateTime.now().subtract(
+      Duration(days: period == LeaderPeriod.thisWeek ? 7 : 30),
+    );
+    matches = matches
+        .where((m) => m.createdAt != null && m.createdAt!.isAfter(cutoff))
+        .toList();
+  }
 
   // Accumulate per-uid stats
   final Map<String, LeaderboardEntry> stats = {};
@@ -102,25 +124,21 @@ final leaderboardProvider =
     void processTeam(Team team, bool isTeamA) {
       final myTeamId = isTeamA ? 'teamA' : 'teamB';
       final won = m.winnerTeamId == myTeamId;
-      for (final player in team.players) {
+      for (var i = 0; i < team.players.length; i++) {
+        final player = team.players[i];
         final uid = player.id;
         if (uid == null || uid.isEmpty) continue;
+        final statKey = '$myTeamId:$i';
         final existing = stats[uid];
-        if (existing == null) {
-          stats[uid] = LeaderboardEntry(
-            playerName: player.name,
-            uid: uid,
-            matchesPlayed: 1,
-            wins: won ? 1 : 0,
-          );
-        } else {
-          stats[uid] = LeaderboardEntry(
-            playerName: existing.playerName,
-            uid: uid,
-            matchesPlayed: existing.matchesPlayed + 1,
-            wins: existing.wins + (won ? 1 : 0),
-          );
-        }
+        stats[uid] = LeaderboardEntry(
+          playerName: existing?.playerName ?? player.name,
+          uid: uid,
+          matchesPlayed: (existing?.matchesPlayed ?? 0) + 1,
+          wins: (existing?.wins ?? 0) + (won ? 1 : 0),
+          points: (existing?.points ?? 0) + (m.playerPoints[statKey] ?? 0),
+          balls: (existing?.balls ?? 0) + (m.playerBalls[statKey] ?? 0),
+          outs: (existing?.outs ?? 0) + (m.playerOuts[statKey] ?? 0),
+        );
       }
     }
     processTeam(m.teamA, true);

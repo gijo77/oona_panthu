@@ -39,10 +39,8 @@ class _PressScaleState extends State<PressScale>
       onPointerCancel: (_) => _ctrl.reverse(),
       child: AnimatedBuilder(
         animation: _ctrl,
-        builder: (context, child) => Transform.scale(
-          scale: 1.0 - (_ctrl.value * 0.04),
-          child: child,
-        ),
+        builder: (context, child) =>
+            Transform.scale(scale: 1.0 - (_ctrl.value * 0.04), child: child),
         child: widget.child,
       ),
     );

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../infra/providers/team_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
 
 class TeamH2HPage extends ConsumerWidget {
   const TeamH2HPage({
@@ -22,14 +23,13 @@ class TeamH2HPage extends ConsumerWidget {
     final h2hAsync = ref.watch(teamH2HProvider(params));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F7F0),
+      backgroundColor: AppTheme.bgLight,
       body: SafeArea(
         child: Column(
           children: [
             // ── Header ─────────────────────────────────────────────
-            Container(
-              decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            BroadcastHeader(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 46),
               child: Column(
                 children: [
                   Row(
@@ -114,7 +114,7 @@ class TeamH2HPage extends ConsumerWidget {
             Expanded(
               child: h2hAsync.when(
                 loading: () =>
-                    const Center(child: CircularProgressIndicator(color: AppTheme.primary)),
+                    Center(child: CircularProgressIndicator(color: AppTheme.primary)),
                 error: (e, _) => Center(child: Text('Error: $e')),
                 data: (stats) {
                   if (stats.matchesPlayed == 0) {
@@ -122,13 +122,13 @@ class TeamH2HPage extends ConsumerWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.sports_cricket_rounded,
-                              size: 56, color: Color(0xFFB0BDB0)),
+                          Icon(Icons.sports_cricket_rounded,
+                              size: 56, color: AppTheme.faint),
                           const SizedBox(height: 12),
                           Text(
                             l.noH2HData,
-                            style: const TextStyle(
-                                color: Color(0xFF9EAD9E), fontSize: 15),
+                            style: TextStyle(
+                                color: AppTheme.muted, fontSize: 15),
                           ),
                         ],
                       ),
@@ -141,7 +141,7 @@ class TeamH2HPage extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppTheme.surface,
                           borderRadius: BorderRadius.circular(18),
                           boxShadow: [
                             BoxShadow(
@@ -155,9 +155,9 @@ class TeamH2HPage extends ConsumerWidget {
                           children: [
                             Text(
                               '${stats.matchesPlayed} matches played',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF9EAD9E),
+                                color: AppTheme.muted,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -169,7 +169,7 @@ class TeamH2HPage extends ConsumerWidget {
                                     children: [
                                       Text(
                                         '${stats.aWins}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 40,
                                           fontWeight: FontWeight.w900,
                                           color: AppTheme.primary,
@@ -177,9 +177,9 @@ class TeamH2HPage extends ConsumerWidget {
                                       ),
                                       Text(
                                         teamAName,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
-                                          color: Color(0xFF6B7B6B),
+                                          color: AppTheme.muted,
                                           fontWeight: FontWeight.w600,
                                         ),
                                         textAlign: TextAlign.center,
@@ -190,17 +190,17 @@ class TeamH2HPage extends ConsumerWidget {
                                 ),
                                 Column(
                                   children: [
-                                    const Text('Wins',
+                                    Text('Wins',
                                         style: TextStyle(
                                           fontSize: 11,
-                                          color: Color(0xFF9EAD9E),
+                                          color: AppTheme.muted,
                                           fontWeight: FontWeight.w600,
                                         )),
                                     const SizedBox(height: 4),
                                     Container(
                                       height: 2,
                                       width: 40,
-                                      color: const Color(0xFFEEF3EE),
+                                      color: AppTheme.fill,
                                     ),
                                   ],
                                 ),
@@ -217,9 +217,9 @@ class TeamH2HPage extends ConsumerWidget {
                                       ),
                                       Text(
                                         teamBName,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
-                                          color: Color(0xFF6B7B6B),
+                                          color: AppTheme.muted,
                                           fontWeight: FontWeight.w600,
                                         ),
                                         textAlign: TextAlign.center,
@@ -259,7 +259,7 @@ class TeamH2HPage extends ConsumerWidget {
                               children: [
                                 Text(
                                   'Avg: ${stats.avgScoreA.toStringAsFixed(1)}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     color: AppTheme.primary,
                                     fontWeight: FontWeight.w600,
@@ -285,18 +285,18 @@ class TeamH2HPage extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppTheme.surface,
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'LAST 5 RESULTS',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF9EAD9E),
+                                  color: AppTheme.muted,
                                   letterSpacing: 0.5,
                                 ),
                               ),

@@ -13,6 +13,8 @@ import '../../domain/entities/match_entity.dart';
 import '../../domain/entities/match_status.dart';
 import '../../infra/providers/match_providers.dart';
 import 'live_scoring_notifier.dart';
+import '../../../../core/widgets/broadcast_header.dart';
+import '../../domain/entities/match_format.dart';
 
 class LiveScoringPage extends ConsumerWidget {
   const LiveScoringPage({super.key, required this.matchId});
@@ -249,38 +251,38 @@ class _TossPendingCard extends StatelessWidget {
       margin: const EdgeInsets.only(top: 32),
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFDDE8DD)),
+        border: Border.all(color: AppTheme.surfaceAlt),
       ),
       child: Column(
         children: [
           Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Color(0xFFF0F7F0),
+              color: AppTheme.bgLight,
             ),
-            child: const Icon(Icons.casino_rounded,
+            child: Icon(Icons.casino_rounded,
                 color: AppTheme.primary, size: 32),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Toss not done yet',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF1A2E1A),
+              color: AppTheme.ink,
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Complete the toss to choose who shoots first and start scoring.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
-              color: Color(0xFF6B7B6B),
+              color: AppTheme.muted,
               height: 1.4,
             ),
           ),
@@ -330,7 +332,7 @@ class _LiveScoringLoadingSkeleton extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppTheme.surface,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(
@@ -384,7 +386,7 @@ class _LiveScoringLoadingSkeleton extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppTheme.surface,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -402,7 +404,7 @@ class _LiveScoringLoadingSkeleton extends StatelessWidget {
           ),
           // Button bar placeholder
           Container(
-            color: Colors.white,
+            color: AppTheme.surface,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
             child: Row(
               children: [
@@ -463,10 +465,10 @@ class _ScoreboardHeader extends StatelessWidget {
         if (val == 'share') _shareLiveLink(context);
       },
       itemBuilder: (_) => [
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'share',
           child: Row(children: [
-            Icon(Icons.public_rounded, size: 18, color: Color(0xFF2D3D2D)),
+            Icon(Icons.public_rounded, size: 18, color: AppTheme.ink),
             SizedBox(width: 8),
             Text('Share live link'),
           ]),
@@ -475,7 +477,7 @@ class _ScoreboardHeader extends StatelessWidget {
           PopupMenuItem(
             value: 'pause',
             child: Row(children: [
-              const Icon(Icons.pause_rounded, size: 18, color: Color(0xFF2D3D2D)),
+              Icon(Icons.pause_rounded, size: 18, color: AppTheme.ink),
               const SizedBox(width: 8),
               Text(l.pauseMatch),
             ]),
@@ -484,7 +486,7 @@ class _ScoreboardHeader extends StatelessWidget {
           PopupMenuItem(
             value: 'resume',
             child: Row(children: [
-              const Icon(Icons.play_arrow_rounded, size: 18, color: Color(0xFF2D3D2D)),
+              Icon(Icons.play_arrow_rounded, size: 18, color: AppTheme.ink),
               const SizedBox(width: 8),
               Text(l.resumeMatch),
             ]),
@@ -495,9 +497,8 @@ class _ScoreboardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+    return BroadcastHeader(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
       child: Column(
         children: [
           // Top row: title + view button + pause menu
@@ -559,7 +560,9 @@ class _ScoreboardHeader extends StatelessWidget {
                           fontSize: 32,
                           fontWeight: FontWeight.w300)),
                   Text(
-                    AppLocalizations.of(context)!.innings(match.innings),
+                    match.format == MatchFormat.murai
+                        ? 'Murai ${(match.innings + 1) ~/ 2}/${match.muraiCount ?? 5}'
+                        : AppLocalizations.of(context)!.innings(match.innings),
                     style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 11),
@@ -637,12 +640,12 @@ class _ScoreBlock extends StatelessWidget {
           child: Text(
             '$score',
             key: ValueKey(score),
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: isBatting ? 1 : 0.65),
-              fontSize: 44,
-              fontWeight: FontWeight.w900,
-              height: 1,
-            ),
+            style: AppTheme.display(
+              size: 64,
+              color: isBatting
+                  ? AppTheme.lime
+                  : Colors.white.withValues(alpha: 0.75),
+            ).copyWith(height: 1),
           ),
         ),
         Text(
@@ -747,7 +750,7 @@ class _StrikerCardState extends State<_StrikerCard>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
             color: AppTheme.primary.withValues(alpha: 0.3), width: 1.5),
@@ -768,10 +771,10 @@ class _StrikerCardState extends State<_StrikerCard>
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0F7F0),
+                  color: AppTheme.bgLight,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.person_rounded,
+                child: Icon(Icons.person_rounded,
                     color: AppTheme.primary, size: 22),
               ),
               const SizedBox(width: 12),
@@ -784,10 +787,10 @@ class _StrikerCardState extends State<_StrikerCard>
                         Expanded(
                           child: Text(
                             player.name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF1A2E1A),
+                              color: AppTheme.ink,
                             ),
                           ),
                         ),
@@ -797,7 +800,7 @@ class _StrikerCardState extends State<_StrikerCard>
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFF8E1),
+                              color: AppTheme.goldTint,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                   color: const Color(0xFFF59E0B)
@@ -818,8 +821,8 @@ class _StrikerCardState extends State<_StrikerCard>
                     const SizedBox(height: 2),
                     Text(
                       '${widget.battingTeamName} · Now Shooting',
-                      style: const TextStyle(
-                          fontSize: 12, color: Color(0xFF6B7B6B)),
+                      style: TextStyle(
+                          fontSize: 12, color: AppTheme.muted),
                     ),
                   ],
                 ),
@@ -851,7 +854,7 @@ class _StrikerCardState extends State<_StrikerCard>
                 AppLocalizations.of(context)!.pointProgress,
                 style: TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF9EAD9E),
+                    color: AppTheme.muted,
                     fontWeight: FontWeight.w600),
               ),
               const SizedBox(width: 10),
@@ -874,7 +877,7 @@ class _StrikerCardState extends State<_StrikerCard>
                           shape: BoxShape.circle,
                           color: i < streak
                               ? AppTheme.primary
-                              : const Color(0xFFDDE8DD),
+                              : AppTheme.surfaceAlt,
                           boxShadow: i < streak
                               ? [
                                   BoxShadow(
@@ -900,8 +903,8 @@ class _StrikerCardState extends State<_StrikerCard>
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: streak > 0
-                  ? const Color(0xFFF0F7F0)
-                  : const Color(0xFFF5F7F5),
+                  ? AppTheme.bgLight
+                  : AppTheme.fill,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
@@ -909,7 +912,7 @@ class _StrikerCardState extends State<_StrikerCard>
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: streak > 0 ? AppTheme.primaryMid : const Color(0xFF9EAD9E),
+                color: streak > 0 ? AppTheme.primaryMid : AppTheme.muted,
               ),
             ),
           ),
@@ -943,17 +946,17 @@ class _PlayerRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: isOut
-            ? const Color(0xFFFFF3F3)
+            ? AppTheme.dangerTint
             : isStriker
-                ? const Color(0xFFF0F7F0)
-                : Colors.white,
+                ? AppTheme.bgLight
+                : AppTheme.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isOut
-              ? const Color(0xFFEF5350).withValues(alpha: 0.3)
+              ? AppTheme.live.withValues(alpha: 0.3)
               : isStriker
                   ? AppTheme.primary.withValues(alpha: 0.3)
-                  : const Color(0xFFEEF3EE),
+                  : AppTheme.fill,
         ),
       ),
       child: Row(
@@ -965,10 +968,10 @@ class _PlayerRow extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: isOut
-                  ? const Color(0xFFEF5350).withValues(alpha: 0.1)
+                  ? AppTheme.live.withValues(alpha: 0.1)
                   : isStriker
                       ? AppTheme.primary
-                      : const Color(0xFFEEF3EE),
+                      : AppTheme.fill,
             ),
             child: Center(
               child: Text(
@@ -976,7 +979,7 @@ class _PlayerRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: isStriker ? Colors.white : const Color(0xFF6B7B6B),
+                  color: isStriker ? Colors.white : AppTheme.muted,
                 ),
               ),
             ),
@@ -991,8 +994,8 @@ class _PlayerRow extends StatelessWidget {
                 fontSize: 14,
                 fontWeight: isStriker ? FontWeight.w700 : FontWeight.w500,
                 color: isOut
-                    ? const Color(0xFF9E9E9E)
-                    : const Color(0xFF1A2E1A),
+                    ? AppTheme.muted
+                    : AppTheme.ink,
                 decoration:
                     isOut ? TextDecoration.lineThrough : null,
               ),
@@ -1001,7 +1004,7 @@ class _PlayerRow extends StatelessWidget {
 
           // Status indicators
           if (isOut)
-            _Badge(label: 'OUT', color: const Color(0xFFEF5350))
+            _Badge(label: 'OUT', color: AppTheme.live)
           else if (totalConsecutive > 0)
             _Badge(
               label: '🔥 $totalConsecutive',
@@ -1044,10 +1047,10 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
-        color: Color(0xFF6B7B6B),
+        color: AppTheme.muted,
         letterSpacing: 0.3,
       ),
     );
@@ -1070,17 +1073,17 @@ class _ScoringButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     return Container(
-      color: Colors.white,
+      color: AppTheme.surface,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             l.recordThisBall,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF9EAD9E),
+              color: AppTheme.muted,
             ),
           ),
           const SizedBox(height: 8),
@@ -1091,7 +1094,7 @@ class _ScoringButtons extends StatelessWidget {
                   label: l.notDefended,
                   sublabel: l.ballGotThrough,
                   icon: Icons.check_circle_outline_rounded,
-                  color: AppTheme.primary,
+                  color: AppTheme.lime,
                   loading: notifier.isLoading,
                   onTap: () {
                     HapticFeedback.lightImpact();
@@ -1106,7 +1109,7 @@ class _ScoringButtons extends StatelessWidget {
                   label: l.defended,
                   sublabel: l.ballWasBlocked,
                   icon: Icons.shield_outlined,
-                  color: const Color(0xFFEF5350),
+                  color: AppTheme.live,
                   loading: notifier.isLoading,
                   onTap: () {
                     HapticFeedback.mediumImpact();
@@ -1190,10 +1193,10 @@ class _UndoButtonState extends State<_UndoButton>
           child: Container(
             height: 44,
             decoration: BoxDecoration(
-              color: const Color(0xFFF5F5F5),
+              color: AppTheme.fill,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: const Color(0xFFE0E0E0),
+                color: AppTheme.fill,
               ),
             ),
             child: Row(
@@ -1216,9 +1219,9 @@ class _UndoButtonState extends State<_UndoButton>
                 const SizedBox(width: 4),
                 Text(
                   '· ${l.undoLastBallSublabel}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF9E9E9E),
+                    color: AppTheme.muted,
                   ),
                 ),
               ],
@@ -1272,6 +1275,9 @@ class _BigButtonState extends State<_BigButton>
   @override
   Widget build(BuildContext context) {
     final loading = widget.loading;
+    // Lime buttons take dark ink text; the red "defended" button stays white.
+    final fg =
+        widget.color == AppTheme.lime ? AppTheme.onLime : Colors.white;
     return GestureDetector(
       onTap: loading ? null : widget.onTap,
       onTapDown: loading ? null : (_) => _pressCtrl.forward(),
@@ -1285,7 +1291,7 @@ class _BigButtonState extends State<_BigButton>
         ),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 300),
-          height: 80,
+          height: 92,
           decoration: BoxDecoration(
             color: loading
                 ? widget.color.withValues(alpha: 0.75)
@@ -1314,9 +1320,13 @@ class _BigButtonState extends State<_BigButton>
                       child: FadeTransition(opacity: anim, child: child),
                     ),
                     child: loading
-                        ? const _LoadingDots(key: ValueKey('loading'))
+                        ? _LoadingDots(
+                            key: const ValueKey('loading'),
+                            color: fg,
+                          )
                         : _ButtonContent(
                             key: const ValueKey('content'),
+                            foreground: fg,
                             icon: widget.icon,
                             label: widget.label,
                             sublabel: widget.sublabel,
@@ -1350,32 +1360,30 @@ class _ButtonContent extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.sublabel,
+    this.foreground = Colors.white,
   });
   final IconData icon;
   final String label;
   final String sublabel;
+  final Color foreground;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon, color: Colors.white, size: 24),
+        Icon(icon, color: foreground, size: 28),
         const SizedBox(height: 4),
         Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.5,
-          ),
+          label.toUpperCase(),
+          style: AppTheme.display(size: 22, color: foreground),
         ),
         Text(
           sublabel,
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.75),
-            fontSize: 10,
+            color: foreground.withValues(alpha: 0.8),
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -1385,7 +1393,8 @@ class _ButtonContent extends StatelessWidget {
 
 /// Three dots that scale up one by one — clean modern loading indicator.
 class _LoadingDots extends StatefulWidget {
-  const _LoadingDots({super.key});
+  const _LoadingDots({super.key, this.color = Colors.white});
+  final Color color;
 
   @override
   State<_LoadingDots> createState() => _LoadingDotsState();
@@ -1428,7 +1437,7 @@ class _LoadingDotsState extends State<_LoadingDots>
                   width: 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.4 + 0.6 * scale - 0.6),
+                    color: widget.color.withValues(alpha: 0.4 + 0.6 * scale - 0.6),
                     shape: BoxShape.circle,
                   ),
                 ),

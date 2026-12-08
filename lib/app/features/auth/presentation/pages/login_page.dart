@@ -3,11 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/result/result.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/press_scale.dart';
 import '../../domain/entities/auth_user.dart';
 import '../../infra/providers/auth_providers.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../../core/widgets/broadcast_header.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -73,11 +74,8 @@ class _LoginPageState extends ConsumerState<LoginPage>
             child: Column(
               children: [
                 // ── Gradient header ──────────────────────────────────
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(24, 48, 24, 40),
-                  decoration:
-                      const BoxDecoration(gradient: AppTheme.headerGradient),
+                BroadcastHeader(
+                  padding: const EdgeInsets.fromLTRB(24, 48, 24, 62),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -206,8 +204,8 @@ class _LoginPageState extends ConsumerState<LoginPage>
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text('${l.dontHaveAccount}  ',
-                                style: const TextStyle(
-                                    color: Color(0xFF6B7B6B), fontSize: 14)),
+                                style: TextStyle(
+                                    color: AppTheme.muted, fontSize: 14)),
                             GestureDetector(
                               onTap: () => context.go('/register'),
                               child: Text(

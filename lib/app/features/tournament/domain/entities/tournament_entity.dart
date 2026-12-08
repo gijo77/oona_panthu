@@ -1,6 +1,13 @@
 import 'package:equatable/equatable.dart';
 
-enum TournamentFormat { knockout, roundRobin, bracket }
+import '../../../match/domain/entities/match_format.dart';
+
+/// * [knockout] — single elimination.
+/// * [roundRobin] — "League": every pair plays once, ranked by points.
+/// * [leagueKnockout] — a round-robin league, then the top teams play
+///   semi-finals and a final.
+/// * [bracket] — organiser-seeded knockout schedule.
+enum TournamentFormat { knockout, roundRobin, bracket, leagueKnockout }
 
 enum TournamentStatus { open, active, completed }
 
@@ -20,6 +27,17 @@ class TournamentEntity extends Equatable {
     this.finalRanking,
     this.startDate,
     this.createdAt,
+    this.endDate,
+    this.bannerUrl,
+    this.logoUrl,
+    this.groundName,
+    this.location,
+    this.coordinatorName,
+    this.coordinatorPhone,
+    this.ballType,
+    this.matchFormat = MatchFormat.pattam,
+    this.muraiCount,
+    this.awards = const {},
   });
 
   final String id;
@@ -61,6 +79,28 @@ class TournamentEntity extends Equatable {
 
   final DateTime? startDate;
   final DateTime? createdAt;
+  final DateTime? endDate;
+
+  /// Firebase Storage download URLs. Null when no image was uploaded.
+  final String? bannerUrl;
+  final String? logoUrl;
+
+  final String? groundName;
+  final String? location;
+  final String? coordinatorName;
+  final String? coordinatorPhone;
+
+  /// Default ball and match format for matches created from this tournament.
+  final BallType? ballType;
+  final MatchFormat matchFormat;
+  final int? muraiCount;
+
+  /// Organiser-picked player awards, keyed by [kAwardKeys] (value = player
+  /// name). Champion / runner-up come from [finalRanking] instead.
+  final Map<String, String> awards;
+
+  /// "#TNT-2CE67E"-style short id for sharing.
+  String get shortId => '#TNT-${id.replaceAll('-', '').toUpperCase().substring(0, id.replaceAll('-', '').length < 6 ? id.replaceAll('-', '').length : 6)}';
 
   TournamentEntity copyWith({
     String? id,
@@ -77,6 +117,17 @@ class TournamentEntity extends Equatable {
     List<String>? finalRanking,
     DateTime? startDate,
     DateTime? createdAt,
+    DateTime? endDate,
+    String? bannerUrl,
+    String? logoUrl,
+    String? groundName,
+    String? location,
+    String? coordinatorName,
+    String? coordinatorPhone,
+    BallType? ballType,
+    MatchFormat? matchFormat,
+    int? muraiCount,
+    Map<String, String>? awards,
   }) {
     return TournamentEntity(
       id: id ?? this.id,
@@ -93,6 +144,17 @@ class TournamentEntity extends Equatable {
       finalRanking: finalRanking ?? this.finalRanking,
       startDate: startDate ?? this.startDate,
       createdAt: createdAt ?? this.createdAt,
+      endDate: endDate ?? this.endDate,
+      bannerUrl: bannerUrl ?? this.bannerUrl,
+      logoUrl: logoUrl ?? this.logoUrl,
+      groundName: groundName ?? this.groundName,
+      location: location ?? this.location,
+      coordinatorName: coordinatorName ?? this.coordinatorName,
+      coordinatorPhone: coordinatorPhone ?? this.coordinatorPhone,
+      ballType: ballType ?? this.ballType,
+      matchFormat: matchFormat ?? this.matchFormat,
+      muraiCount: muraiCount ?? this.muraiCount,
+      awards: awards ?? this.awards,
     );
   }
 
@@ -112,5 +174,24 @@ class TournamentEntity extends Equatable {
         finalRanking,
         startDate,
         createdAt,
+        endDate,
+        bannerUrl,
+        logoUrl,
+        groundName,
+        location,
+        coordinatorName,
+        coordinatorPhone,
+        ballType,
+        matchFormat,
+        muraiCount,
+        awards,
       ];
 }
+
+/// Player award slots an organiser can fill on the Awards tab.
+const kAwardKeys = <String, String>{
+  'playerOfTournament': 'Player of the Tournament',
+  'bestDefender': 'Best Defender',
+  'bestHandHitter': 'Best Hand Hitter',
+  'bestLegHitter': 'Best Leg Hitter',
+};

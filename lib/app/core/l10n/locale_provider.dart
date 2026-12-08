@@ -8,15 +8,16 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('Initialize via ProviderScope overrides');
 });
 
-final localeNotifierProvider =
-    StateNotifierProvider<LocaleNotifier, Locale>((ref) {
+final localeNotifierProvider = StateNotifierProvider<LocaleNotifier, Locale>((
+  ref,
+) {
   final prefs = ref.watch(sharedPreferencesProvider);
   return LocaleNotifier(prefs);
 });
 
 class LocaleNotifier extends StateNotifier<Locale> {
   LocaleNotifier(this._prefs)
-      : super(Locale(_prefs.getString(_kLocaleKey) ?? 'en'));
+    : super(Locale(_prefs.getString(_kLocaleKey) ?? 'en'));
 
   final SharedPreferences _prefs;
 

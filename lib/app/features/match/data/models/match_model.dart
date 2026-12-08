@@ -1,4 +1,5 @@
 import '../../domain/entities/match_entity.dart';
+import '../../domain/entities/match_format.dart';
 import '../../domain/entities/match_status.dart';
 import 'team_model.dart';
 
@@ -30,6 +31,14 @@ class MatchModel {
     this.cleanSweepRuleEnabled = false,
     this.sweepClinchedTeamId,
     this.isTie = false,
+    this.format = 'pattam',
+    this.muraiCount,
+    this.ballType,
+    this.scheduledAt,
+    this.cancelReason,
+    this.playerPoints = const {},
+    this.playerBalls = const {},
+    this.playerOuts = const {},
   });
   final String id;
   final String createdBy;
@@ -57,6 +66,14 @@ class MatchModel {
   final bool cleanSweepRuleEnabled;
   final String? sweepClinchedTeamId;
   final bool isTie;
+  final String format;
+  final int? muraiCount;
+  final String? ballType;
+  final DateTime? scheduledAt;
+  final String? cancelReason;
+  final Map<String, int> playerPoints;
+  final Map<String, int> playerBalls;
+  final Map<String, int> playerOuts;
 
   static MatchStatusEnum _statusFromString(String s) {
     switch (s) {
@@ -72,6 +89,8 @@ class MatchModel {
         return MatchStatusEnum.completed;
       case 'paused':
         return MatchStatusEnum.paused;
+      case 'cancelled':
+        return MatchStatusEnum.cancelled;
       default:
         return MatchStatusEnum.created;
     }
@@ -91,8 +110,15 @@ class MatchModel {
         return 'completed';
       case MatchStatusEnum.paused:
         return 'paused';
+      case MatchStatusEnum.cancelled:
+        return 'cancelled';
     }
   }
+
+  static Map<String, int> _intMap(Object? raw) => {
+        for (final e in (raw as Map<String, dynamic>? ?? const {}).entries)
+          e.key: (e.value as num).toInt(),
+      };
 
   factory MatchModel.fromJson(Map<String, dynamic> json) {
     final con = json['consecutiveNotDefendedByPlayerIndex'] as Map<String, dynamic>? ?? {};
@@ -126,6 +152,16 @@ class MatchModel {
       cleanSweepRuleEnabled: json['cleanSweepRuleEnabled'] as bool? ?? false,
       sweepClinchedTeamId: json['sweepClinchedTeamId'] as String?,
       isTie: json['isTie'] as bool? ?? false,
+      format: (json['format'] as String?) ?? 'pattam',
+      muraiCount: (json['muraiCount'] as num?)?.toInt(),
+      ballType: json['ballType'] as String?,
+      scheduledAt: json['scheduledAt'] != null
+          ? DateTime.tryParse(json['scheduledAt'] as String)
+          : null,
+      cancelReason: json['cancelReason'] as String?,
+      playerPoints: _intMap(json['playerPoints']),
+      playerBalls: _intMap(json['playerBalls']),
+      playerOuts: _intMap(json['playerOuts']),
     );
   }
 
@@ -158,6 +194,14 @@ class MatchModel {
       if (sweepClinchedTeamId != null)
         'sweepClinchedTeamId': sweepClinchedTeamId,
       if (isTie) 'isTie': isTie,
+      if (format != 'pattam') 'format': format,
+      if (muraiCount != null) 'muraiCount': muraiCount,
+      if (ballType != null) 'ballType': ballType,
+      if (scheduledAt != null) 'scheduledAt': scheduledAt!.toIso8601String(),
+      if (cancelReason != null) 'cancelReason': cancelReason,
+      if (playerPoints.isNotEmpty) 'playerPoints': playerPoints,
+      if (playerBalls.isNotEmpty) 'playerBalls': playerBalls,
+      if (playerOuts.isNotEmpty) 'playerOuts': playerOuts,
     };
   }
 
@@ -192,6 +236,14 @@ class MatchModel {
       cleanSweepRuleEnabled: cleanSweepRuleEnabled,
       sweepClinchedTeamId: sweepClinchedTeamId,
       isTie: isTie,
+      format: MatchFormat.fromString(format),
+      muraiCount: muraiCount,
+      ballType: BallType.fromString(ballType),
+      scheduledAt: scheduledAt,
+      cancelReason: cancelReason,
+      playerPoints: playerPoints,
+      playerBalls: playerBalls,
+      playerOuts: playerOuts,
     );
   }
 
@@ -226,6 +278,14 @@ class MatchModel {
       cleanSweepRuleEnabled: e.cleanSweepRuleEnabled,
       sweepClinchedTeamId: e.sweepClinchedTeamId,
       isTie: e.isTie,
+      format: e.format.name,
+      muraiCount: e.muraiCount,
+      ballType: e.ballType?.name,
+      scheduledAt: e.scheduledAt,
+      cancelReason: e.cancelReason,
+      playerPoints: e.playerPoints,
+      playerBalls: e.playerBalls,
+      playerOuts: e.playerOuts,
     );
   }
 }

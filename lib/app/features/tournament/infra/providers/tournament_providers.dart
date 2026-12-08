@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../team/infra/providers/team_providers.dart';
 import '../../data/data_sources/tournament_remote_data_source_impl.dart';
+import '../../data/pattil_repository.dart';
 import '../../data/repositories/tournament_repository_impl.dart';
 import '../../domain/entities/fixture_entity.dart';
 import '../../domain/entities/tournament_entity.dart';
@@ -100,7 +101,10 @@ final standingsProvider =
     );
   }
 
-  for (final f in fixtures.where((f) => f.completed)) {
+  // Only the league stage counts: knockout fixtures (round >= 2) in a
+  // League + Knockout tournament must not feed the points table.
+  for (final f in fixtures
+      .where((f) => f.completed && f.round == 1 && !f.isThirdPlace)) {
     ensure(f.teamAName);
     ensure(f.teamBName);
     final aWon = f.winnerTeamName == f.teamAName;
@@ -135,3 +139,15 @@ final standingsProvider =
 
   return rows;
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Pattil
+// ─────────────────────────────────────────────────────────────────────────────
+
+final pattilRepositoryProvider = Provider<PattilRepository>(
+    (ref) => PattilRepository(ref.watch(_firestoreProvider)));
+
+final pattilProvider =
+    StreamProvider.autoDispose.family<List<PattilEntry>, String>(
+        (ref, tournamentId) =>
+            ref.watch(pattilRepositoryProvider).watch(tournamentId));

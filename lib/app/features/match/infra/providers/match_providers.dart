@@ -38,6 +38,15 @@ final liveMatchesProvider = StreamProvider.autoDispose<List<MatchEntity>>((ref) 
   return ref.watch(matchRepositoryProvider).watchLiveMatches();
 });
 
+final allMatchesProvider = StreamProvider.autoDispose<List<MatchEntity>>((ref) {
+  return ref.watch(matchRepositoryProvider).watchAllMatches();
+});
+
+final tournamentMatchesProvider =
+    FutureProvider.autoDispose.family<List<MatchEntity>, String>(
+        (ref, tournamentId) =>
+            ref.watch(matchRepositoryProvider).getTournamentMatches(tournamentId));
+
 final matchDetailProvider = FutureProvider.autoDispose.family<MatchEntity?, String>((ref, matchId) async {
   return ref.watch(matchRepositoryProvider).getMatch(matchId);
 });
@@ -70,7 +79,7 @@ final spectatorPresenceProvider =
   });
 });
 
-/// Streams the count of documents in the presence subcollection.
+/// Streams the number of people currently watching a match.
 final spectatorCountProvider =
     StreamProvider.autoDispose.family<int, String>((ref, matchId) {
   final firestore = FirebaseFirestore.instanceFor(
@@ -82,5 +91,13 @@ final spectatorCountProvider =
       .doc(matchId)
       .collection('presence')
       .snapshots()
-      .map((snap) => snap.docs.length);
+      .map((snap) {
+    // Presence docs are deleted on dispose, but a killed app leaves its doc
+    // behind. Ignore anything older than a few hours so counts don't inflate.
+    final cutoff = DateTime.now().subtract(const Duration(hours: 4));
+    return snap.docs.where((d) {
+      final t = DateTime.tryParse((d.data()['joinedAt'] as String?) ?? '');
+      return t == null || t.isAfter(cutoff);
+    }).length;
+  });
 });

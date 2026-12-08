@@ -1,5 +1,6 @@
 import '../entities/ball_event.dart';
 import '../entities/match_entity.dart';
+import '../entities/match_format.dart';
 import '../entities/player.dart';
 import '../entities/team.dart';
 
@@ -13,6 +14,10 @@ abstract interface class MatchRepository {
     String? tournamentId,
     String? fixtureId,
     bool cleanSweepRuleEnabled,
+    MatchFormat format,
+    int? muraiCount,
+    BallType? ballType,
+    DateTime? scheduledAt,
   });
   Future<void> setToss({
     required String matchId,
@@ -40,6 +45,15 @@ abstract interface class MatchRepository {
   Future<List<MatchEntity>> getCompletedMatches({int limit = 50});
   Future<MatchEntity?> getMatch(String matchId);
   Stream<List<MatchEntity>> watchLiveMatches();
+
+  /// Most recent matches of every status, newest first (for the Matches list).
+  Stream<List<MatchEntity>> watchAllMatches({int limit = 200});
+
+  /// Every match created from a fixture of [tournamentId].
+  Future<List<MatchEntity>> getTournamentMatches(String tournamentId);
+
+  /// Marks a not-yet-finished match as cancelled with a reason.
+  Future<void> cancelMatch(String matchId, String reason);
   Future<void> pauseMatch(String matchId);
   Future<void> resumeMatch(String matchId);
 
