@@ -400,7 +400,7 @@ class _SquadCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       color: remaining == 0
                           ? Colors.white
-                          : const Color(0xFF5A7A5A),
+                          : AppTheme.muted,
                     ),
                   ),
                 ),
@@ -454,7 +454,7 @@ class _SquadCard extends StatelessWidget {
                         border: Border.all(
                           color: isSelected
                               ? AppTheme.primary
-                              : const Color(0xFFCCDACC),
+                              : AppTheme.lineLight,
                           width: 1.5,
                         ),
                       ),
@@ -484,7 +484,7 @@ class _SquadCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                             color: isSub
                                 ? const Color(0xFFBCA060)
-                                : const Color(0xFF5A7A5A),
+                                : AppTheme.muted,
                           ),
                         ),
                       ),

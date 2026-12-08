@@ -91,12 +91,7 @@ class ShimmerBox extends StatelessWidget {
 
 /// Full-width shimmer block shorthand.
 class ShimmerLine extends StatelessWidget {
-  const ShimmerLine({
-    super.key,
-    this.width,
-    this.height = 14,
-    this.radius = 6,
-  });
+  const ShimmerLine({super.key, this.width, this.height = 14, this.radius = 6});
   final double? width;
   final double height;
   final double radius;

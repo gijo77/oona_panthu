@@ -10,6 +10,7 @@ import '../../../user_profile/domain/entities/user_profile_entity.dart';
 import '../../domain/entities/team_entity.dart';
 import '../../infra/providers/team_providers.dart';
 import '../../../../core/widgets/broadcast_header.dart';
+import '../widgets/team_short_code_field.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -68,6 +69,7 @@ class _EditTeamForm extends ConsumerStatefulWidget {
 class _EditTeamFormState extends ConsumerState<_EditTeamForm>
     with TickerProviderStateMixin {
   late final TextEditingController _teamNameCtrl;
+  late final TextEditingController _shortCodeCtrl;
   late final FocusNode _teamNameFocus;
   late final List<TextEditingController> _playerCtrls;
   late final List<String?> _playerUids;
@@ -85,6 +87,7 @@ class _EditTeamFormState extends ConsumerState<_EditTeamForm>
 
     final t = widget.team;
     _teamNameCtrl = TextEditingController(text: t.name);
+    _shortCodeCtrl = TextEditingController(text: t.shortName ?? '');
     _teamNameFocus = FocusNode();
     _captainIndex = t.captainIndex;
 
@@ -129,6 +132,7 @@ class _EditTeamFormState extends ConsumerState<_EditTeamForm>
       c.dispose();
     }
     _teamNameCtrl.dispose();
+    _shortCodeCtrl.dispose();
     _teamNameFocus.dispose();
     for (final c in _playerCtrls) {
       c.dispose();
@@ -200,6 +204,7 @@ class _EditTeamFormState extends ConsumerState<_EditTeamForm>
       name: _teamNameCtrl.text.trim(),
       players: players,
       captainIndex: _captainIndex,
+      shortName: _shortCodeCtrl.text.trim(),
     );
 
     final result =
@@ -274,7 +279,9 @@ class _EditTeamFormState extends ConsumerState<_EditTeamForm>
                       label: l.teamNameLabel,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
+                  TeamShortCodeField(controller: _shortCodeCtrl),
+                  const SizedBox(height: 8),
 
                   // Progress bar
                   _ProgressBar(filled: _filledCount, total: _kPlayersPerTeam),

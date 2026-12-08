@@ -29,39 +29,29 @@ Future<void> initAds() async {
 Future<void> _runConsentFlow() async {
   final completer = Completer<void>();
   final params = ConsentRequestParameters();
-  ConsentInformation.instance.requestConsentInfoUpdate(
-    params,
-    () async {
-      if (await ConsentInformation.instance.isConsentFormAvailable()) {
-        ConsentForm.loadConsentForm(
-          (form) async {
-            if (await ConsentInformation.instance
-                .getConsentStatus()
-                .then((s) => s == ConsentStatus.required)) {
-              final dismissed = Completer<void>();
-              form.show((_) => dismissed.complete());
-              await dismissed.future;
-            }
-            completer.complete();
-          },
-          (_) => completer.complete(),
-        );
-      } else {
+  ConsentInformation.instance.requestConsentInfoUpdate(params, () async {
+    if (await ConsentInformation.instance.isConsentFormAvailable()) {
+      ConsentForm.loadConsentForm((form) async {
+        if (await ConsentInformation.instance.getConsentStatus().then(
+          (s) => s == ConsentStatus.required,
+        )) {
+          final dismissed = Completer<void>();
+          form.show((_) => dismissed.complete());
+          await dismissed.future;
+        }
         completer.complete();
-      }
-    },
-    (_) => completer.complete(),
-  );
-  await completer.future.timeout(
-    const Duration(seconds: 10),
-    onTimeout: () {},
-  );
+      }, (_) => completer.complete());
+    } else {
+      completer.complete();
+    }
+  }, (_) => completer.complete());
+  await completer.future.timeout(const Duration(seconds: 10), onTimeout: () {});
 }
 
 final interstitialAdsProvider =
     StateNotifierProvider<InterstitialAds, InterstitialAd?>(
-  (ref) => InterstitialAds(),
-);
+      (ref) => InterstitialAds(),
+    );
 
 /// Preloads one interstitial and shows it via [maybeShow], at most once per
 /// [cooldown]. Falls back to loading the next one when nothing is ready.

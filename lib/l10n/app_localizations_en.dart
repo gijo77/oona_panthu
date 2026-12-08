@@ -673,6 +673,134 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sudokuHard => 'Hard';
 
   @override
+  String get sudokuExtraHard => 'Extra hard';
+
+  @override
+  String get sudokuExpert => 'Expert';
+
+  @override
+  String get sudokuExtreme => 'Extreme';
+
+  @override
+  String get walletTitle => 'coins';
+
+  @override
+  String get dailyCheckin => 'Daily check-in';
+
+  @override
+  String claimCoins(int n) {
+    return 'Claim +$n coins';
+  }
+
+  @override
+  String claimDouble(int n) {
+    return 'Claim ×2 (+$n) · watch ad';
+  }
+
+  @override
+  String get claimedToday => 'Claimed · come back tomorrow';
+
+  @override
+  String get moreCoins => 'Earn more coins';
+
+  @override
+  String watchForCoins(int n) {
+    return 'Watch ad · +$n coins';
+  }
+
+  @override
+  String adsLeftToday(int n) {
+    return '$n left today';
+  }
+
+  @override
+  String get coinsEarnHint =>
+      'Earn coins from daily check-in, solving Sudoku and optional ads. Spend them to unlock extras without an ad.';
+
+  @override
+  String coinsEarned(int n) {
+    return '+$n coins';
+  }
+
+  @override
+  String get unlockChooseTitle => 'Unlock this';
+
+  @override
+  String unlockChooseBody(int n) {
+    return 'Watch a short ad or spend coins (you have $n).';
+  }
+
+  @override
+  String unlockNotEnoughCoins(int cost, int balance) {
+    return 'Watch a short ad, or earn coins: you need $cost, you have $balance.';
+  }
+
+  @override
+  String spendCoins(int n) {
+    return '$n coins';
+  }
+
+  @override
+  String get watchAd => 'Watch ad';
+
+  @override
+  String get sudokuDaily => 'Daily';
+
+  @override
+  String get sudokuDailyDone => 'Daily done';
+
+  @override
+  String sudokuStreak(int n) {
+    return 'Streak: $n';
+  }
+
+  @override
+  String sudokuStash(int h, int l) {
+    return 'Saved: $h hints, $l lives';
+  }
+
+  @override
+  String get sudokuBonus => 'Bonus · watch ad';
+
+  @override
+  String sudokuDailySolvedBody(int n) {
+    return 'Daily challenge complete! Streak: $n. Watch an ad to save 2 hints and 1 life for later.';
+  }
+
+  @override
+  String sudokuHintSaved(int n) {
+    return 'Use saved hint ($n)';
+  }
+
+  @override
+  String get sponsorPresented => 'Presented by';
+
+  @override
+  String get themeColors => 'App colours';
+
+  @override
+  String get themeColorsBody =>
+      'Pick any two colours for the header gradient, preview them free, then watch a short ad to apply. Each colour change needs an ad.';
+
+  @override
+  String get themeColorsUnlock => 'Watch ad to apply colours';
+
+  @override
+  String get themeColorFirst => 'Colour 1 (dark end)';
+
+  @override
+  String get themeColorSecond => 'Colour 2 (bright end)';
+
+  @override
+  String get themePresets => 'Presets';
+
+  @override
+  String get themeApply => 'Apply';
+
+  @override
+  String get themeReset => 'Reset to green';
+
+  @override
   String get sudokuGameOverTitle => 'Out of lives';
 
   @override

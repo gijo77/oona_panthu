@@ -19,12 +19,15 @@ class OonaPanthuApp extends ConsumerWidget {
     final router = ref.watch(goRouterProvider);
     final locale = ref.watch(localeNotifierProvider);
     final dark = ref.watch(darkModeProvider);
+    final colors = ref.watch(themeColorsProvider);
     // Palette getters read this; set it before any screen builds.
     AppTheme.isDark = dark;
+    AppTheme.customStart = colors?.start;
+    AppTheme.customEnd = colors?.end;
     return KeyedSubtree(
       // Rebuild the whole tree when the mode flips so every screen re-reads
       // the palette.
-      key: ValueKey(dark),
+      key: ValueKey((dark, colors?.start, colors?.end)),
       child: _buildApp(router, locale, dark),
     );
   }

@@ -11,6 +11,7 @@ import '../../domain/entities/team_entity.dart';
 import '../../infra/providers/team_providers.dart';
 import '../widgets/player_picker_sheet.dart';
 import '../../../../core/widgets/broadcast_header.dart';
+import '../widgets/team_short_code_field.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -33,6 +34,7 @@ class CreateTeamPage extends ConsumerStatefulWidget {
 class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
     with TickerProviderStateMixin {
   final _teamNameCtrl = TextEditingController();
+  final _shortCodeCtrl = TextEditingController();
   final _teamNameFocus = FocusNode();
 
   /// Player name controllers — 9 slots (7 starters + 2 substitutes)
@@ -87,6 +89,7 @@ class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
       c.dispose();
     }
     _teamNameCtrl.dispose();
+    _shortCodeCtrl.dispose();
     _teamNameFocus.dispose();
     for (final c in _playerCtrls) {
       c.dispose();
@@ -168,6 +171,9 @@ class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
       captainIndex: _captainIndex,
       createdBy: user.uid,
       createdAt: DateTime.now(),
+      shortName: _shortCodeCtrl.text.trim().isEmpty
+          ? null
+          : _shortCodeCtrl.text.trim(),
     );
 
     final result = await ref.read(teamRepositoryProvider).createTeam(team);
@@ -241,7 +247,9 @@ class _CreateTeamPageState extends ConsumerState<CreateTeamPage>
                       label: l.teamNameLabel,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
+                  TeamShortCodeField(controller: _shortCodeCtrl),
+                  const SizedBox(height: 8),
 
                   // Progress bar (counts only starter slots)
                   _ProgressBar(filled: _playerCtrls.take(_kPlayersPerTeam).where((c) => c.text.trim().isNotEmpty).length, total: _kPlayersPerTeam),

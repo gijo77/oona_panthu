@@ -13,6 +13,7 @@ import '../../domain/entities/player.dart';
 import '../../domain/entities/team.dart';
 import '../../infra/providers/match_providers.dart';
 import '../../../../core/widgets/broadcast_header.dart';
+import 'match_setup_sheet.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Page
@@ -48,6 +49,7 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
   String? _teamBSourceId;
 
   bool _creating = false;
+  MatchSetup _setup = const MatchSetup();
 
   late final AnimationController _slideCtrl;
 
@@ -167,6 +169,10 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
         ),
         teamAId: _teamASourceId,
         teamBId: _teamBSourceId,
+        format: _setup.format,
+        muraiCount: _setup.muraiCount,
+        ballType: _setup.ballType,
+        scheduledAt: _setup.scheduledAt,
       );
       if (!mounted) return;
       context.go('/match/${match.id}/toss');
@@ -362,6 +368,20 @@ class _CreateMatchPageState extends ConsumerState<CreateMatchPage>
                     total: AppConstants.playersPerTeam,
                   ),
                   const SizedBox(height: 12),
+                  if (!isTeamA) ...[
+                    OutlinedButton.icon(
+                      onPressed: _creating
+                          ? null
+                          : () async {
+                              final r =
+                                  await showMatchSetupSheet(context, _setup);
+                              if (r != null) setState(() => _setup = r);
+                            },
+                      icon: const Icon(Icons.tune_rounded, size: 18),
+                      label: Text('Match setup · ${_setup.summary}'),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   PressScale(
                     enabled: !_creating,
                     child: FilledButton.icon(
@@ -1076,7 +1096,7 @@ class _TeamTile extends StatelessWidget {
           border: Border.all(
             color: alreadyUsed
                 ? AppTheme.fill
-                : const Color(0xFFE0EDE0),
+                : AppTheme.fill,
           ),
         ),
         child: Row(

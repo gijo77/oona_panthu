@@ -30,7 +30,7 @@ class BroadcastHeader extends StatelessWidget {
       clipper: _SlashClipper(cut),
       child: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
+        decoration: BoxDecoration(gradient: AppTheme.headerGradient),
         child: CustomPaint(
           painter: const _TexturePainter(),
           child: Padding(padding: padding, child: child),

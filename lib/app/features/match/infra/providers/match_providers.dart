@@ -38,6 +38,10 @@ final liveMatchesProvider = StreamProvider.autoDispose<List<MatchEntity>>((ref) 
   return ref.watch(matchRepositoryProvider).watchLiveMatches();
 });
 
+final allMatchesProvider = StreamProvider.autoDispose<List<MatchEntity>>((ref) {
+  return ref.watch(matchRepositoryProvider).watchAllMatches();
+});
+
 final matchDetailProvider = FutureProvider.autoDispose.family<MatchEntity?, String>((ref, matchId) async {
   return ref.watch(matchRepositoryProvider).getMatch(matchId);
 });

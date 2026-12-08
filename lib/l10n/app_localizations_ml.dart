@@ -677,6 +677,134 @@ class AppLocalizationsMl extends AppLocalizations {
   String get sudokuHard => 'കഠിനം';
 
   @override
+  String get sudokuExtraHard => 'അതികഠിനം';
+
+  @override
+  String get sudokuExpert => 'വിദഗ്ധൻ';
+
+  @override
+  String get sudokuExtreme => 'അതിതീവ്രം';
+
+  @override
+  String get walletTitle => 'നാണയങ്ങൾ';
+
+  @override
+  String get dailyCheckin => 'ദിവസേനയുള്ള ചെക്ക്-ഇൻ';
+
+  @override
+  String claimCoins(int n) {
+    return '+$n നാണയം നേടുക';
+  }
+
+  @override
+  String claimDouble(int n) {
+    return '×2 നേടുക (+$n) · പരസ്യം കാണുക';
+  }
+
+  @override
+  String get claimedToday => 'നേടി · നാളെ വരൂ';
+
+  @override
+  String get moreCoins => 'കൂടുതൽ നാണയങ്ങൾ നേടുക';
+
+  @override
+  String watchForCoins(int n) {
+    return 'പരസ്യം കാണുക · +$n നാണയം';
+  }
+
+  @override
+  String adsLeftToday(int n) {
+    return 'ഇന്ന് $n ബാക്കി';
+  }
+
+  @override
+  String get coinsEarnHint =>
+      'ദിവസേനയുള്ള ചെക്ക്-ഇൻ, സുഡോകു, ഓപ്ഷണൽ പരസ്യങ്ങൾ എന്നിവയിലൂടെ നാണയം നേടുക. പരസ്യമില്ലാതെ സൗകര്യങ്ങൾ തുറക്കാൻ ചെലവഴിക്കുക.';
+
+  @override
+  String coinsEarned(int n) {
+    return '+$n നാണയം';
+  }
+
+  @override
+  String get unlockChooseTitle => 'ഇത് തുറക്കുക';
+
+  @override
+  String unlockChooseBody(int n) {
+    return 'ചെറിയ പരസ്യം കാണുക അല്ലെങ്കിൽ നാണയം ചെലവഴിക്കുക (നിങ്ങളുടെ പക്കൽ $n).';
+  }
+
+  @override
+  String unlockNotEnoughCoins(int cost, int balance) {
+    return 'ചെറിയ പരസ്യം കാണുക അല്ലെങ്കിൽ നാണയം നേടുക: ആവശ്യം $cost, ഉള്ളത് $balance.';
+  }
+
+  @override
+  String spendCoins(int n) {
+    return '$n നാണയം';
+  }
+
+  @override
+  String get watchAd => 'പരസ്യം കാണുക';
+
+  @override
+  String get sudokuDaily => 'ദിവസേന';
+
+  @override
+  String get sudokuDailyDone => 'ദിവസേന കഴിഞ്ഞു';
+
+  @override
+  String sudokuStreak(int n) {
+    return 'തുടർച്ച: $n';
+  }
+
+  @override
+  String sudokuStash(int h, int l) {
+    return 'സേവ്: $h സൂചന, $l ജീവൻ';
+  }
+
+  @override
+  String get sudokuBonus => 'ബോണസ് · പരസ്യം കാണുക';
+
+  @override
+  String sudokuDailySolvedBody(int n) {
+    return 'ദിവസേനയുള്ള ചലഞ്ച് പൂർത്തിയായി! തുടർച്ച: $n. 2 സൂചനയും 1 ജീവനും സേവ് ചെയ്യാൻ പരസ്യം കാണുക.';
+  }
+
+  @override
+  String sudokuHintSaved(int n) {
+    return 'സേവ് ചെയ്ത സൂചന ($n)';
+  }
+
+  @override
+  String get sponsorPresented => 'അവതരിപ്പിക്കുന്നത്';
+
+  @override
+  String get themeColors => 'ആപ്പ് നിറങ്ങൾ';
+
+  @override
+  String get themeColorsBody =>
+      'ഹെഡറിന് ഏതെങ്കിലും രണ്ട് നിറങ്ങൾ തിരഞ്ഞെടുത്ത് സൗജന്യമായി കാണുക; പ്രയോഗിക്കാൻ ചെറിയ പരസ്യം കാണുക. ഓരോ നിറം മാറ്റത്തിനും പരസ്യം ആവശ്യമാണ്.';
+
+  @override
+  String get themeColorsUnlock => 'നിറങ്ങൾ പ്രയോഗിക്കാൻ പരസ്യം കാണുക';
+
+  @override
+  String get themeColorFirst => 'നിറം 1 (ഇരുണ്ടത്)';
+
+  @override
+  String get themeColorSecond => 'നിറം 2 (തെളിച്ചം)';
+
+  @override
+  String get themePresets => 'പ്രീസെറ്റുകൾ';
+
+  @override
+  String get themeApply => 'പ്രയോഗിക്കുക';
+
+  @override
+  String get themeReset => 'പച്ചയിലേക്ക് മടങ്ങുക';
+
+  @override
   String get sudokuGameOverTitle => 'ജീവൻ തീർന്നു';
 
   @override

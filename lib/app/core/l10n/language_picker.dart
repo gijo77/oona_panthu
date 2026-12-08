@@ -120,22 +120,22 @@ class _LocaleTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: selected
-                          ? AppTheme.primary
-                          : AppTheme.ink,
+                      color: selected ? AppTheme.primary : AppTheme.ink,
                     ),
                   ),
                   Text(
                     label,
-                    style: TextStyle(
-                        fontSize: 12, color: AppTheme.muted),
+                    style: TextStyle(fontSize: 12, color: AppTheme.muted),
                   ),
                 ],
               ),
             ),
             if (selected)
-              Icon(Icons.check_circle_rounded,
-                  color: AppTheme.primary, size: 22),
+              Icon(
+                Icons.check_circle_rounded,
+                color: AppTheme.primary,
+                size: 22,
+              ),
           ],
         ),
       ),

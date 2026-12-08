@@ -10,6 +10,7 @@ class UserProfileModel {
     required this.location,
     this.avatarUrl,
     this.createdAt,
+    this.role = 'allRounder',
   });
 
   final String uid;
@@ -18,6 +19,7 @@ class UserProfileModel {
   final String location;
   final String? avatarUrl;
   final DateTime? createdAt;
+  final String role;
 
   factory UserProfileModel.fromJson(String uid, Map<String, dynamic> json) {
     return UserProfileModel(
@@ -27,6 +29,7 @@ class UserProfileModel {
       location: (json['location'] as String?) ?? '',
       avatarUrl: json['avatarUrl'] as String?,
       createdAt: (json['createdAt'] as Timestamp?)?.toDate(),
+      role: (json['role'] as String?) ?? 'allRounder',
     );
   }
 
@@ -35,6 +38,7 @@ class UserProfileModel {
         'mobileNumber': mobileNumber,
         'location': location,
         if (avatarUrl != null) 'avatarUrl': avatarUrl,
+        'role': role,
         'createdAt': createdAt != null
             ? Timestamp.fromDate(createdAt!)
             : FieldValue.serverTimestamp(),
@@ -48,6 +52,7 @@ class UserProfileModel {
         location: e.location,
         avatarUrl: e.avatarUrl,
         createdAt: e.createdAt,
+        role: e.role.name,
       );
 
   UserProfileEntity toEntity() => UserProfileEntity(
@@ -57,5 +62,6 @@ class UserProfileModel {
         location: location,
         avatarUrl: avatarUrl,
         createdAt: createdAt,
+        role: PlayerRole.fromString(role),
       );
 }

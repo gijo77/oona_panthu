@@ -67,7 +67,7 @@ class _TeamPickerSheet extends ConsumerWidget {
                     shrinkWrap: true,
                     itemCount: teams.length,
                     separatorBuilder: (_, __) =>
-                        const Divider(height: 1, color: Color(0xFFEEF2EE)),
+                        Divider(height: 1, color: AppTheme.lineLight),
                     itemBuilder: (_, i) {
                       final t = teams[i];
                       return ListTile(

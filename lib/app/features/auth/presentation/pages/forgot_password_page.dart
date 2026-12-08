@@ -216,14 +216,14 @@ class _SuccessCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.green.shade50,
+            color: AppTheme.primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.green.shade200),
+            border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3)),
           ),
           child: Column(
             children: [
               Icon(Icons.mark_email_read_outlined,
-                  size: 48, color: Colors.green.shade600),
+                  size: 48, color: AppTheme.primary),
               const SizedBox(height: 16),
               const Text(
                 'Check your inbox',

@@ -11,6 +11,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../auth/infra/providers/auth_providers.dart';
 import '../../domain/entities/user_profile_entity.dart';
 import '../../infra/providers/user_profile_providers.dart';
+import '../widgets/player_role_selector.dart';
 
 class ProfileSetupPage extends ConsumerStatefulWidget {
   const ProfileSetupPage({super.key});
@@ -31,6 +32,7 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
   final _locationCtrl = TextEditingController();
 
   bool _loading = false;
+  PlayerRole _role = PlayerRole.allRounder;
   String? _error;
 
   // Stagger animations
@@ -159,6 +161,7 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
       mobileNumber: _mobileCtrl.text.trim(),
       location: _locationCtrl.text.trim(),
       createdAt: DateTime.now(),
+      role: _role,
     );
 
     final result =
@@ -424,6 +427,12 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
                                     ),
                                   ),
                                 ),
+                              ),
+
+                              const SizedBox(height: 14),
+                              PlayerRoleSelector(
+                                value: _role,
+                                onChanged: (r) => setState(() => _role = r),
                               ),
 
                               SizedBox(height: size.height * 0.04),

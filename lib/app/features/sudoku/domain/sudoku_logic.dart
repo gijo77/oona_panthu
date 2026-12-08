@@ -6,7 +6,10 @@ import 'dart:math';
 enum SudokuDifficulty {
   easy(38),
   medium(46),
-  hard(52);
+  hard(52),
+  extraHard(55),
+  expert(57),
+  extreme(59);
 
   const SudokuDifficulty(this.blanks);
 
@@ -35,21 +38,32 @@ abstract final class SudokuLogic {
   /// Generates a puzzle with exactly one solution.
   static SudokuPuzzle generate(SudokuDifficulty difficulty, {Random? random}) {
     final rng = random ?? Random();
-    final solution = _solve(List.filled(cells, 0), rng: rng)!;
-    final puzzle = List<int>.of(solution);
-    final order = List<int>.generate(cells, (i) => i)..shuffle(rng);
-    var removed = 0;
-    for (final i in order) {
-      if (removed >= difficulty.blanks) break;
-      final keep = puzzle[i];
-      puzzle[i] = 0;
-      if (countSolutions(puzzle, limit: 2) == 1) {
-        removed++;
-      } else {
-        puzzle[i] = keep;
+    // The hardest levels can't always be reached in one random pass, so retry
+    // with a fresh grid and keep the attempt with the most blanks.
+    SudokuPuzzle? best;
+    var bestBlanks = -1;
+    for (var attempt = 0; attempt < 40; attempt++) {
+      final solution = _solve(List.filled(cells, 0), rng: rng)!;
+      final puzzle = List<int>.of(solution);
+      final order = List<int>.generate(cells, (i) => i)..shuffle(rng);
+      var removed = 0;
+      for (final i in order) {
+        if (removed >= difficulty.blanks) break;
+        final keep = puzzle[i];
+        puzzle[i] = 0;
+        if (countSolutions(puzzle, limit: 2) == 1) {
+          removed++;
+        } else {
+          puzzle[i] = keep;
+        }
       }
+      if (removed > bestBlanks) {
+        bestBlanks = removed;
+        best = SudokuPuzzle(puzzle: puzzle, solution: solution);
+      }
+      if (removed >= difficulty.blanks) break;
     }
-    return SudokuPuzzle(puzzle: puzzle, solution: solution);
+    return best!;
   }
 
   /// True when placing [value] at [index] breaks no row, column or box rule
@@ -81,13 +95,19 @@ abstract final class SudokuLogic {
 }
 
 class _Search {
-  _Search(List<int> grid, {required this.limit, this.rng, this.keepSolution = false})
-      : g = List<int>.of(grid) {
+  _Search(
+    List<int> grid, {
+    required this.limit,
+    this.rng,
+    this.keepSolution = false,
+  }) : g = List<int>.of(grid) {
     for (var i = 0; i < SudokuLogic.cells; i++) {
       final v = g[i];
       if (v == 0) continue;
       final bit = 1 << v;
-      final r = SudokuLogic.row(i), c = SudokuLogic.col(i), b = SudokuLogic.box(i);
+      final r = SudokuLogic.row(i),
+          c = SudokuLogic.col(i),
+          b = SudokuLogic.box(i);
       if ((rows[r] | cols[c] | boxes[b]) & bit != 0) {
         valid = false;
         return;
@@ -128,7 +148,8 @@ class _Search {
     var best = -1, bestMask = 0, bestCount = 10;
     for (var i = 0; i < SudokuLogic.cells; i++) {
       if (g[i] != 0) continue;
-      final used = rows[SudokuLogic.row(i)] |
+      final used =
+          rows[SudokuLogic.row(i)] |
           cols[SudokuLogic.col(i)] |
           boxes[SudokuLogic.box(i)];
       final cand = ~used & 0x3FE;
@@ -146,9 +167,14 @@ class _Search {
       if (keepSolution) solution = List<int>.of(g);
       return;
     }
-    final digits = [for (var v = 1; v <= 9; v++) if (bestMask & (1 << v) != 0) v];
+    final digits = [
+      for (var v = 1; v <= 9; v++)
+        if (bestMask & (1 << v) != 0) v,
+    ];
     if (rng != null) digits.shuffle(rng);
-    final r = SudokuLogic.row(best), c = SudokuLogic.col(best), b = SudokuLogic.box(best);
+    final r = SudokuLogic.row(best),
+        c = SudokuLogic.col(best),
+        b = SudokuLogic.box(best);
     for (final v in digits) {
       final bit = 1 << v;
       g[best] = v;

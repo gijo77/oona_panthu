@@ -4,8 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../core/ads/rewards.dart';
+import '../../../../core/coins/coins.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'dart:math';
+
 import '../../domain/sudoku_logic.dart';
+import '../../domain/sudoku_progress.dart';
+import '../../domain/sudoku_progress_notifier.dart';
 import '../../../../core/widgets/broadcast_header.dart';
 
 /// Sudoku mini-game.
@@ -23,6 +28,9 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
   static const _maxLives = 3;
 
   SudokuDifficulty _difficulty = SudokuDifficulty.easy;
+
+  /// Today's shared puzzle (same for everyone, one streak day per solve).
+  bool _daily = false;
   late SudokuPuzzle _puzzle;
   late List<int> _grid;
   int? _selected;
@@ -38,10 +46,16 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
     _newGame();
   }
 
-  void _newGame([SudokuDifficulty? difficulty]) {
+  void _newGame([SudokuDifficulty? difficulty, bool daily = false]) {
     setState(() {
-      _difficulty = difficulty ?? _difficulty;
-      _puzzle = SudokuLogic.generate(_difficulty);
+      _daily = daily || (difficulty == null && _daily);
+      if (difficulty != null) _difficulty = difficulty;
+      _puzzle = _daily
+          ? SudokuLogic.generate(
+              SudokuDifficulty.hard,
+              random: Random(dayKey(DateTime.now())),
+            )
+          : SudokuLogic.generate(_difficulty);
       _grid = List<int>.of(_puzzle.puzzle);
       _selected = null;
       _wrongCell = null;
@@ -87,9 +101,10 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
   void _revealHint() {
     var i = _selected;
     if (i == null || _grid[i] == _puzzle.solution[i]) {
-      i = List.generate(SudokuLogic.cells, (k) => k)
-          .cast<int?>()
-          .firstWhere((k) => _grid[k!] != _puzzle.solution[k], orElse: () => null);
+      i = List.generate(SudokuLogic.cells, (k) => k).cast<int?>().firstWhere(
+        (k) => _grid[k!] != _puzzle.solution[k],
+        orElse: () => null,
+      );
     }
     if (i == null) return;
     setState(() {
@@ -106,11 +121,19 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
       _revealHint();
       return;
     }
+    if (ref.read(sudokuProgressProvider.notifier).useHint()) {
+      _revealHint();
+      return;
+    }
     if (await _watchAd()) _revealHint();
   }
 
   Future<void> _onExtraLife() async {
     if (_lives >= _maxLives || _busy) return;
+    if (ref.read(sudokuProgressProvider.notifier).useLife()) {
+      setState(() => _lives++);
+      return;
+    }
     if (await _watchAd()) setState(() => _lives++);
   }
 
@@ -155,7 +178,8 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
     );
     if (!mounted) return;
     if (extra == true) {
-      if (await _watchAd()) {
+      if (ref.read(sudokuProgressProvider.notifier).useLife() ||
+          await _watchAd()) {
         setState(() {
           _lives = 1;
           _gameOverShown = false;
@@ -171,12 +195,27 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
 
   Future<void> _showSolved() async {
     final l = AppLocalizations.of(context)!;
+    final notifier = ref.read(sudokuProgressProvider.notifier);
+    final wasDaily = _daily;
+    final streak = wasDaily ? notifier.completeDaily(DateTime.now()) : 0;
+    final reward = wasDaily ? 12 : 5;
+    ref.read(coinsProvider.notifier).earn(reward);
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l.sudokuSolvedTitle),
-        content: Text(l.sudokuSolvedBody),
+        content: Text(
+          wasDaily ? l.sudokuDailySolvedBody(streak) : l.sudokuSolvedBody,
+        ),
         actions: [
+          TextButton.icon(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              if (await _watchAd()) notifier.addStash(hints: 2, lives: 1);
+            },
+            icon: const Icon(Icons.play_circle_outline, size: 18),
+            label: Text(l.sudokuBonus),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(l.sudokuNewGame),
@@ -184,7 +223,7 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
         ],
       ),
     );
-    if (mounted) _newGame();
+    if (mounted) _newGame(wasDaily ? _difficulty : null);
   }
 
   @override
@@ -206,6 +245,8 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
+                    _dailyRow(l),
+                    const SizedBox(height: 12),
                     _difficultyChips(l),
                     const SizedBox(height: 12),
                     _livesRow(l),
@@ -225,11 +266,47 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
     );
   }
 
+  Widget _dailyRow(AppLocalizations l) {
+    final p = ref.watch(sudokuProgressProvider);
+    final now = DateTime.now();
+    return Row(
+      children: [
+        ChoiceChip(
+          avatar: Icon(
+            p.dailyDone(now)
+                ? Icons.check_circle_rounded
+                : Icons.local_fire_department_rounded,
+            size: 18,
+            color: AppTheme.goldText,
+          ),
+          label: Text(p.dailyDone(now) ? l.sudokuDailyDone : l.sudokuDaily),
+          selected: _daily,
+          onSelected: (_) => _newGame(null, true),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            '${l.sudokuStreak(p.currentStreak(now))}'
+            '${(p.hints > 0 || p.lives > 0) ? '  ·  ${l.sudokuStash(p.hints, p.lives)}' : ''}',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.muted,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _difficultyChips(AppLocalizations l) {
     final labels = {
       SudokuDifficulty.easy: l.sudokuEasy,
       SudokuDifficulty.medium: l.sudokuMedium,
       SudokuDifficulty.hard: l.sudokuHard,
+      SudokuDifficulty.extraHard: l.sudokuExtraHard,
+      SudokuDifficulty.expert: l.sudokuExpert,
+      SudokuDifficulty.extreme: l.sudokuExtreme,
     };
     return Wrap(
       spacing: 8,
@@ -237,8 +314,11 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
         for (final d in SudokuDifficulty.values)
           ChoiceChip(
             label: Text(labels[d]!),
-            selected: _difficulty == d,
-            onSelected: (_) => _newGame(d),
+            selected: !_daily && _difficulty == d,
+            onSelected: (_) {
+              _daily = false;
+              _newGame(d);
+            },
           ),
       ],
     );
@@ -298,7 +378,8 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
     final value = _grid[i];
     final given = _isGiven(i);
     final isSel = sel == i;
-    final related = sel != null &&
+    final related =
+        sel != null &&
         !isSel &&
         (SudokuLogic.row(sel) == r ||
             SudokuLogic.col(sel) == c ||
@@ -379,6 +460,7 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
   }
 
   Widget _actions(AppLocalizations l) {
+    final stash = ref.watch(sudokuProgressProvider).hints;
     return SizedBox(
       width: double.infinity,
       child: FilledButton.icon(
@@ -387,11 +469,18 @@ class _SudokuPageState extends ConsumerState<SudokuPage> {
             ? const SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2))
-            : Icon(_freeHintAvailable
-                ? Icons.lightbulb_outline
-                : Icons.play_circle_outline),
-        label: Text(_freeHintAvailable ? l.sudokuHintFree : l.sudokuHintAd),
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Icon(
+                _freeHintAvailable || stash > 0
+                    ? Icons.lightbulb_outline
+                    : Icons.play_circle_outline,
+              ),
+        label: Text(
+          _freeHintAvailable
+              ? l.sudokuHintFree
+              : (stash > 0 ? l.sudokuHintSaved(stash) : l.sudokuHintAd),
+        ),
       ),
     );
   }
@@ -424,8 +513,11 @@ class _Header extends StatelessWidget {
                 color: Colors.white.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.arrow_back_rounded,
-                  color: Colors.white, size: 20),
+              child: const Icon(
+                Icons.arrow_back_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
           ),
           const SizedBox(width: 12),

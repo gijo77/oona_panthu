@@ -392,7 +392,7 @@ class _CreateOptionTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF5F9F5),
+          color: AppTheme.fill,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppTheme.surfaceAlt),
         ),

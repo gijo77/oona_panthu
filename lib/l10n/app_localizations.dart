@@ -1348,6 +1348,210 @@ abstract class AppLocalizations {
   /// **'Hard'**
   String get sudokuHard;
 
+  /// No description provided for @sudokuExtraHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra hard'**
+  String get sudokuExtraHard;
+
+  /// No description provided for @sudokuExpert.
+  ///
+  /// In en, this message translates to:
+  /// **'Expert'**
+  String get sudokuExpert;
+
+  /// No description provided for @sudokuExtreme.
+  ///
+  /// In en, this message translates to:
+  /// **'Extreme'**
+  String get sudokuExtreme;
+
+  /// No description provided for @walletTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'coins'**
+  String get walletTitle;
+
+  /// No description provided for @dailyCheckin.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily check-in'**
+  String get dailyCheckin;
+
+  /// No description provided for @claimCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim +{n} coins'**
+  String claimCoins(int n);
+
+  /// No description provided for @claimDouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim ×2 (+{n}) · watch ad'**
+  String claimDouble(int n);
+
+  /// No description provided for @claimedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed · come back tomorrow'**
+  String get claimedToday;
+
+  /// No description provided for @moreCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Earn more coins'**
+  String get moreCoins;
+
+  /// No description provided for @watchForCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch ad · +{n} coins'**
+  String watchForCoins(int n);
+
+  /// No description provided for @adsLeftToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} left today'**
+  String adsLeftToday(int n);
+
+  /// No description provided for @coinsEarnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Earn coins from daily check-in, solving Sudoku and optional ads. Spend them to unlock extras without an ad.'**
+  String get coinsEarnHint;
+
+  /// No description provided for @coinsEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'+{n} coins'**
+  String coinsEarned(int n);
+
+  /// No description provided for @unlockChooseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock this'**
+  String get unlockChooseTitle;
+
+  /// No description provided for @unlockChooseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch a short ad or spend coins (you have {n}).'**
+  String unlockChooseBody(int n);
+
+  /// No description provided for @unlockNotEnoughCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch a short ad, or earn coins: you need {cost}, you have {balance}.'**
+  String unlockNotEnoughCoins(int cost, int balance);
+
+  /// No description provided for @spendCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} coins'**
+  String spendCoins(int n);
+
+  /// No description provided for @watchAd.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch ad'**
+  String get watchAd;
+
+  /// No description provided for @sudokuDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get sudokuDaily;
+
+  /// No description provided for @sudokuDailyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily done'**
+  String get sudokuDailyDone;
+
+  /// No description provided for @sudokuStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak: {n}'**
+  String sudokuStreak(int n);
+
+  /// No description provided for @sudokuStash.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {h} hints, {l} lives'**
+  String sudokuStash(int h, int l);
+
+  /// No description provided for @sudokuBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonus · watch ad'**
+  String get sudokuBonus;
+
+  /// No description provided for @sudokuDailySolvedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily challenge complete! Streak: {n}. Watch an ad to save 2 hints and 1 life for later.'**
+  String sudokuDailySolvedBody(int n);
+
+  /// No description provided for @sudokuHintSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Use saved hint ({n})'**
+  String sudokuHintSaved(int n);
+
+  /// No description provided for @sponsorPresented.
+  ///
+  /// In en, this message translates to:
+  /// **'Presented by'**
+  String get sponsorPresented;
+
+  /// No description provided for @themeColors.
+  ///
+  /// In en, this message translates to:
+  /// **'App colours'**
+  String get themeColors;
+
+  /// No description provided for @themeColorsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick any two colours for the header gradient, preview them free, then watch a short ad to apply. Each colour change needs an ad.'**
+  String get themeColorsBody;
+
+  /// No description provided for @themeColorsUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch ad to apply colours'**
+  String get themeColorsUnlock;
+
+  /// No description provided for @themeColorFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour 1 (dark end)'**
+  String get themeColorFirst;
+
+  /// No description provided for @themeColorSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour 2 (bright end)'**
+  String get themeColorSecond;
+
+  /// No description provided for @themePresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get themePresets;
+
+  /// No description provided for @themeApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get themeApply;
+
+  /// No description provided for @themeReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to green'**
+  String get themeReset;
+
   /// No description provided for @sudokuGameOverTitle.
   ///
   /// In en, this message translates to:

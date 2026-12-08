@@ -72,7 +72,7 @@ class SeriesSettingsCard extends StatelessWidget {
           ),
         ],
 
-        const Divider(height: 24, color: Color(0xFFEEF2EE)),
+        Divider(height: 24, color: AppTheme.lineLight),
 
         _ToggleRow(
           title: 'Clean-sweep rematch rule',

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/theme_color_sheet.dart';
+import '../../../../core/coins/wallet_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -109,6 +111,25 @@ class _HomePageState extends ConsumerState<HomePage>
                     ),
                   ),
                   const SizedBox(width: 8),
+                  // Theme colours (unlocked by a rewarded ad)
+                  PressScale(
+                    child: GestureDetector(
+                      onTap: () => showThemeColorSheet(context),
+                      child: Tooltip(
+                        message: AppLocalizations.of(context)!.themeColors,
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.palette_rounded,
+                              color: Colors.white, size: 20),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   // Language button
                   PressScale(
                     child: GestureDetector(
@@ -164,7 +185,11 @@ class _HomePageState extends ConsumerState<HomePage>
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const RemoveAdsChip(),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: const [RemoveAdsChip(), CoinChip()],
+                    ),
                     const SizedBox(height: 16),
 
                     // ── Action cards ───────────────────────────────
@@ -182,6 +207,22 @@ class _HomePageState extends ConsumerState<HomePage>
                       subtitle: l.myTeamsSubtitle,
                       tone: _CardTone.surface,
                       onTap: () => context.push('/my-teams'),
+                    ),
+                    const SizedBox(height: 16),
+                    _ActionCard(
+                      icon: Icons.search_rounded,
+                      title: 'Search',
+                      subtitle: 'Players, teams and tournaments',
+                      tone: _CardTone.surface,
+                      onTap: () => context.push('/search'),
+                    ),
+                    const SizedBox(height: 16),
+                    _ActionCard(
+                      icon: Icons.sports_cricket_rounded,
+                      title: 'Matches',
+                      subtitle: 'Live, upcoming and completed',
+                      tone: _CardTone.surface,
+                      onTap: () => context.push('/matches'),
                     ),
                     const SizedBox(height: 16),
                     _ActionCard(
@@ -221,6 +262,14 @@ class _HomePageState extends ConsumerState<HomePage>
                       subtitle: l.sudokuSubtitle,
                       tone: _CardTone.ink,
                       onTap: () => context.push('/sudoku'),
+                    ),
+                    const SizedBox(height: 16),
+                    _ActionCard(
+                      icon: Icons.settings_rounded,
+                      title: 'Settings',
+                      subtitle: 'Rules, game method, help and more',
+                      tone: _CardTone.surface,
+                      onTap: () => context.push('/settings'),
                     ),
 
                     // ── Live matches ───────────────────────────────

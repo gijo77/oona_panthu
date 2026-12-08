@@ -15,6 +15,7 @@ import '../../../auth/infra/providers/auth_providers.dart';
 import '../../domain/entities/user_profile_entity.dart';
 import '../../infra/providers/user_profile_providers.dart';
 import '../../../../core/widgets/broadcast_header.dart';
+import '../widgets/player_role_selector.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Entry — loads existing profile then hands off to the form
@@ -66,6 +67,7 @@ class _EditFormState extends ConsumerState<_EditForm>
   late final TextEditingController _locationCtrl;
 
   bool _loading = false;
+  PlayerRole _role = PlayerRole.allRounder;
   bool _saved = false;
   String? _error;
   int _activeField = -1;
@@ -98,6 +100,7 @@ class _EditFormState extends ConsumerState<_EditForm>
         text: widget.existingProfile?.mobileNumber ?? '');
     _locationCtrl = TextEditingController(
         text: widget.existingProfile?.location ?? '');
+    _role = widget.existingProfile?.role ?? PlayerRole.allRounder;
 
     // ── Stagger ─────────────────────────────────────────────
     _staggerCtrl = AnimationController(
@@ -175,7 +178,8 @@ class _EditFormState extends ConsumerState<_EditForm>
     if (_pendingAvatarUrl != null) return true;
     return _nameCtrl.text.trim() != p.playerName ||
         _mobileCtrl.text.trim() != p.mobileNumber ||
-        _locationCtrl.text.trim() != p.location;
+        _locationCtrl.text.trim() != p.location ||
+        _role != p.role;
   }
 
   Future<void> _save() async {
@@ -194,6 +198,7 @@ class _EditFormState extends ConsumerState<_EditForm>
       location: _locationCtrl.text.trim(),
       avatarUrl: _pendingAvatarUrl ?? widget.existingProfile?.avatarUrl,
       createdAt: widget.existingProfile?.createdAt, // preserve original date
+      role: _role,
     );
 
     final result =
@@ -545,6 +550,12 @@ class _EditFormState extends ConsumerState<_EditForm>
                                     ),
                                   ),
                                 ),
+                              ),
+
+                              const SizedBox(height: 14),
+                              PlayerRoleSelector(
+                                value: _role,
+                                onChanged: (r) => setState(() => _role = r),
                               ),
 
                               SizedBox(height: size.height * 0.04),

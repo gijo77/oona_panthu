@@ -24,6 +24,7 @@ import '../../domain/entities/tournament_entity.dart';
 import '../../infra/providers/tournament_providers.dart';
 import '../widgets/team_picker_sheet.dart';
 import '../../../../core/widgets/broadcast_header.dart';
+import '../../../../core/share/whatsapp_share.dart';
 
 /// Team count that drives [BracketPlan]: bracket schedules seed from free-text
 /// [TournamentEntity.teamNames]; knockout/round-robin use registered [teamIds].
@@ -1485,6 +1486,14 @@ class _BracketTabState extends ConsumerState<_BracketTab> {
                     style: TextButton.styleFrom(
                         foregroundColor: AppTheme.primary),
                   ),
+                  TextButton.icon(
+                    onPressed: () => shareOnWhatsApp(
+                        'Follow ${tournament.name} on Onapanthu.'),
+                    icon: const Icon(Icons.chat_rounded, size: 16),
+                    label: const Text('WhatsApp'),
+                    style: TextButton.styleFrom(
+                        foregroundColor: Colors.green.shade700),
+                  ),
                 ],
               ),
             ),
@@ -1614,7 +1623,7 @@ class _BracketLinesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFB8C9B8)
+      ..color = AppTheme.faint
       ..strokeWidth = 1.5
       ..style = PaintingStyle.stroke;
 
@@ -1861,7 +1870,7 @@ class _BracketCardState extends ConsumerState<_BracketCard> {
                 ? AppTheme.primary.withValues(alpha: 0.5)
                 : !isReady
                     ? const Color(0xFFFFE0B2)
-                    : const Color(0xFFE0E8E0),
+                    : AppTheme.surfaceAlt,
             width: completed ? 1.5 : 1,
           ),
           boxShadow: [
@@ -2315,7 +2324,7 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
                             : _startMatch,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primary,
-                          disabledBackgroundColor: const Color(0xFFCDDBCD),
+                          disabledBackgroundColor: AppTheme.surfaceAlt,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           elevation: 0,
                           shape: RoundedRectangleBorder(

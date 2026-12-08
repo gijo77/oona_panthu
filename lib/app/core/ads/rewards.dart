@@ -12,26 +12,29 @@ import 'ads_ids.dart';
 /// Things a user can unlock by watching a rewarded ad.
 enum RewardKind {
   /// No banner ads for [RewardKind.adFree.duration].
-  adFree(Duration(hours: 1), 'reward_adfree_until'),
+  adFree(Duration(hours: 1), 'reward_adfree_until', 60),
 
   /// Extra player stats on player profiles.
-  detailedStats(Duration(hours: 24), 'reward_stats_until'),
+  detailedStats(Duration(hours: 24), 'reward_stats_until', 80),
 
   /// Allows creating teams beyond the free limit.
-  extraTeams(Duration(hours: 24), 'reward_teams_until'),
+  extraTeams(Duration(hours: 24), 'reward_teams_until', 100),
 
   /// Allows creating tournaments beyond the free limit.
-  extraTournaments(Duration(hours: 24), 'reward_tournaments_until'),
+  extraTournaments(Duration(hours: 24), 'reward_tournaments_until', 100),
 
   /// Weekly / monthly leaderboard filters.
-  leaderboardFilters(Duration(hours: 24), 'reward_leaderboard_until'),
+  leaderboardFilters(Duration(hours: 24), 'reward_leaderboard_until', 80),
 
   /// Export a match as CSV (short window so one ad covers one export session).
-  exportMatch(Duration(minutes: 10), 'reward_export_until');
+  exportMatch(Duration(minutes: 10), 'reward_export_until', 30);
 
-  const RewardKind(this.duration, this.prefsKey);
+  const RewardKind(this.duration, this.prefsKey, this.coinCost);
   final Duration duration;
   final String prefsKey;
+
+  /// Coins that buy this unlock instead of watching an ad.
+  final int coinCost;
 }
 
 /// Number of teams a user can keep before an unlock is needed.
@@ -43,10 +46,11 @@ const freeTournamentLimit = 2;
 /// Persisted expiry times for each unlock. State is the set of kinds that are
 /// currently active; expiries are checked on every read, and a timer clears
 /// the soonest-expiring one so listeners rebuild exactly when it ends.
-final rewardsProvider =
-    StateNotifierProvider<RewardsNotifier, Set<RewardKind>>((ref) {
-  return RewardsNotifier(ref.watch(sharedPreferencesProvider));
-});
+final rewardsProvider = StateNotifierProvider<RewardsNotifier, Set<RewardKind>>(
+  (ref) {
+    return RewardsNotifier(ref.watch(sharedPreferencesProvider));
+  },
+);
 
 class RewardsNotifier extends StateNotifier<Set<RewardKind>> {
   RewardsNotifier(this._prefs) : super(const {}) {
@@ -80,7 +84,8 @@ class RewardsNotifier extends StateNotifier<Set<RewardKind>> {
       if (soonest == null || e.isBefore(soonest)) soonest = e;
     }
     if (soonest != null) {
-      final wait = soonest.difference(DateTime.now()) +
+      final wait =
+          soonest.difference(DateTime.now()) +
           const Duration(milliseconds: 500);
       Future.delayed(wait, () {
         if (mounted) _refresh();
@@ -94,7 +99,9 @@ class RewardsNotifier extends StateNotifier<Set<RewardKind>> {
         ? base
         : DateTime.now();
     await _prefs.setInt(
-        k.prefsKey, start.add(k.duration).millisecondsSinceEpoch);
+      k.prefsKey,
+      start.add(k.duration).millisecondsSinceEpoch,
+    );
     _refresh();
   }
 
@@ -137,10 +144,7 @@ Future<RewardResult> showRewardedAd() async {
 
 /// Shows a rewarded ad and, when the user earns it, records the timed unlock
 /// [kind].
-Future<RewardResult> watchAdToUnlock(
-  WidgetRef ref,
-  RewardKind kind,
-) async {
+Future<RewardResult> watchAdToUnlock(WidgetRef ref, RewardKind kind) async {
   final result = await showRewardedAd();
   if (result == RewardResult.granted) {
     await ref.read(rewardsProvider.notifier).grant(kind);
