@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../features/team/data/data_sources/team_remote_data_source.dart';
 import '../../domain/bracket/bracket_plan.dart';
+import '../../domain/bracket/league_knockout_plan.dart';
 import '../../domain/entities/fixture_entity.dart';
 import '../../domain/entities/tournament_entity.dart';
 import '../../domain/repositories/tournament_repository.dart';
@@ -102,6 +103,10 @@ class TournamentRepositoryImpl implements TournamentRepository {
   }
 
   @override
+  Future<void> updateTournament(TournamentEntity tournament) =>
+      _dataSource.updateTournament(TournamentModel.fromEntity(tournament));
+
+  @override
   Future<TournamentEntity?> getTournament(String id) async {
     final m = await _dataSource.getTournament(id);
     return m?.toEntity();
@@ -127,7 +132,8 @@ class TournamentRepositoryImpl implements TournamentRepository {
     final resolvedNames =
         tournament.teamIds.map((id) => nameMap[id] ?? id).toList();
 
-    final fixtures = tournament.format == TournamentFormat.roundRobin
+    final fixtures = (tournament.format == TournamentFormat.roundRobin ||
+            tournament.format == TournamentFormat.leagueKnockout)
         ? _buildRoundRobinFixtures(tournament, resolvedNames, idMap)
         : _buildKnockoutBracket(tournament, resolvedNames, idMap);
 
@@ -369,6 +375,12 @@ class TournamentRepositoryImpl implements TournamentRepository {
 
     if (_isBracketShaped(tournament.format)) {
       await _cascadeKnockout(tournament, fixture, allBefore);
+    } else if (tournament.format == TournamentFormat.leagueKnockout) {
+      if (fixture.round == 1 && !fixture.isThirdPlace) {
+        await _maybeStartKnockoutStage(tournament);
+      } else {
+        await _cascadeKnockout(tournament, fixture, allBefore);
+      }
     } else {
       await _maybeCompleteRoundRobin(tournament);
     }
@@ -425,7 +437,93 @@ class TournamentRepositoryImpl implements TournamentRepository {
       );
     }
 
-    await _maybeCompleteKnockout(tournament);
+    if (tournament.format == TournamentFormat.leagueKnockout) {
+      await _maybeCompleteLeagueKnockout(tournament);
+    } else {
+      await _maybeCompleteKnockout(tournament);
+    }
+  }
+
+  // ── League + Knockout ─────────────────────────────────────────────────────
+
+  /// Once every league (round 1) fixture is done, seeds the knockout stage
+  /// from the league table: top 4 → semi-finals (1v4, 2v3) + final (+ 3rd-place
+  /// playoff when `prizeCount >= 3`); with fewer than 4 teams, top 2 → final.
+  Future<void> _maybeStartKnockoutStage(TournamentEntity tournament) async {
+    final fresh = await _dataSource.watchFixtures(tournament.id).first;
+    if (fresh.any((f) => f.round >= 2)) return; // already generated
+    final league = fresh.where((f) => f.round == 1 && !f.isThirdPlace).toList();
+    if (league.isEmpty || league.any((f) => !f.completed)) return;
+
+    final plan = leagueKnockoutPlan(
+      leagueRanking: _rankFromStandings(league, 4),
+      withThirdPlace: tournament.prizeCount >= 3,
+    );
+    if (plan.isEmpty) {
+      await _maybeCompleteLeagueKnockout(tournament);
+      return;
+    }
+
+    final idByName = <String, String?>{};
+    for (final f in league) {
+      idByName[f.teamAName] = f.teamAId;
+      idByName[f.teamBName] = f.teamBId;
+    }
+    final ids = {for (final s in plan) s.key: _uuid.v4()};
+    for (final s in plan) {
+      await _dataSource.addFixture(
+        tournament.id,
+        FixtureModel(
+          id: ids[s.key]!,
+          tournamentId: tournament.id,
+          teamAName: s.teamA ?? '',
+          teamBName: s.teamB ?? '',
+          teamAId: s.teamA == null ? null : idByName[s.teamA],
+          teamBId: s.teamB == null ? null : idByName[s.teamB],
+          round: s.round,
+          slotIndex: s.slot,
+          isThirdPlace: s.isThirdPlace,
+          winnerNextFixtureId: s.winnerNextKey == null ? null : ids[s.winnerNextKey],
+          winnerNextSide: s.winnerNextSide,
+          loserNextFixtureId: s.loserNextKey == null ? null : ids[s.loserNextKey],
+          loserNextSide: s.loserNextSide,
+        ),
+      );
+    }
+  }
+
+  Future<void> _maybeCompleteLeagueKnockout(TournamentEntity tournament) async {
+    final fresh = await _dataSource.watchFixtures(tournament.id).first;
+    final knockout = fresh.where((f) => f.round >= 2).toList();
+    if (knockout.isEmpty) return;
+    final maxRound = knockout.map((f) => f.round).reduce(math.max);
+    final finalFixture =
+        knockout.firstWhere((f) => f.round == maxRound && !f.isThirdPlace);
+    if (!finalFixture.completed) return;
+    final thirdPlace = knockout.where((f) => f.isThirdPlace).toList();
+    if (thirdPlace.isNotEmpty && !thirdPlace.first.completed) return;
+
+    final league = fresh.where((f) => f.round == 1 && !f.isThirdPlace).toList();
+    final ranking = <String>[];
+    String loserOf(FixtureModel f) =>
+        f.winnerTeamName == f.teamAName ? f.teamBName : f.teamAName;
+    ranking
+      ..add(finalFixture.winnerTeamName!)
+      ..add(loserOf(finalFixture));
+    if (thirdPlace.isNotEmpty) {
+      ranking
+        ..add(thirdPlace.first.winnerTeamName!)
+        ..add(loserOf(thirdPlace.first));
+    }
+    // Fill any remaining prize places from the league table.
+    for (final team in _rankFromStandings(league, 1 << 20)) {
+      if (!ranking.contains(team)) ranking.add(team);
+    }
+    final completed = tournament.copyWith(
+      status: TournamentStatus.completed,
+      finalRanking: ranking.take(math.max(1, tournament.prizeCount)).toList(),
+    );
+    await _dataSource.updateTournament(TournamentModel.fromEntity(completed));
   }
 
   Future<void> _maybeCompleteKnockout(TournamentEntity tournament) async {

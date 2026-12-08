@@ -12,6 +12,9 @@ import '../../domain/entities/tournament_entity.dart';
 import '../../infra/providers/tournament_providers.dart';
 import '../widgets/series_settings_card.dart';
 import '../../../../core/widgets/broadcast_header.dart';
+import '../../../match/domain/entities/match_format.dart';
+import '../../data/tournament_image_uploader.dart';
+import '../widgets/tournament_details_form.dart';
 
 const _minTeamSelection = 8;
 const _maxTeamSelection = 32;
@@ -35,10 +38,12 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
   bool _cleanSweep = false;
   DateTime? _startDate;
   bool _creating = false;
+  final _details = TournamentDetailsController();
 
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _details.dispose();
     super.dispose();
   }
 
@@ -50,6 +55,39 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
     if (picked != null) setState(() => _startDate = picked);
+  }
+
+  /// Uploads the optional banner/logo after the tournament exists (its id is
+  /// part of the Storage path), then saves the URLs. Image failures never
+  /// block creating the tournament.
+  Future<void> _uploadImages(TournamentEntity t, String uid) async {
+    try {
+      String? banner;
+      String? logo;
+      if (_details.bannerBytes != null) {
+        banner = await uploadTournamentImage(
+            ownerUid: uid,
+            tournamentId: t.id,
+            kind: 'banner',
+            bytes: _details.bannerBytes!);
+      }
+      if (_details.logoBytes != null) {
+        logo = await uploadTournamentImage(
+            ownerUid: uid,
+            tournamentId: t.id,
+            kind: 'logo',
+            bytes: _details.logoBytes!);
+      }
+      if (banner == null && logo == null) return;
+      await ref
+          .read(tournamentRepositoryProvider)
+          .updateTournament(t.copyWith(bannerUrl: banner, logoUrl: logo));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Tournament created, but image upload failed: $e')));
+      }
+    }
   }
 
   /// First validation error, or null if the form is OK.
@@ -99,8 +137,19 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               seriesLength: _seriesEnabled ? _seriesLength : 1,
               cleanSweepRule: _cleanSweep,
               startDate: _startDate,
+              endDate: _details.endDate,
+              groundName: _details.groundCtrl.text.trim(),
+              location: _details.locationCtrl.text.trim(),
+              coordinatorName: _details.coordNameCtrl.text.trim(),
+              coordinatorPhone: _details.coordPhoneCtrl.text.trim(),
+              ballType: _details.ball,
+              matchFormat: _details.matchFormat,
+              muraiCount: _details.matchFormat == MatchFormat.murai
+                  ? _details.muraiCount
+                  : null,
             ),
           );
+      await _uploadImages(tournament, user.uid);
       if (!mounted) return;
       context.go('/tournament/${tournament.id}');
     } catch (e) {
@@ -247,17 +296,43 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                                     () => _format = TournamentFormat.knockout),
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: _FormatChip(
-                                label: l.roundRobin,
+                                label: 'League',
                                 selected:
                                     _format == TournamentFormat.roundRobin,
                                 onTap: () => setState(() =>
                                     _format = TournamentFormat.roundRobin),
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _FormatChip(
+                                label: 'League + KO',
+                                selected: _format ==
+                                    TournamentFormat.leagueKnockout,
+                                onTap: () => setState(() => _format =
+                                    TournamentFormat.leagueKnockout),
+                              ),
+                            ),
                           ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Tournament profile (all optional)
+                  _FormCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _FieldLabel('Tournament details (optional)'),
+                        const SizedBox(height: 12),
+                        TournamentDetailsForm(
+                          controller: _details,
+                          startDate: _startDate,
                         ),
                       ],
                     ),

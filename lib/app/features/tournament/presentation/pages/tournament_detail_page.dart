@@ -27,6 +27,7 @@ import '../../../../core/widgets/broadcast_header.dart';
 import '../../../../core/share/whatsapp_share.dart';
 import '../../../follow/domain/follow_entity.dart';
 import '../../../follow/presentation/follow_button.dart';
+import '../widgets/tournament_extra_tabs.dart';
 
 /// Team count that drives [BracketPlan]: bracket schedules seed from free-text
 /// [TournamentEntity.teamNames]; knockout/round-robin use registered [teamIds].
@@ -276,7 +277,7 @@ class _TournamentDetailBodyState extends ConsumerState<_TournamentDetailBody>
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 2, vsync: this);
+    _tabCtrl = TabController(length: 5, vsync: this);
   }
 
   @override
@@ -309,8 +310,20 @@ class _TournamentDetailBodyState extends ConsumerState<_TournamentDetailBody>
     final isOpen = t.status == TournamentStatus.open;
     final isCompleted = t.status == TournamentStatus.completed;
     final tabs = _isBracketShaped
-        ? const [Tab(text: 'Bracket'), Tab(text: 'Matches')]
-        : [const Tab(text: 'Fixtures'), Tab(text: l.standings)];
+        ? const [
+            Tab(text: 'Bracket'),
+            Tab(text: 'Matches'),
+            Tab(text: 'Teams'),
+            Tab(text: 'Stats'),
+            Tab(text: 'Awards'),
+          ]
+        : [
+            const Tab(text: 'Fixtures'),
+            Tab(text: l.standings),
+            const Tab(text: 'Teams'),
+            const Tab(text: 'Stats'),
+            const Tab(text: 'Awards'),
+          ];
 
     return Scaffold(
       backgroundColor: AppTheme.bgLight,
@@ -351,7 +364,7 @@ class _TournamentDetailBodyState extends ConsumerState<_TournamentDetailBody>
                               ),
                             ),
                             Text(
-                              '${_isBracket ? 'Bracket' : _isBracketShaped ? l.knockout : l.roundRobin}  •  ${l.teamsCount(_planTeamCount(t))}  •  ${t.prizeCount} prize${t.prizeCount == 1 ? '' : 's'}',
+                              '${_isBracket ? 'Bracket' : _isBracketShaped ? l.knockout : t.format == TournamentFormat.leagueKnockout ? 'League + Knockout' : 'League'}  •  ${l.teamsCount(_planTeamCount(t))}  •  ${t.prizeCount} prize${t.prizeCount == 1 ? '' : 's'}',
                               style: const TextStyle(
                                   color: Colors.white70, fontSize: 12),
                             ),
@@ -402,6 +415,8 @@ class _TournamentDetailBodyState extends ConsumerState<_TournamentDetailBody>
                     indicatorWeight: 3,
                     labelColor: Colors.white,
                     unselectedLabelColor: Colors.white70,
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
                     labelStyle: const TextStyle(
                         fontWeight: FontWeight.w700, fontSize: 13),
                     tabs: tabs,
@@ -422,10 +437,16 @@ class _TournamentDetailBodyState extends ConsumerState<_TournamentDetailBody>
                     ? [
                         _BracketTab(tournament: t),
                         _MatchesTab(tournament: t),
+                        TournamentTeamsTab(tournament: t),
+                        TournamentStatsTab(tournament: t),
+                        TournamentAwardsTab(tournament: t),
                       ]
                     : [
                         _MatchesTab(tournament: t),
                         _StandingsTab(tournamentId: t.id),
+                        TournamentTeamsTab(tournament: t),
+                        TournamentStatsTab(tournament: t),
+                        TournamentAwardsTab(tournament: t),
                       ],
               ),
             ),
@@ -556,6 +577,59 @@ class _MatchesTab extends ConsumerWidget {
             icon: Icons.sports_cricket_rounded,
             text:
                 'No fixtures yet.\nStart the tournament to generate fixtures.',
+          );
+        }
+        if (tournament.format == TournamentFormat.leagueKnockout) {
+          final league = fixtures.where((f) => f.round == 1).toList();
+          final knockout = fixtures.where((f) => f.round >= 2).toList()
+            ..sort((a, b) {
+              if (a.isThirdPlace != b.isThirdPlace) return a.isThirdPlace ? 1 : -1;
+              final r = a.round.compareTo(b.round);
+              return r != 0 ? r : a.slotIndex.compareTo(b.slotIndex);
+            });
+          String stage(FixtureEntity f) {
+            if (f.isThirdPlace) return '3rd-place Playoff';
+            final last = knockout
+                .where((k) => !k.isThirdPlace)
+                .map((k) => k.round)
+                .fold<int>(0, (m, r) => r > m ? r : m);
+            return f.round == last ? 'Final' : 'Semi-final';
+          }
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              _StageHeader(
+                title: 'League stage',
+                subtitle: '${league.length} matches',
+              ),
+              const SizedBox(height: 10),
+              for (final f in league) ...[
+                _MatchCard(fixture: f, tournament: tournament, plan: null),
+                const SizedBox(height: 10),
+              ],
+              const SizedBox(height: 10),
+              _StageHeader(
+                title: 'Knockout stage',
+                subtitle: knockout.isEmpty
+                    ? 'Starts when the league stage is complete'
+                    : 'Top teams from the league table',
+                highlight: true,
+              ),
+              const SizedBox(height: 10),
+              for (final f in knockout) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4, left: 4),
+                  child: Text(stage(f),
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.muted)),
+                ),
+                _MatchCard(fixture: f, tournament: tournament, plan: null),
+                const SizedBox(height: 10),
+              ],
+            ],
           );
         }
         if (tournament.format == TournamentFormat.roundRobin) {
@@ -1039,6 +1113,9 @@ class _MatchActionRowState extends ConsumerState<_MatchActionRow> {
             tournamentId: tournament.id,
             fixtureId: fixture.id,
             cleanSweepRuleEnabled: tournament.cleanSweepRule,
+            format: tournament.matchFormat,
+            muraiCount: tournament.muraiCount,
+            ballType: tournament.ballType,
           );
 
       // Link the new match to this fixture.
@@ -1813,6 +1890,9 @@ class _BracketCardState extends ConsumerState<_BracketCard> {
             tournamentId: tournament.id,
             fixtureId: fixture.id,
             cleanSweepRuleEnabled: tournament.cleanSweepRule,
+            format: tournament.matchFormat,
+            muraiCount: tournament.muraiCount,
+            ballType: tournament.ballType,
           );
 
       await ref.read(tournamentRepositoryProvider).updateFixture(
@@ -2178,6 +2258,9 @@ class _FixtureEditSheetState extends ConsumerState<_FixtureEditSheet> {
             tournamentId: widget.tournament.id,
             fixtureId: f.id,
             cleanSweepRuleEnabled: widget.tournament.cleanSweepRule,
+            format: widget.tournament.matchFormat,
+            muraiCount: widget.tournament.muraiCount,
+            ballType: widget.tournament.ballType,
           );
       await ref
           .read(tournamentRepositoryProvider)

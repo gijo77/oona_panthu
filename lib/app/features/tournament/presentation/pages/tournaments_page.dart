@@ -284,7 +284,8 @@ class _TournamentCard extends StatelessWidget {
 
   String get _formatLabel => switch (tournament.format) {
         TournamentFormat.knockout => 'Knockout',
-        TournamentFormat.roundRobin => 'Round Robin',
+        TournamentFormat.roundRobin => 'League',
+        TournamentFormat.leagueKnockout => 'League + Knockout',
         TournamentFormat.bracket => 'Bracket',
       };
 
