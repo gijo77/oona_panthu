@@ -3,13 +3,15 @@
 <plist version="1.0">
 <dict>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>VaraLive needs access to your photo library to set your profile picture.</string>
+	<string>ஓணப்பந்து needs access to your photo library to set your profile picture.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>VaraLive needs camera access to take a profile picture.</string>
+	<string>ஓணப்பந்து needs camera access to take a profile picture.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~3347511713</string>
 	<key>CFBundleDisplayName</key>
-	<string>VaraLive</string>
+	<string>ஓணப்பந்து</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

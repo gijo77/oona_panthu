@@ -22,8 +22,8 @@ class _LanguagePickerSheet extends ConsumerWidget {
     final l = AppLocalizations.of(context)!;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
@@ -37,7 +37,7 @@ class _LanguagePickerSheet extends ConsumerWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFDDE8DD),
+                color: AppTheme.surfaceAlt,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -45,10 +45,10 @@ class _LanguagePickerSheet extends ConsumerWidget {
           const SizedBox(height: 20),
           Text(
             l.language,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF1A2E1A),
+              color: AppTheme.ink,
             ),
           ),
           const SizedBox(height: 16),
@@ -98,7 +98,7 @@ class _LocaleTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected
               ? AppTheme.primary.withValues(alpha: 0.08)
-              : const Color(0xFFF5F7F5),
+              : AppTheme.fill,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected
@@ -120,22 +120,22 @@ class _LocaleTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: selected
-                          ? AppTheme.primary
-                          : const Color(0xFF1A2E1A),
+                      color: selected ? AppTheme.primary : AppTheme.ink,
                     ),
                   ),
                   Text(
                     label,
-                    style: const TextStyle(
-                        fontSize: 12, color: Color(0xFF9EAD9E)),
+                    style: TextStyle(fontSize: 12, color: AppTheme.muted),
                   ),
                 ],
               ),
             ),
             if (selected)
-              const Icon(Icons.check_circle_rounded,
-                  color: AppTheme.primary, size: 22),
+              Icon(
+                Icons.check_circle_rounded,
+                color: AppTheme.primary,
+                size: 22,
+              ),
           ],
         ),
       ),

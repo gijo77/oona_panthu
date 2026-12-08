@@ -8,6 +8,7 @@ import '../../domain/bracket/bracket_plan.dart';
 import '../../infra/providers/tournament_providers.dart';
 import '../widgets/series_settings_card.dart';
 import '../widgets/team_picker_sheet.dart';
+import '../../../../core/widgets/broadcast_header.dart';
 
 const _minTeams = 2;
 const _maxTeams = 32;
@@ -138,14 +139,12 @@ class _CreateBracketPageState extends ConsumerState<CreateBracketPage> {
     final plan = BracketPlan.compute(_teamCount);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F7F0),
+      backgroundColor: AppTheme.bgLight,
       body: SafeArea(
         child: Column(
           children: [
-            Container(
-              decoration:
-                  const BoxDecoration(gradient: AppTheme.headerGradient),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            BroadcastHeader(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 46),
               child: Row(
                 children: [
                   GestureDetector(
@@ -213,7 +212,7 @@ class _CreateBracketPageState extends ConsumerState<CreateBracketPage> {
                               child: Center(
                                 child: Text(
                                   '$_teamCount',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 26,
                                     fontWeight: FontWeight.w800,
                                     color: AppTheme.primary,
@@ -234,8 +233,8 @@ class _CreateBracketPageState extends ConsumerState<CreateBracketPage> {
                           plan.byeCount > 0
                               ? '${plan.totalRounds} rounds • ${plan.byeCount} bye${plan.byeCount == 1 ? '' : 's'} (bracket size ${plan.bracketSize})'
                               : '${plan.totalRounds} rounds • no byes',
-                          style: const TextStyle(
-                              fontSize: 12, color: Color(0xFF6B7B6B)),
+                          style: TextStyle(
+                              fontSize: 12, color: AppTheme.muted),
                         ),
                       ],
                     ),
@@ -271,7 +270,7 @@ class _CreateBracketPageState extends ConsumerState<CreateBracketPage> {
                           }),
                         ),
                         if (_prizeCount >= 3 && plan.supportsThirdPlace)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(top: 10),
                             child: Text(
                               'A 3rd-place playoff will be added between the semi-final losers.',
@@ -308,10 +307,10 @@ class _CreateBracketPageState extends ConsumerState<CreateBracketPage> {
                       children: [
                         const _FieldLabel('Team Names'),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Type a name, or tap the people icon to pick a registered team.',
                           style: TextStyle(
-                              fontSize: 11, color: Color(0xFF6B7B6B)),
+                              fontSize: 11, color: AppTheme.muted),
                         ),
                         const SizedBox(height: 12),
                         for (int i = 0; i < _teamCount; i++) ...[
@@ -340,7 +339,7 @@ class _CreateBracketPageState extends ConsumerState<CreateBracketPage> {
                       duration: const Duration(milliseconds: 200),
                       height: 54,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           colors: [AppTheme.primary, AppTheme.primaryMid],
                         ),
                         borderRadius: BorderRadius.circular(16),
@@ -384,7 +383,7 @@ class _CreateBracketPageState extends ConsumerState<CreateBracketPage> {
 InputDecoration _inputDecoration(String hint) => InputDecoration(
       hintText: hint,
       filled: true,
-      fillColor: const Color(0xFFF5F7F5),
+      fillColor: AppTheme.fill,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -416,10 +415,10 @@ class _SlotRow extends StatelessWidget {
           width: 26,
           child: Text(
             '${index + 1}.',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF9EAD9E)),
+                color: AppTheme.muted),
           ),
         ),
         Expanded(
@@ -428,7 +427,7 @@ class _SlotRow extends StatelessWidget {
             onChanged: (_) => onChanged(),
             decoration: _inputDecoration('Team ${index + 1}').copyWith(
               prefixIcon: linked
-                  ? const Icon(Icons.link_rounded,
+                  ? Icon(Icons.link_rounded,
                       size: 18, color: AppTheme.primary)
                   : null,
               prefixIconConstraints:
@@ -445,7 +444,7 @@ class _SlotRow extends StatelessWidget {
               color: AppTheme.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.groups_rounded,
+            child: Icon(Icons.groups_rounded,
                 size: 20, color: AppTheme.primary),
           ),
         ),
@@ -470,11 +469,11 @@ class _StepperButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: enabled
               ? AppTheme.primary.withValues(alpha: 0.1)
-              : const Color(0xFFF0F0F0),
+              : AppTheme.fill,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(icon,
-            color: enabled ? AppTheme.primary : const Color(0xFFB0B0B0)),
+            color: enabled ? AppTheme.primary : AppTheme.faint),
       ),
     );
   }
@@ -495,11 +494,11 @@ class _PrizeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = disabled
-        ? const Color(0xFFF0F0F0)
-        : (selected ? AppTheme.primary : const Color(0xFFF5F7F5));
+        ? AppTheme.fill
+        : (selected ? AppTheme.primary : AppTheme.fill);
     final fg = disabled
-        ? const Color(0xFFB0B0B0)
-        : (selected ? Colors.white : const Color(0xFF4A6A4A));
+        ? AppTheme.faint
+        : (selected ? Colors.white : AppTheme.muted);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -530,7 +529,7 @@ class _FormCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -553,10 +552,10 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
-        color: Color(0xFF6B7B6B),
+        color: AppTheme.muted,
       ),
     );
   }

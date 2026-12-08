@@ -11,6 +11,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../auth/infra/providers/auth_providers.dart';
 import '../../domain/entities/user_profile_entity.dart';
 import '../../infra/providers/user_profile_providers.dart';
+import '../widgets/player_role_selector.dart';
 
 class ProfileSetupPage extends ConsumerStatefulWidget {
   const ProfileSetupPage({super.key});
@@ -31,6 +32,7 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
   final _locationCtrl = TextEditingController();
 
   bool _loading = false;
+  PlayerRole _role = PlayerRole.allRounder;
   String? _error;
 
   // Stagger animations
@@ -159,6 +161,7 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
       mobileNumber: _mobileCtrl.text.trim(),
       location: _locationCtrl.text.trim(),
       createdAt: DateTime.now(),
+      role: _role,
     );
 
     final result =
@@ -181,7 +184,7 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
     final size = MediaQuery.sizeOf(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F7F0),
+      backgroundColor: AppTheme.bgLight,
       body: Stack(
         children: [
           // ── Background decoration ──────────────────────────
@@ -236,10 +239,10 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
                               children: [
                                 Text(
                                   l.profileSetupTitle,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF1A2E1A),
+                                    color: AppTheme.ink,
                                     letterSpacing: 0.2,
                                   ),
                                   textAlign: TextAlign.center,
@@ -247,9 +250,9 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
                                 const SizedBox(height: 4),
                                 Text(
                                   l.profileSetupSubtitle,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
-                                    color: Color(0xFF7A9A7A),
+                                    color: AppTheme.muted,
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
@@ -296,17 +299,17 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
                                         enabledBorder: InputBorder.none,
                                         focusedBorder: InputBorder.none,
                                         fillColor: Colors.transparent,
-                                        hintStyle: const TextStyle(
-                                          color: Color(0xFFB0C0B0),
+                                        hintStyle: TextStyle(
+                                          color: AppTheme.faint,
                                           fontSize: 15,
                                         ),
                                         contentPadding: const EdgeInsets.symmetric(
                                           horizontal: 0, vertical: 10),
                                       ),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF1A2E1A),
+                                        color: AppTheme.ink,
                                       ),
                                       textCapitalization:
                                           TextCapitalization.words,
@@ -345,17 +348,17 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
                                         enabledBorder: InputBorder.none,
                                         focusedBorder: InputBorder.none,
                                         fillColor: Colors.transparent,
-                                        hintStyle: const TextStyle(
-                                          color: Color(0xFFB0C0B0),
+                                        hintStyle: TextStyle(
+                                          color: AppTheme.faint,
                                           fontSize: 15,
                                         ),
                                         contentPadding: const EdgeInsets.symmetric(
                                           horizontal: 0, vertical: 10),
                                       ),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF1A2E1A),
+                                        color: AppTheme.ink,
                                         letterSpacing: 1.2,
                                       ),
                                       keyboardType: TextInputType.phone,
@@ -401,17 +404,17 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
                                         enabledBorder: InputBorder.none,
                                         focusedBorder: InputBorder.none,
                                         fillColor: Colors.transparent,
-                                        hintStyle: const TextStyle(
-                                          color: Color(0xFFB0C0B0),
+                                        hintStyle: TextStyle(
+                                          color: AppTheme.faint,
                                           fontSize: 15,
                                         ),
                                         contentPadding: const EdgeInsets.symmetric(
                                           horizontal: 0, vertical: 10),
                                       ),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF1A2E1A),
+                                        color: AppTheme.ink,
                                       ),
                                       textCapitalization:
                                           TextCapitalization.words,
@@ -424,6 +427,12 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
                                     ),
                                   ),
                                 ),
+                              ),
+
+                              const SizedBox(height: 14),
+                              PlayerRoleSelector(
+                                value: _role,
+                                onChanged: (r) => setState(() => _role = r),
                               ),
 
                               SizedBox(height: size.height * 0.04),
@@ -444,7 +453,7 @@ class _ProfileSetupPageState extends ConsumerState<ProfileSetupPage>
                     MediaQuery.paddingOf(context).bottom + 16,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0F7F0),
+                    color: AppTheme.bgLight,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.06),
@@ -499,7 +508,7 @@ class _AvatarSection extends StatelessWidget {
           height: hasName ? 90 : 80,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               colors: [AppTheme.primary, AppTheme.primaryMid],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -570,7 +579,7 @@ class _FieldCard extends StatelessWidget {
       curve: Curves.easeOut,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isActive
@@ -600,7 +609,7 @@ class _FieldCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isActive
                       ? AppTheme.primary.withValues(alpha: 0.12)
-                      : const Color(0xFFF0F7F0),
+                      : AppTheme.bgLight,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
@@ -608,7 +617,7 @@ class _FieldCard extends StatelessWidget {
                   size: 16,
                   color: isActive
                       ? AppTheme.primary
-                      : const Color(0xFF9EAD9E),
+                      : AppTheme.muted,
                 ),
               ),
               const SizedBox(width: 10),
@@ -619,7 +628,7 @@ class _FieldCard extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: isActive
                       ? AppTheme.primary
-                      : const Color(0xFF9EAD9E),
+                      : AppTheme.muted,
                   letterSpacing: 0.6,
                 ),
               ),
@@ -653,12 +662,12 @@ class _CountryPrefix extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F7F0),
+        color: AppTheme.bgLight,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: const [
+        children: [
           Text('🇮🇳', style: TextStyle(fontSize: 14)),
           SizedBox(width: 5),
           Text(
@@ -666,7 +675,7 @@ class _CountryPrefix extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1A2E1A),
+              color: AppTheme.ink,
             ),
           ),
         ],
@@ -872,8 +881,8 @@ class _LoadingDotsState extends State<_LoadingDots>
               margin: const EdgeInsets.symmetric(horizontal: 4),
               width: 8,
               height: 8,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: AppTheme.surface,
                 shape: BoxShape.circle,
               ),
             ),
@@ -898,7 +907,7 @@ class _ErrorBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFEBEB),
+        color: AppTheme.dangerTint,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.red.shade200),
       ),

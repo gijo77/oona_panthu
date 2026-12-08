@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/press_scale.dart';
 import '../../domain/entities/player.dart';
 import '../../infra/providers/match_providers.dart';
+import '../../../../core/widgets/broadcast_header.dart';
 
 class TossPage extends ConsumerStatefulWidget {
   const TossPage({super.key, required this.matchId});
@@ -77,10 +78,8 @@ class _TossPageState extends ConsumerState<TossPage> {
             child: Column(
               children: [
                 // ── Header ─────────────────────────────────────────
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-                  decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
+                BroadcastHeader(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 46),
                   child: Row(
                     children: [
                       GestureDetector(
@@ -346,7 +345,7 @@ class _SquadCard extends StatelessWidget {
     final remaining = AppConstants.playersPerTeam - selected.length;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -363,22 +362,22 @@ class _SquadCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0F7F0),
+              color: AppTheme.bgLight,
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(16)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.shield_rounded,
+                Icon(Icons.shield_rounded,
                     size: 16, color: AppTheme.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     teamName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF1A2E1A),
+                      color: AppTheme.ink,
                     ),
                   ),
                 ),
@@ -389,7 +388,7 @@ class _SquadCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: remaining == 0
                         ? AppTheme.primary
-                        : const Color(0xFFDDE8DD),
+                        : AppTheme.surfaceAlt,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -401,7 +400,7 @@ class _SquadCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       color: remaining == 0
                           ? Colors.white
-                          : const Color(0xFF5A7A5A),
+                          : AppTheme.muted,
                     ),
                   ),
                 ),
@@ -426,11 +425,11 @@ class _SquadCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppTheme.primary.withValues(alpha: 0.07)
-                      : Colors.white,
+                      : AppTheme.surface,
                   border: Border(
                     bottom: i < players.length - 1
                         ? BorderSide(
-                            color: const Color(0xFFEEF3EE), width: 1)
+                            color: AppTheme.fill, width: 1)
                         : BorderSide.none,
                   ),
                   borderRadius: i == players.length - 1
@@ -450,12 +449,12 @@ class _SquadCard extends StatelessWidget {
                         color: isSelected
                             ? AppTheme.primary
                             : isDisabled
-                                ? const Color(0xFFEEF3EE)
-                                : Colors.white,
+                                ? AppTheme.fill
+                                : AppTheme.surface,
                         border: Border.all(
                           color: isSelected
                               ? AppTheme.primary
-                              : const Color(0xFFCCDACC),
+                              : AppTheme.lineLight,
                           width: 1.5,
                         ),
                       ),
@@ -472,8 +471,8 @@ class _SquadCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: isSub
-                            ? const Color(0xFFF5E8CC)
-                            : const Color(0xFFDDE8DD),
+                            ? AppTheme.goldTint
+                            : AppTheme.surfaceAlt,
                       ),
                       child: Center(
                         child: Text(
@@ -485,7 +484,7 @@ class _SquadCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                             color: isSub
                                 ? const Color(0xFFBCA060)
-                                : const Color(0xFF5A7A5A),
+                                : AppTheme.muted,
                           ),
                         ),
                       ),
@@ -498,8 +497,8 @@ class _SquadCard extends StatelessWidget {
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: isDisabled
-                              ? const Color(0xFFB0C0B0)
-                              : const Color(0xFF1A2E1A),
+                              ? AppTheme.faint
+                              : AppTheme.ink,
                         ),
                       ),
                     ),
@@ -508,7 +507,7 @@ class _SquadCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF5E8CC),
+                          color: AppTheme.goldTint,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(
@@ -550,26 +549,26 @@ class _SectionLabel extends StatelessWidget {
           height: 26,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: done ? AppTheme.primary : const Color(0xFFDDE8DD),
+            color: done ? AppTheme.primary : AppTheme.surfaceAlt,
           ),
           child: Center(
             child: done
                 ? const Icon(Icons.check_rounded, color: Colors.white, size: 14)
                 : Text(step,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF9EAD9E))),
+                        color: AppTheme.muted)),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF2D3D2D),
+              color: AppTheme.ink,
             ),
           ),
         ),
@@ -596,10 +595,10 @@ class _TeamCard extends StatelessWidget {
           duration: const Duration(milliseconds: 250),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: selected ? AppTheme.primary : Colors.white,
+            color: selected ? AppTheme.primary : AppTheme.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected ? AppTheme.primary : const Color(0xFFDDE8DD),
+              color: selected ? AppTheme.primary : AppTheme.surfaceAlt,
               width: selected ? 2 : 1.5,
             ),
             boxShadow: selected
@@ -616,7 +615,7 @@ class _TeamCard extends StatelessWidget {
             children: [
               Icon(
                 Icons.shield_rounded,
-                color: selected ? Colors.white : const Color(0xFF9EAD9E),
+                color: selected ? Colors.white : AppTheme.muted,
                 size: 28,
               ),
               const SizedBox(height: 8),
@@ -626,7 +625,7 @@ class _TeamCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: selected ? Colors.white : const Color(0xFF2D3D2D),
+                  color: selected ? Colors.white : AppTheme.ink,
                 ),
               ),
               if (selected) ...[
@@ -680,10 +679,10 @@ class _ChoiceCard extends StatelessWidget {
           duration: const Duration(milliseconds: 250),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFFF0F7F0) : Colors.white,
+            color: selected ? AppTheme.bgLight : AppTheme.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected ? AppTheme.primary : const Color(0xFFDDE8DD),
+              color: selected ? AppTheme.primary : AppTheme.surfaceAlt,
               width: selected ? 2 : 1.5,
             ),
           ),
@@ -692,7 +691,7 @@ class _ChoiceCard extends StatelessWidget {
               Icon(
                 icon,
                 color:
-                    selected ? AppTheme.primary : const Color(0xFF9EAD9E),
+                    selected ? AppTheme.primary : AppTheme.muted,
                 size: 28,
               ),
               const SizedBox(height: 8),
@@ -703,15 +702,15 @@ class _ChoiceCard extends StatelessWidget {
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color:
-                      selected ? AppTheme.primary : const Color(0xFF2D3D2D),
+                      selected ? AppTheme.primary : AppTheme.ink,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 description,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 11, color: Color(0xFF9EAD9E), height: 1.3),
+                style: TextStyle(
+                    fontSize: 11, color: AppTheme.muted, height: 1.3),
               ),
             ],
           ),
