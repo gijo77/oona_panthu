@@ -21,6 +21,7 @@ abstract interface class MatchRemoteDataSource {
   Future<MatchModel?> getMatch(String matchId);
   Stream<List<MatchModel>> watchLiveMatches();
   Stream<List<MatchModel>> watchAllMatches({int limit = 200});
+  Future<List<MatchModel>> getTournamentMatches(String tournamentId);
   Future<void> cancelMatch(String matchId, String reason);
   Future<void> pauseMatch(String matchId);
   Future<void> resumeMatch(String matchId);

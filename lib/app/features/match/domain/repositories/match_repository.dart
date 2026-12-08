@@ -49,6 +49,9 @@ abstract interface class MatchRepository {
   /// Most recent matches of every status, newest first (for the Matches list).
   Stream<List<MatchEntity>> watchAllMatches({int limit = 200});
 
+  /// Every match created from a fixture of [tournamentId].
+  Future<List<MatchEntity>> getTournamentMatches(String tournamentId);
+
   /// Marks a not-yet-finished match as cancelled with a reason.
   Future<void> cancelMatch(String matchId, String reason);
   Future<void> pauseMatch(String matchId);

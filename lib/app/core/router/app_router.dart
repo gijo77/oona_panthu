@@ -20,6 +20,9 @@ import '../../features/tournament/presentation/pages/create_bracket_page.dart';
 import '../../features/tournament/presentation/pages/tournaments_page.dart';
 import '../../features/tournament/presentation/pages/tournament_detail_page.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
+import '../../features/user_profile/presentation/pages/my_games_page.dart';
+import '../../features/user_profile/presentation/pages/my_performance_page.dart';
+import '../../features/user_profile/presentation/pages/trophies_page.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
@@ -141,6 +144,18 @@ GoRouter createAppRouter() {
       GoRoute(
         path: '/notifications',
         pageBuilder: (c, s) => _slidePage(s.pageKey, const NotificationsPage()),
+      ),
+      GoRoute(
+        path: '/my-games',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const MyGamesPage()),
+      ),
+      GoRoute(
+        path: '/my-performance',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const MyPerformancePage()),
+      ),
+      GoRoute(
+        path: '/trophies',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const TrophiesPage()),
       ),
       GoRoute(
         path: '/search',

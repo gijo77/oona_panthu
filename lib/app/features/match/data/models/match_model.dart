@@ -36,6 +36,9 @@ class MatchModel {
     this.ballType,
     this.scheduledAt,
     this.cancelReason,
+    this.playerPoints = const {},
+    this.playerBalls = const {},
+    this.playerOuts = const {},
   });
   final String id;
   final String createdBy;
@@ -68,6 +71,9 @@ class MatchModel {
   final String? ballType;
   final DateTime? scheduledAt;
   final String? cancelReason;
+  final Map<String, int> playerPoints;
+  final Map<String, int> playerBalls;
+  final Map<String, int> playerOuts;
 
   static MatchStatusEnum _statusFromString(String s) {
     switch (s) {
@@ -109,6 +115,11 @@ class MatchModel {
     }
   }
 
+  static Map<String, int> _intMap(Object? raw) => {
+        for (final e in (raw as Map<String, dynamic>? ?? const {}).entries)
+          e.key: (e.value as num).toInt(),
+      };
+
   factory MatchModel.fromJson(Map<String, dynamic> json) {
     final con = json['consecutiveNotDefendedByPlayerIndex'] as Map<String, dynamic>? ?? {};
     final def = json['defendedCountByPlayerIndex'] as Map<String, dynamic>? ?? {};
@@ -148,6 +159,9 @@ class MatchModel {
           ? DateTime.tryParse(json['scheduledAt'] as String)
           : null,
       cancelReason: json['cancelReason'] as String?,
+      playerPoints: _intMap(json['playerPoints']),
+      playerBalls: _intMap(json['playerBalls']),
+      playerOuts: _intMap(json['playerOuts']),
     );
   }
 
@@ -185,6 +199,9 @@ class MatchModel {
       if (ballType != null) 'ballType': ballType,
       if (scheduledAt != null) 'scheduledAt': scheduledAt!.toIso8601String(),
       if (cancelReason != null) 'cancelReason': cancelReason,
+      if (playerPoints.isNotEmpty) 'playerPoints': playerPoints,
+      if (playerBalls.isNotEmpty) 'playerBalls': playerBalls,
+      if (playerOuts.isNotEmpty) 'playerOuts': playerOuts,
     };
   }
 
@@ -224,6 +241,9 @@ class MatchModel {
       ballType: BallType.fromString(ballType),
       scheduledAt: scheduledAt,
       cancelReason: cancelReason,
+      playerPoints: playerPoints,
+      playerBalls: playerBalls,
+      playerOuts: playerOuts,
     );
   }
 
@@ -263,6 +283,9 @@ class MatchModel {
       ballType: e.ballType?.name,
       scheduledAt: e.scheduledAt,
       cancelReason: e.cancelReason,
+      playerPoints: e.playerPoints,
+      playerBalls: e.playerBalls,
+      playerOuts: e.playerOuts,
     );
   }
 }

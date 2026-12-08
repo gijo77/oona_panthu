@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'match_format.dart';
 import 'match_status.dart';
+import 'player.dart';
 import 'team.dart';
 
 class MatchEntity extends Equatable {
@@ -37,6 +38,9 @@ class MatchEntity extends Equatable {
     this.ballType,
     this.scheduledAt,
     this.cancelReason,
+    this.playerPoints = const {},
+    this.playerBalls = const {},
+    this.playerOuts = const {},
   });
 
   final String id;
@@ -91,6 +95,37 @@ class MatchEntity extends Equatable {
   /// Reason shown when the match status is cancelled.
   final String? cancelReason;
 
+  /// Per-player match tallies, keyed `'teamA:3'` (team key : batting-order
+  /// index). Points = team points the player's streaks earned, balls = balls
+  /// faced, outs = times defended. Updated by [applyBall]; matches played
+  /// before these existed simply have empty maps.
+  final Map<String, int> playerPoints;
+  final Map<String, int> playerBalls;
+  final Map<String, int> playerOuts;
+
+  /// Murai innings the match lasts in total (both teams): 2 × [muraiCount].
+  int get totalMuraiInnings => 2 * (muraiCount ?? 5);
+
+  /// Team that is batting in [inning] (1-based). Innings alternate starting
+  /// with the first shooter chosen at the toss. Null before the toss.
+  String? battingTeamForInnings(int inning) {
+    final winner = tossWinnerTeamId;
+    final shootFirst = tossChoiceShootFirst;
+    if (winner == null || shootFirst == null) return null;
+    final other = winner == 'teamA' ? 'teamB' : 'teamA';
+    final first = shootFirst ? winner : other;
+    final second = first == 'teamA' ? 'teamB' : 'teamA';
+    return inning.isOdd ? first : second;
+  }
+
+  /// The player at [playerIndex] of [teamKey] ('teamA' | 'teamB').
+  Player? playerAt(String teamKey, int playerIndex) {
+    final players = teamAOrB(teamKey).players;
+    return playerIndex >= 0 && playerIndex < players.length
+        ? players[playerIndex]
+        : null;
+  }
+
   int get pointsToWin => 7;
 
   Team teamAOrB(String id) => id == 'teamA' ? teamA : teamB;
@@ -133,6 +168,9 @@ class MatchEntity extends Equatable {
     BallType? ballType,
     DateTime? scheduledAt,
     String? cancelReason,
+    Map<String, int>? playerPoints,
+    Map<String, int>? playerBalls,
+    Map<String, int>? playerOuts,
   }) {
     return MatchEntity(
       id: id ?? this.id,
@@ -170,6 +208,9 @@ class MatchEntity extends Equatable {
       ballType: ballType ?? this.ballType,
       scheduledAt: scheduledAt ?? this.scheduledAt,
       cancelReason: cancelReason ?? this.cancelReason,
+      playerPoints: playerPoints ?? this.playerPoints,
+      playerBalls: playerBalls ?? this.playerBalls,
+      playerOuts: playerOuts ?? this.playerOuts,
     );
   }
 
@@ -206,5 +247,8 @@ class MatchEntity extends Equatable {
         ballType,
         scheduledAt,
         cancelReason,
+        playerPoints,
+        playerBalls,
+        playerOuts,
       ];
 }

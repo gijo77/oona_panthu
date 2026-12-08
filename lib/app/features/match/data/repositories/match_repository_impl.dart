@@ -123,6 +123,12 @@ class MatchRepositoryImpl implements MatchRepository {
       .map((list) => list.map((m) => m.toEntity()).toList());
 
   @override
+  Future<List<MatchEntity>> getTournamentMatches(String tournamentId) async =>
+      (await _dataSource.getTournamentMatches(tournamentId))
+          .map((m) => m.toEntity())
+          .toList();
+
+  @override
   Future<void> cancelMatch(String matchId, String reason) =>
       _dataSource.cancelMatch(matchId, reason);
 

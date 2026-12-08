@@ -25,7 +25,7 @@ class _LeaderboardPageState extends ConsumerState<LeaderboardPage>
   @override
   void initState() {
     super.initState();
-    _tab = TabController(length: 2, vsync: this);
+    _tab = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -111,6 +111,7 @@ class _LeaderboardPageState extends ConsumerState<LeaderboardPage>
                       tabs: [
                         Tab(text: l.mostWins),
                         Tab(text: l.mostPlayed),
+                        const Tab(text: 'Performance'),
                       ],
                     ),
                   ),
@@ -174,6 +175,18 @@ class _LeaderboardPageState extends ConsumerState<LeaderboardPage>
                               b.matchesPlayed.compareTo(a.matchesPlayed)),
                         label: 'Played',
                         getValue: (e) => e.matchesPlayed,
+                      ),
+                      // Performance tab — ranked by points scored
+                      _LeaderList(
+                        entries: List.of(entries)
+                          ..sort((a, b) {
+                            final byPts = b.points.compareTo(a.points);
+                            return byPts != 0
+                                ? byPts
+                                : b.wins.compareTo(a.wins);
+                          }),
+                        label: 'Points',
+                        getValue: (e) => e.points,
                       ),
                     ],
                   );

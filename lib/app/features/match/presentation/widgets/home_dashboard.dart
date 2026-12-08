@@ -10,9 +10,8 @@ import '../../../tournament/domain/entities/tournament_entity.dart';
 import '../../../tournament/infra/providers/tournament_providers.dart';
 import '../../../user_profile/infra/providers/user_profile_providers.dart';
 import '../../domain/entities/match_entity.dart';
-import '../../domain/entities/match_status.dart';
 import '../../infra/providers/match_providers.dart';
-import 'spectator_badge.dart';
+import 'match_summary_tile.dart';
 
 enum _Tab { matches, tournaments, followers, leaderboard }
 
@@ -114,15 +113,6 @@ class _Empty extends StatelessWidget {
 
 // ── Matches of your interest ───────────────────────────────────────────────
 
-int _rank(MatchEntity m) => switch (m.status.value) {
-      MatchStatusEnum.innings1 ||
-      MatchStatusEnum.innings2 ||
-      MatchStatusEnum.paused =>
-        0,
-      MatchStatusEnum.created || MatchStatusEnum.toss => 1,
-      _ => 2,
-    };
-
 class _InterestMatches extends ConsumerWidget {
   const _InterestMatches();
 
@@ -133,7 +123,7 @@ class _InterestMatches extends ConsumerWidget {
     final pIds = ref.watch(followedPlayerIdsProvider);
 
     bool interesting(MatchEntity m) {
-      if (_rank(m) == 0) return true; // everything live
+      if (matchRank(m) == 0) return true; // everything live
       if (m.tournamentId != null && tIds.contains(m.tournamentId)) return true;
       return [...m.teamA.players, ...m.teamB.players]
           .any((p) => p.id != null && pIds.contains(p.id));
@@ -141,7 +131,7 @@ class _InterestMatches extends ConsumerWidget {
 
     final list = all.where(interesting).toList()
       ..sort((a, b) {
-        final r = _rank(a).compareTo(_rank(b));
+        final r = matchRank(a).compareTo(matchRank(b));
         if (r != 0) return r;
         return (b.scheduledAt ?? b.createdAt ?? DateTime(0))
             .compareTo(a.scheduledAt ?? a.createdAt ?? DateTime(0));
@@ -152,61 +142,7 @@ class _InterestMatches extends ConsumerWidget {
       onViewAll: () => context.push('/matches'),
       child: list.isEmpty
           ? const _Empty('No live matches. Follow players or tournaments to see more here.')
-          : Column(children: [for (final m in list.take(5)) _MatchRow(match: m)]),
-    );
-  }
-}
-
-class _MatchRow extends StatelessWidget {
-  const _MatchRow({required this.match});
-  final MatchEntity match;
-
-  @override
-  Widget build(BuildContext context) {
-    final r = _rank(match);
-    final cancelled = match.status.value == MatchStatusEnum.cancelled;
-    final (label, color) = cancelled
-        ? ('Cancelled', Colors.grey.shade700)
-        : switch (r) {
-            0 => ('LIVE', AppTheme.live),
-            1 => ('Upcoming', Colors.orange.shade700),
-            _ => ('Result', AppTheme.primary),
-          };
-    final score = (r == 1 || cancelled)
-        ? 'vs'
-        : '${match.teamAScore} - ${match.teamBScore}';
-    return GestureDetector(
-      onTap: () => context.push(r == 2 && !cancelled
-          ? '/match/${match.id}/detail'
-          : '/match/${match.id}/view'),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppTheme.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.35)),
-        ),
-        child: Row(children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(label,
-                style: TextStyle(
-                    color: color, fontSize: 10, fontWeight: FontWeight.w800)),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text('${match.teamA.name}  $score  ${match.teamB.name}',
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-          ),
-          if (r == 0) SpectatorBadge(matchId: match.id),
-        ]),
-      ),
+          : Column(children: [for (final m in list.take(5)) MatchSummaryTile(match: m)]),
     );
   }
 }

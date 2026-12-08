@@ -21,6 +21,8 @@ import '../../domain/entities/player.dart';
 import '../../domain/point_progress.dart';
 import '../../infra/providers/match_providers.dart';
 import '../../../../core/share/whatsapp_share.dart';
+import '../widgets/ball_grid_tab.dart';
+import '../../domain/entities/match_format.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Palette
@@ -171,7 +173,7 @@ class _BodyState extends ConsumerState<_Body> with SingleTickerProviderStateMixi
   @override
   void initState() {
     super.initState();
-    _tab = TabController(length: 2, vsync: this);
+    _tab = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -281,6 +283,7 @@ class _BodyState extends ConsumerState<_Body> with SingleTickerProviderStateMixi
                     key: _scorecardKey,
                     child: _ScorecardTab(match: m, events: events),
                   ),
+                  BallGridTab(match: m, events: events),
                 ],
               ),
             ),
@@ -381,7 +384,9 @@ class _Header extends StatelessWidget {
                       Text(
                         isFinished
                             ? 'Match Completed'
-                            : 'Innings ${m.innings} · $totalBalls balls',
+                            : m.format == MatchFormat.murai
+                                ? 'Murai ${(m.innings + 1) ~/ 2} of ${m.muraiCount ?? 5} · $totalBalls balls'
+                                : 'Innings ${m.innings} · $totalBalls balls',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.55),
                           fontSize: 12,
@@ -511,7 +516,9 @@ class _Header extends StatelessWidget {
             ),
 
           // ── Innings 2 target banner ──────────────────────────────
-          if (m.innings >= 2 && m.battingTeamId != null)
+          if (m.innings >= 2 &&
+              m.battingTeamId != null &&
+              m.format != MatchFormat.murai)
             _TargetBanner(match: m),
 
           const SizedBox(height: 18),
@@ -622,6 +629,16 @@ class _Header extends StatelessWidget {
                       Icon(Icons.table_chart_rounded, size: 16),
                       SizedBox(width: 6),
                       Text('Scorecard'),
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.grid_view_rounded, size: 16),
+                      SizedBox(width: 6),
+                      Text('Balls'),
                     ],
                   ),
                 ),

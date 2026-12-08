@@ -14,6 +14,7 @@ import '../../domain/entities/match_status.dart';
 import '../../infra/providers/match_providers.dart';
 import 'live_scoring_notifier.dart';
 import '../../../../core/widgets/broadcast_header.dart';
+import '../../domain/entities/match_format.dart';
 
 class LiveScoringPage extends ConsumerWidget {
   const LiveScoringPage({super.key, required this.matchId});
@@ -559,7 +560,9 @@ class _ScoreboardHeader extends StatelessWidget {
                           fontSize: 32,
                           fontWeight: FontWeight.w300)),
                   Text(
-                    AppLocalizations.of(context)!.innings(match.innings),
+                    match.format == MatchFormat.murai
+                        ? 'Murai ${(match.innings + 1) ~/ 2}/${match.muraiCount ?? 5}'
+                        : AppLocalizations.of(context)!.innings(match.innings),
                     style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 11),

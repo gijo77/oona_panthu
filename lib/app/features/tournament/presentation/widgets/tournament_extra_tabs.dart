@@ -11,6 +11,9 @@ import '../../data/pattil_repository.dart';
 import '../../domain/entities/fixture_entity.dart';
 import '../../domain/entities/tournament_entity.dart';
 import '../../infra/providers/tournament_providers.dart';
+import '../../../match/domain/player_match_stats.dart';
+import '../../../match/infra/providers/match_providers.dart';
+import '../../domain/auto_awards.dart';
 
 String _ballLabel(BallType b) => switch (b) {
       BallType.leather => 'Leather',
@@ -306,6 +309,15 @@ class TournamentAwardsTab extends ConsumerWidget {
     final pattil = ref.watch(pattilProvider(t.id)).valueOrNull ?? const [];
     final counts = pattilCounts(pattil);
 
+    // Awards worked out from the tournament's matches. Organiser picks win.
+    final matches =
+        ref.watch(tournamentMatchesProvider(t.id)).valueOrNull ?? const [];
+    final users = ref.watch(registeredUsersProvider).valueOrNull ?? const [];
+    final auto = computeAutoAwards(
+      computePlayerTotals(matches),
+      {for (final u in users) u.uid: u.role},
+    );
+
     Widget award(String title, String? value, {VoidCallback? onEdit}) =>
         _card(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -341,7 +353,10 @@ class TournamentAwardsTab extends ConsumerWidget {
         award('Tournament Champion', ranking.isNotEmpty ? ranking[0] : null),
         award('Runner-up', ranking.length > 1 ? ranking[1] : null),
         for (final e in kAwardKeys.entries)
-          award(e.value, t.awards[e.key],
+          award(
+              e.value,
+              t.awards[e.key] ??
+                  (auto[e.key] == null ? null : '${auto[e.key]}  (auto)'),
               onEdit: isOrganizer ? () => _pickAward(context, ref, e.key) : null),
         const SizedBox(height: 8),
         Row(children: [

@@ -42,6 +42,11 @@ final allMatchesProvider = StreamProvider.autoDispose<List<MatchEntity>>((ref) {
   return ref.watch(matchRepositoryProvider).watchAllMatches();
 });
 
+final tournamentMatchesProvider =
+    FutureProvider.autoDispose.family<List<MatchEntity>, String>(
+        (ref, tournamentId) =>
+            ref.watch(matchRepositoryProvider).getTournamentMatches(tournamentId));
+
 final matchDetailProvider = FutureProvider.autoDispose.family<MatchEntity?, String>((ref, matchId) async {
   return ref.watch(matchRepositoryProvider).getMatch(matchId);
 });

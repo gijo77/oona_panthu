@@ -142,6 +142,15 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
   }
 
   @override
+  Future<List<MatchModel>> getTournamentMatches(String tournamentId) async {
+    final snap =
+        await _matches.where('tournamentId', isEqualTo: tournamentId).get();
+    return snap.docs
+        .map((d) => MatchModel.fromJson({...d.data(), 'id': d.id}))
+        .toList();
+  }
+
+  @override
   Future<void> cancelMatch(String matchId, String reason) async {
     await _matches.doc(matchId).update({
       'status': 'cancelled',
