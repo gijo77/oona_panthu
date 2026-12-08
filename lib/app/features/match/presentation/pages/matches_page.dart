@@ -13,6 +13,7 @@ import '../../domain/entities/match_format.dart';
 import '../../domain/entities/match_status.dart';
 import '../../infra/providers/match_providers.dart';
 import '../create_match/match_setup_sheet.dart' show ballLabel;
+import '../widgets/spectator_badge.dart';
 
 enum _Bucket { live, upcoming, completed }
 
@@ -287,6 +288,10 @@ class _MatchTile extends ConsumerWidget {
                           fontWeight: FontWeight.w700)),
                 ),
                 const Spacer(),
+                if (bucket == _Bucket.live) ...[
+                  SpectatorBadge(matchId: m.id),
+                  const SizedBox(width: 8),
+                ],
                 Text(meta,
                     style: TextStyle(fontSize: 11, color: AppTheme.muted)),
                 if (canCancel)

@@ -25,6 +25,8 @@ import '../../infra/providers/tournament_providers.dart';
 import '../widgets/team_picker_sheet.dart';
 import '../../../../core/widgets/broadcast_header.dart';
 import '../../../../core/share/whatsapp_share.dart';
+import '../../../follow/domain/follow_entity.dart';
+import '../../../follow/presentation/follow_button.dart';
 
 /// Team count that drives [BracketPlan]: bracket schedules seed from free-text
 /// [TournamentEntity.teamNames]; knockout/round-robin use registered [teamIds].
@@ -356,6 +358,13 @@ class _TournamentDetailBodyState extends ConsumerState<_TournamentDetailBody>
                           ],
                         ),
                       ),
+                      FollowButton(
+                        targetId: t.id,
+                        targetName: t.name,
+                        type: FollowType.tournament,
+                        onDark: true,
+                      ),
+                      const SizedBox(width: 8),
                       if (isOpen)
                         GestureDetector(
                           onTap: _starting ? null : _startTournament,

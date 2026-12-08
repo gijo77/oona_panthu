@@ -44,6 +44,8 @@ class SettingsPage extends ConsumerWidget {
                   const _Group('ACCOUNT'),
                   _Tile(Icons.person_rounded, 'Edit profile',
                       () => context.push('/profile-edit')),
+                  _Tile(Icons.notifications_rounded, 'Notifications',
+                      () => context.push('/notifications')),
                   _Tile(Icons.groups_rounded, 'My teams',
                       () => context.push('/my-teams')),
                   const _Group('APP'),

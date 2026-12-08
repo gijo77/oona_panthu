@@ -20,6 +20,9 @@ import '../../../user_profile/infra/providers/user_profile_providers.dart';
 import '../../domain/entities/match_entity.dart';
 import '../../infra/providers/match_providers.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../widgets/spectator_badge.dart';
+import '../widgets/home_dashboard.dart';
+import '../../../notifications/infra/notification_providers.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -49,6 +52,8 @@ class _HomePageState extends ConsumerState<HomePage>
   @override
   Widget build(BuildContext context) {
     final liveAsync = ref.watch(liveMatchesProvider);
+    // Register this device for push once the user is signed in.
+    ref.watch(pushRegistrationProvider);
     final l = AppLocalizations.of(context)!;
 
     return Scaffold(
@@ -192,6 +197,10 @@ class _HomePageState extends ConsumerState<HomePage>
                     ),
                     const SizedBox(height: 16),
 
+                    // ── Dashboard (matches / tournaments / followers) ──
+                    const HomeDashboard(),
+                    const SizedBox(height: 20),
+
                     // ── Action cards ───────────────────────────────
                     _ActionCard(
                       icon: Icons.add_circle_outline_rounded,
@@ -208,6 +217,20 @@ class _HomePageState extends ConsumerState<HomePage>
                       tone: _CardTone.surface,
                       onTap: () => context.push('/my-teams'),
                     ),
+                    const SizedBox(height: 16),
+                    Builder(builder: (context) {
+                      final unread =
+                          ref.watch(unreadNotificationCountProvider);
+                      return _ActionCard(
+                        icon: Icons.notifications_rounded,
+                        title: 'Notifications',
+                        subtitle: unread > 0
+                            ? '$unread unread'
+                            : 'Match alerts and updates',
+                        tone: _CardTone.surface,
+                        onTap: () => context.push('/notifications'),
+                      );
+                    }),
                     const SizedBox(height: 16),
                     _ActionCard(
                       icon: Icons.search_rounded,
@@ -488,6 +511,8 @@ class _LiveMatchCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                SpectatorBadge(matchId: match.id),
+                const SizedBox(width: 8),
                 Text(
                   'Innings ${match.innings}',
                   style: TextStyle(

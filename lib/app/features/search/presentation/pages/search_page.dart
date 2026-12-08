@@ -9,6 +9,8 @@ import '../../../team/infra/providers/team_providers.dart';
 import '../../../tournament/domain/entities/tournament_entity.dart';
 import '../../../tournament/infra/providers/tournament_providers.dart';
 import '../../../user_profile/domain/entities/user_profile_entity.dart';
+import '../../../follow/domain/follow_entity.dart';
+import '../../../follow/presentation/follow_button.dart';
 
 /// Global search across players, teams and tournaments.
 class SearchPage extends ConsumerStatefulWidget {
@@ -141,6 +143,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 ),
                 title: Text(p.playerName),
                 subtitle: p.location.isEmpty ? null : Text(p.location),
+                trailing: FollowButton(
+                    targetId: p.uid,
+                    targetName: p.playerName,
+                    type: FollowType.player),
                 onTap: () => context.push('/player/${p.uid}'),
               ),
           ],
@@ -161,6 +167,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 leading: const CircleAvatar(
                     child: Icon(Icons.emoji_events_rounded)),
                 title: Text(t.name),
+                trailing: FollowButton(
+                    targetId: t.id,
+                    targetName: t.name,
+                    type: FollowType.tournament),
                 onTap: () => context.push('/tournament/${t.id}'),
               ),
           ],

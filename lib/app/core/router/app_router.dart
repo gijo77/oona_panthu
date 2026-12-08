@@ -19,6 +19,7 @@ import '../../features/tournament/presentation/pages/create_tournament_page.dart
 import '../../features/tournament/presentation/pages/create_bracket_page.dart';
 import '../../features/tournament/presentation/pages/tournaments_page.dart';
 import '../../features/tournament/presentation/pages/tournament_detail_page.dart';
+import '../../features/notifications/presentation/notifications_page.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
@@ -136,6 +137,10 @@ GoRouter createAppRouter() {
           final id = s.pathParameters['matchId']!;
           return _slidePage(s.pageKey, MatchDetailPage(matchId: id));
         },
+      ),
+      GoRoute(
+        path: '/notifications',
+        pageBuilder: (c, s) => _slidePage(s.pageKey, const NotificationsPage()),
       ),
       GoRoute(
         path: '/search',

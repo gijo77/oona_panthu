@@ -12,6 +12,9 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../auth/infra/providers/auth_providers.dart';
 import '../../infra/providers/user_profile_providers.dart';
 import '../../../../core/widgets/broadcast_header.dart';
+import '../../../follow/domain/follow_entity.dart';
+import '../../../follow/infra/follow_providers.dart';
+import '../../../follow/presentation/follow_button.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Public Player Profile Page (P2-04)
@@ -166,6 +169,29 @@ class PlayerProfilePage extends ConsumerWidget {
                               ],
                             ),
                           ],
+                          if (!isMe) ...[
+                            const SizedBox(height: 10),
+                            FollowButton(
+                              targetId: uid,
+                              targetName: profile.playerName,
+                              type: FollowType.player,
+                              onDark: true,
+                            ),
+                          ],
+                          Consumer(builder: (context, ref, _) {
+                            final n =
+                                ref.watch(followerCountProvider(uid)).valueOrNull;
+                            if (n == null) return const SizedBox.shrink();
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                '$n follower${n == 1 ? '' : 's'}',
+                                style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.82),
+                                    fontSize: 12),
+                              ),
+                            );
+                          }),
                         ],
                       );
                     },

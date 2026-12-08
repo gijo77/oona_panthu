@@ -60,6 +60,32 @@ service cloud.firestore {
       allow write: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Follow graph: one doc per follow, id = {followerUid}_{targetId}.
+    // Anyone signed in can read (follower counts, Cloud Function fan-out);
+    // you can only create or delete your own follows.
+    match /follows/{followId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+          && request.resource.data.followerUid == request.auth.uid
+          && followId == request.auth.uid + '_' + request.resource.data.targetId;
+      allow delete: if request.auth != null
+          && resource.data.followerUid == request.auth.uid;
+    }
+
+    // Push-notification device tokens: owner only.
+    match /users/{uid}/tokens/{token} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // In-app notifications are created by Cloud Functions (admin SDK).
+    // The owner can read them, mark them read, and delete them.
+    match /users/{uid}/notifications/{nid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow create: if false;
+    }
+
     // App-wide config (e.g. sponsor banner). Read-only for clients; edit it
     // from the Firebase console.
     match /config/{doc} {
